@@ -1,3 +1,4 @@
+// src/App.tsx
 import { useEffect, useState } from "react";
 
 type Snip = {
@@ -6,7 +7,7 @@ type Snip = {
   url?: string;
   // backward compat
   t?: number | null;
-  // new (better)
+  // optional (newer)
   tStart?: number | null;
   tEnd?: number | null;
   at?: string;
@@ -22,37 +23,29 @@ type WordItem = {
 };
 
 type StorageData = {
-  latestCaption?: string;
-  latestCaptionMeta?: { url?: string; t?: number | null };
   snips?: Snip[];
   words?: WordItem[];
 };
 
 type Tab = "words" | "snips";
 
-const WORD_LEAD_IN = 1.4;
+const WORD_LEAD_IN = 1.5;
 const SENTENCE_LEAD_IN = 2.0;
 
 export default function App() {
-  const [caption, setCaption] = useState("(no caption yet)");
   const [snips, setSnips] = useState<Snip[]>([]);
   const [words, setWords] = useState<WordItem[]>([]);
   const [status, setStatus] = useState("");
   const [tab, setTab] = useState<Tab>("words");
 
+  // Load saved lists when popup opens + listen for saves
   useEffect(() => {
-    chrome.storage.local.get(
-      ["latestCaption", "snips", "words"],
-      (data: StorageData) => {
-        if (data.latestCaption) setCaption(data.latestCaption);
-        setSnips(data.snips || []);
-        setWords(data.words || []);
-      },
-    );
+    chrome.storage.local.get(["snips", "words"], (data: StorageData) => {
+      setSnips(data.snips || []);
+      setWords(data.words || []);
+    });
 
     const handler = (msg: any) => {
-      if (msg?.type === "CAPTION_UPDATE" && msg.text) setCaption(msg.text);
-
       if (msg?.type === "WORD_SAVED" && msg.item) {
         setWords((prev) => [msg.item, ...prev].slice(0, 500));
         setStatus("Saved word ✅");
@@ -143,6 +136,17 @@ export default function App() {
     fontWeight: active ? 700 : 500,
   });
 
+  const listBtnStyle: React.CSSProperties = {
+    width: "100%",
+    textAlign: "left",
+    fontSize: 12,
+    padding: "8px 10px",
+    borderRadius: 12,
+    border: "1px solid rgba(0,0,0,0.12)",
+    background: "transparent",
+    cursor: "pointer",
+  };
+
   return (
     <div style={{ padding: 12, width: 380, fontFamily: "system-ui, Arial" }}>
       <div
@@ -156,23 +160,8 @@ export default function App() {
         <span style={{ fontSize: 12, opacity: 0.7 }}>{status}</span>
       </div>
 
-      <div
-        style={{
-          marginTop: 10,
-          padding: 10,
-          border: "1px solid rgba(0,0,0,0.12)",
-          borderRadius: 12,
-          fontSize: 14,
-          lineHeight: 1.4,
-          maxHeight: 90,
-          overflow: "auto",
-        }}
-      >
-        {caption}
-      </div>
-
       {/* Tabs */}
-      <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+      <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
         <button
           onClick={() => setTab("words")}
           style={tabBtnStyle(tab === "words")}
@@ -187,7 +176,7 @@ export default function App() {
         </button>
       </div>
 
-      {/* List header actions */}
+      {/* Header + clear */}
       <div
         style={{
           marginTop: 10,
@@ -236,33 +225,24 @@ export default function App() {
       {/* Lists */}
       {tab === "words" ? (
         words.length === 0 ? (
-          <div style={{ marginTop: 8, fontSize: 12, opacity: 0.7 }}>
+          <div style={{ marginTop: 10, fontSize: 12, opacity: 0.7 }}>
             (no words yet)
           </div>
         ) : (
           <ul
             style={{
-              marginTop: 8,
+              marginTop: 10,
               marginBottom: 0,
               paddingLeft: 0,
-              maxHeight: 240,
+              maxHeight: 300,
               overflow: "auto",
             }}
           >
-            {words.slice(0, 40).map((w, i) => (
+            {words.slice(0, 60).map((w, i) => (
               <li key={i} style={{ marginBottom: 8, listStyle: "none" }}>
                 <button
                   onClick={() => jumpToTime(w.t, WORD_LEAD_IN)}
-                  style={{
-                    width: "100%",
-                    textAlign: "left",
-                    fontSize: 12,
-                    padding: "8px 10px",
-                    borderRadius: 12,
-                    border: "1px solid rgba(0,0,0,0.12)",
-                    background: "transparent",
-                    cursor: "pointer",
-                  }}
+                  style={listBtnStyle}
                   title={w.context || "Jump to moment"}
                 >
                   <div style={{ fontWeight: 800 }}>{w.word}</div>
@@ -277,21 +257,22 @@ export default function App() {
           </ul>
         )
       ) : snips.length === 0 ? (
-        <div style={{ marginTop: 8, fontSize: 12, opacity: 0.7 }}>
+        <div style={{ marginTop: 10, fontSize: 12, opacity: 0.7 }}>
           (no snips yet)
         </div>
       ) : (
         <ul
           style={{
-            marginTop: 8,
+            marginTop: 10,
             marginBottom: 0,
             paddingLeft: 0,
-            maxHeight: 240,
+            maxHeight: 300,
             overflow: "auto",
           }}
         >
-          {snips.slice(0, 40).map((s, i) => {
+          {snips.slice(0, 60).map((s, i) => {
             const jumpTime = typeof s.tStart === "number" ? s.tStart : s.t;
+
             const label =
               typeof s.tStart === "number" && typeof s.tEnd === "number"
                 ? `${s.tStart.toFixed(1)}s → ${s.tEnd.toFixed(1)}s`
@@ -303,16 +284,7 @@ export default function App() {
               <li key={i} style={{ marginBottom: 8, listStyle: "none" }}>
                 <button
                   onClick={() => jumpToTime(jumpTime, SENTENCE_LEAD_IN)}
-                  style={{
-                    width: "100%",
-                    textAlign: "left",
-                    fontSize: 12,
-                    padding: "8px 10px",
-                    borderRadius: 12,
-                    border: "1px solid rgba(0,0,0,0.12)",
-                    background: "transparent",
-                    cursor: "pointer",
-                  }}
+                  style={listBtnStyle}
                   title="Jump to sentence start"
                 >
                   <div style={{ whiteSpace: "normal" }}>{s.text}</div>

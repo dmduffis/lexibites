@@ -6,6 +6,64 @@ console.log(
 const CAPTION_CONTAINER_SELECTOR = ".ytp-caption-window-container";
 const CAPTION_SEGMENT_SELECTOR = ".ytp-caption-segment";
 
+// ---- Extension API guards ----
+function hasChromeStorage() {
+  try {
+    return (
+      typeof chrome !== "undefined" &&
+      !!chrome.storage &&
+      !!chrome.storage.local
+    );
+  } catch {
+    return false;
+  }
+}
+
+function hasChromeRuntime() {
+  try {
+    return (
+      typeof chrome !== "undefined" &&
+      !!chrome.runtime &&
+      typeof chrome.runtime.sendMessage === "function"
+    );
+  } catch {
+    return false;
+  }
+}
+
+function storageGet(keys, cb) {
+  if (!hasChromeStorage()) {
+    console.warn(
+      "[Sniplex] chrome.storage.local unavailable. Are you running as a real extension content script?",
+    );
+    cb({});
+    return;
+  }
+  chrome.storage.local.get(keys, cb);
+}
+
+function storageSet(obj, cb) {
+  if (!hasChromeStorage()) {
+    console.warn(
+      "[Sniplex] chrome.storage.local unavailable. Skipping save:",
+      obj,
+    );
+    cb?.();
+    return;
+  }
+  chrome.storage.local.set(obj, () => {
+    void chrome.runtime?.lastError;
+    cb?.();
+  });
+}
+
+function safeSendMessage(payload) {
+  if (!hasChromeRuntime()) return;
+  try {
+    chrome.runtime.sendMessage(payload, () => void chrome.runtime.lastError);
+  } catch {}
+}
+
 // ---- helpers ----
 function getVideoTimeSeconds() {
   const v = document.querySelector("video");
@@ -14,12 +72,6 @@ function getVideoTimeSeconds() {
 
 function normalizeSpaces(s) {
   return (s || "").replace(/\s+/g, " ").trim();
-}
-
-function safeSendMessage(payload) {
-  try {
-    chrome.runtime.sendMessage(payload, () => void chrome.runtime.lastError);
-  } catch {}
 }
 
 function escapeHtml(s) {
@@ -221,74 +273,20 @@ function sentenceForWord(captionText, word) {
     "iu",
   );
 
-  for (const s of sentences) {
-    if (boundaryRe.test(s)) return s;
-  }
+  for (const s of sentences) if (boundaryRe.test(s)) return s;
 
   const wl = w.toLowerCase();
-  for (const s of sentences) {
-    if (s.toLowerCase().includes(wl)) return s;
-  }
+  for (const s of sentences) if (s.toLowerCase().includes(wl)) return s;
 
   return sentences[0] || captionText;
 }
 
 // ---- caption history (for tStart/tEnd estimation) ----
-// We keep a short rolling history of caption snapshots.
-const HISTORY_MAX = 160; // enough for ~15–30 seconds depending on update rate
-const HISTORY_WINDOW = 18; // seconds back to search for sentence start
+const HISTORY_MAX = 160;
+const HISTORY_WINDOW = 18;
 
-let captionHistory = []; // { t: number, text: string, at: string }
+let captionHistory = []; // { t, text, at }
 let lastCaptionForHistory = "";
-
-// Choose an “anchor” from the sentence (first few words) and find earliest time in recent history.
-function estimateSentenceStart(sentence, nowT) {
-  if (typeof nowT !== "number") return null;
-
-  const s = normalizeSpaces(sentence);
-  if (!s) return null;
-
-  // Anchor = first 4 word tokens (letters/numbers)
-  const words = s
-    .split(/\s+/)
-    .map((x) => x.trim())
-    .filter(Boolean);
-
-  const anchorWords = words.slice(0, 4);
-  const anchor = anchorWords.join(" ").toLowerCase();
-
-  if (!anchor) return null;
-
-  const lowerSentence = s.toLowerCase();
-
-  // Search in recent window only (prevents weird matches far earlier)
-  const minT = nowT - HISTORY_WINDOW;
-  const maxT = nowT + 1.0;
-
-  const candidates = captionHistory.filter(
-    (h) => typeof h.t === "number" && h.t >= minT && h.t <= maxT,
-  );
-
-  // If we can find the full sentence appearing, use earliest occurrence.
-  let best = null;
-
-  for (const h of candidates) {
-    const ht = (h.text || "").toLowerCase();
-    if (!ht) continue;
-
-    if (ht.includes(lowerSentence)) {
-      if (best === null || h.t < best) best = h.t;
-      continue;
-    }
-
-    // Else try anchor (more forgiving for partial punctuation)
-    if (ht.includes(anchor)) {
-      if (best === null || h.t < best) best = h.t;
-    }
-  }
-
-  return best;
-}
 
 function pushCaptionHistory(text, t) {
   const clean = normalizeSpaces(text);
@@ -297,16 +295,44 @@ function pushCaptionHistory(text, t) {
   if (typeof t !== "number") return;
 
   lastCaptionForHistory = clean;
-
-  captionHistory.push({
-    t,
-    text: clean,
-    at: new Date().toISOString(),
-  });
+  captionHistory.push({ t, text: clean, at: new Date().toISOString() });
 
   if (captionHistory.length > HISTORY_MAX) {
     captionHistory = captionHistory.slice(captionHistory.length - HISTORY_MAX);
   }
+}
+
+function estimateSentenceStart(sentence, nowT) {
+  if (typeof nowT !== "number") return null;
+
+  const s = normalizeSpaces(sentence);
+  if (!s) return null;
+
+  const words = s
+    .split(/\s+/)
+    .map((x) => x.trim())
+    .filter(Boolean);
+  const anchor = words.slice(0, 4).join(" ").toLowerCase();
+  if (!anchor) return null;
+
+  const lowerSentence = s.toLowerCase();
+  const minT = nowT - HISTORY_WINDOW;
+  const maxT = nowT + 1.0;
+
+  const candidates = captionHistory.filter(
+    (h) => typeof h.t === "number" && h.t >= minT && h.t <= maxT,
+  );
+
+  let best = null;
+  for (const h of candidates) {
+    const ht = (h.text || "").toLowerCase();
+    if (!ht) continue;
+
+    if (ht.includes(lowerSentence) || ht.includes(anchor)) {
+      if (best === null || h.t < best) best = h.t;
+    }
+  }
+  return best;
 }
 
 // ---- storage actions ----
@@ -320,10 +346,10 @@ function saveWord(word, captionText) {
     at: new Date().toISOString(),
   };
 
-  chrome.storage.local.get(["words"], (data) => {
+  storageGet(["words"], (data) => {
     const words = data.words || [];
     words.unshift(payload);
-    chrome.storage.local.set({ words: words.slice(0, 500) });
+    storageSet({ words: words.slice(0, 500) });
   });
 
   toast(`Saved word: ${payload.word}`);
@@ -335,18 +361,16 @@ function saveSentenceTimed(sentenceText, tStart, tEnd) {
     kind: "sentence",
     text: normalizeSpaces(sentenceText),
     url: location.href,
-    // Backward compat: keep t as "end-ish" time
     t: typeof tEnd === "number" ? tEnd : getVideoTimeSeconds(),
-    // New fields:
     tStart: typeof tStart === "number" ? tStart : null,
     tEnd: typeof tEnd === "number" ? tEnd : null,
     at: new Date().toISOString(),
   };
 
-  chrome.storage.local.get(["snips"], (data) => {
+  storageGet(["snips"], (data) => {
     const snips = data.snips || [];
     snips.unshift(payload);
-    chrome.storage.local.set({ snips: snips.slice(0, 500) });
+    storageSet({ snips: snips.slice(0, 500) });
   });
 
   toast("Saved sentence ✅");
@@ -360,7 +384,6 @@ function openMenu(anchorEl, word, captionText) {
 
   const sentence = sentenceForWord(captionText, word);
 
-  // Estimate times right now (when menu opens)
   const nowT = getVideoTimeSeconds();
   const tEnd = typeof nowT === "number" ? nowT : null;
   const tStart = estimateSentenceStart(sentence, nowT);
@@ -374,7 +397,10 @@ function openMenu(anchorEl, word, captionText) {
   menu.className = "sniplex-menu";
   menu.innerHTML = `
     <div class="sniplex-menu-title">${escapeHtml(word)}</div>
-    <div class="sniplex-menu-sub">${escapeHtml(sentence)}${timingHint ? `<div style="margin-top:6px; opacity:.7">${escapeHtml(timingHint)}</div>` : ""}</div>
+    <div class="sniplex-menu-sub">
+      ${escapeHtml(sentence)}
+      ${timingHint ? `<div style="margin-top:6px; opacity:.7">${escapeHtml(timingHint)}</div>` : ""}
+    </div>
     <div class="sniplex-row">
       <button class="sniplex-btn" data-action="save-word">Save word</button>
       <button class="sniplex-btn" data-action="save-sentence">Save sentence</button>
@@ -398,25 +424,19 @@ function openMenu(anchorEl, word, captionText) {
     }
 
     if (action === "save-sentence") {
+      const container = document.querySelector(CAPTION_CONTAINER_SELECTOR);
+      const latestCaption = container ? getCaptionText(container) : captionText;
+      const sentenceNow = sentenceForWord(latestCaption, word) || sentence;
+
       const now = getVideoTimeSeconds();
-      const sentenceNow =
-        sentenceForWord(
-          getCaptionText(
-            document.querySelector(CAPTION_CONTAINER_SELECTOR) || {
-              querySelectorAll: () => [],
-            },
-          ),
-          word,
-        ) || sentence;
       const start = estimateSentenceStart(sentenceNow, now);
       saveSentenceTimed(sentenceNow, start, now);
+
       closeMenu();
       return;
     }
 
-    if (action === "close") {
-      closeMenu();
-    }
+    if (action === "close") closeMenu();
   });
 }
 
@@ -439,24 +459,28 @@ document.addEventListener("keydown", (e) => {
 function processCaptions(container) {
   ensureStyles();
 
-  // Wrap each segment’s words
   const segs = container.querySelectorAll(CAPTION_SEGMENT_SELECTOR);
   segs.forEach(wrapSegmentWords);
 
-  // Update latestCaption for popup UI
   const latest = getCaptionText(container);
   const t = getVideoTimeSeconds();
 
   if (latest && typeof t === "number") {
-    // history for timing
     pushCaptionHistory(latest, t);
 
-    const meta = { url: location.href, t, at: new Date().toISOString() };
-    chrome.storage.local.set({
+    storageSet({
       latestCaption: latest,
-      latestCaptionMeta: meta,
+      latestCaptionMeta: {
+        url: location.href,
+        t,
+        at: new Date().toISOString(),
+      },
     });
-    safeSendMessage({ type: "CAPTION_UPDATE", text: latest, meta });
+    safeSendMessage({
+      type: "CAPTION_UPDATE",
+      text: latest,
+      meta: { url: location.href, t },
+    });
   }
 }
 
@@ -466,7 +490,6 @@ function start() {
 
   processCaptions(container);
 
-  // Delegate clicks on words
   if (container.dataset.sniplexClick !== "1") {
     container.addEventListener("click", (e) => {
       const target = e.target;
