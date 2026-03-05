@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "Sniplex",
+  "version": "0.1",
+  "description": "Capture words and phrases from subtitles while watching videos.",
+  "permissions": ["storage", "activeTab", "scripting"],
+  "host_permissions": ["https://www.youtube.com/*"],
+  "background": { "service_worker": "background.js" },
+  "action": {
+    "default_popup": "index.html"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://www.youtube.com/*"],
+      "js": ["content.js"]
+    }
+  ]
+}
