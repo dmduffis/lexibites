@@ -1,5 +1,5 @@
 // src/App.tsx
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type Snip = {
   kind?: "sentence";
@@ -327,27 +327,15 @@ export default function App() {
     );
   };
 
-  const langLabel = useMemo(() => {
-    const src =
-      LANGS.find((l) => l.code === settings.sourceLang)?.label ??
-      settings.sourceLang;
-    const dst =
-      LANGS.find((l) => l.code === settings.targetLang)?.label ??
-      settings.targetLang;
-    return `${src} → ${dst}`;
-  }, [settings.sourceLang, settings.targetLang]);
-
   const tabBtnStyle = (active: boolean): React.CSSProperties => ({
     flex: 1,
     padding: 9,
     borderRadius: 12,
-    border: active
-      ? "1px solid #1a1a1a"
-      : "1px solid #ddd",
+    border: "1px solid #ddd",
     cursor: "pointer",
     background: active ? "#f0f0f0" : "#fff",
     color: "#1a1a1a",
-    fontWeight: active ? 700 : 500,
+    fontWeight: 600,
   });
 
   const cardBtnStyle: React.CSSProperties = {
@@ -415,18 +403,55 @@ export default function App() {
     color: "#555",
     fontVariantNumeric: "tabular-nums",
   };
+  const headerPillBtnStyle: React.CSSProperties = {
+    fontSize: 12,
+    padding: "6px 10px",
+    borderRadius: 10,
+    border: "1px solid #ddd",
+    background: "#fff",
+    color: "#555",
+    cursor: "pointer",
+    outline: "none",
+    boxShadow: "none",
+    appearance: "none",
+    WebkitTapHighlightColor: "transparent",
+  };
+  const closeBtnStyle: React.CSSProperties = {
+    width: 30,
+    height: 30,
+    borderRadius: 10,
+    border: "1px solid #ddd",
+    background: "#fff",
+    color: "#444",
+    cursor: "pointer",
+    fontSize: 16,
+    lineHeight: 1,
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    outline: "none",
+    boxShadow: "none",
+    appearance: "none",
+    WebkitTapHighlightColor: "transparent",
+  };
+  const iconBtnStyle = (active: boolean): React.CSSProperties => ({
+    ...closeBtnStyle,
+    border: "1px solid #ddd",
+    background: active ? "#f0f0f0" : "#fff",
+  });
 
   return (
     <div
       ref={popupRef}
       style={{
         padding: 12,
-        width: 380,
+        width: "100%",
+        boxSizing: "border-box",
         fontFamily: "system-ui, Arial",
-        background: "#ffffff",
+        background: "transparent",
         color: "#1a1a1a",
         minHeight: "100%",
-        borderRadius: 16,
+        borderRadius: "inherit",
         overflow: "hidden",
       }}
     >
@@ -434,7 +459,8 @@ export default function App() {
         style={{
           display: "flex",
           justifyContent: "space-between",
-          alignItems: "baseline",
+          alignItems: "center",
+          gap: 8,
         }}
       >
         <h3
@@ -449,65 +475,72 @@ export default function App() {
         >
           Sniplex
         </h3>
-        <span style={{ fontSize: 12, color: "#555" }}>
-          {status || langLabel}
-        </span>
+        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+          <select
+            value={settings.sourceLang}
+            onChange={(e) =>
+              saveSettings({ ...settings, sourceLang: e.target.value })
+            }
+            style={{
+              ...headerPillBtnStyle,
+              padding: "6px 8px",
+              maxWidth: 100,
+            }}
+            title="Subtitle language"
+          >
+            {LANGS.map((l) => (
+              <option key={l.code} value={l.code}>
+                {l.label}
+              </option>
+            ))}
+          </select>
+          <div style={{ fontSize: 12, color: "#666", userSelect: "none" }}>→</div>
+          <select
+            value={settings.targetLang}
+            onChange={(e) =>
+              saveSettings({ ...settings, targetLang: e.target.value })
+            }
+            style={{
+              ...headerPillBtnStyle,
+              padding: "6px 8px",
+              maxWidth: 110,
+            }}
+            title="Translate to"
+          >
+            {LANGS.filter((l) => l.code !== "auto").map((l) => (
+              <option key={l.code} value={l.code}>
+                {l.label}
+              </option>
+            ))}
+          </select>
+          <button
+            onClick={() => {
+              setEditingWordIdx(null);
+              setEditingSnipIdx(null);
+              setTab("settings");
+            }}
+            style={iconBtnStyle(tab === "settings")}
+            title="Settings"
+            aria-label="Settings"
+          >
+            ⚙
+          </button>
+          <button
+            onClick={() => window.close()}
+            style={closeBtnStyle}
+            title="Close popup"
+            aria-label="Close popup"
+          >
+            ×
+          </button>
+        </div>
       </div>
 
-      {/* Language selector row (top) */}
-      <div
-        style={{ display: "flex", gap: 8, marginTop: 10, alignItems: "center" }}
-      >
-        <select
-          value={settings.sourceLang}
-          onChange={(e) =>
-            saveSettings({ ...settings, sourceLang: e.target.value })
-          }
-            style={{
-              flex: 1,
-              padding: "8px 10px",
-              borderRadius: 10,
-              border: "1px solid #ddd",
-              background: "#fff",
-              fontSize: 13,
-              color: "#1a1a1a",
-              cursor: "pointer",
-            }}
-          title="Subtitle language"
-        >
-          {LANGS.map((l) => (
-            <option key={l.code} value={l.code}>
-              {l.label}
-            </option>
-          ))}
-        </select>
-
-        <div style={{ fontSize: 14, color: "#666", userSelect: "none" }}>→</div>
-
-        <select
-          value={settings.targetLang}
-          onChange={(e) =>
-            saveSettings({ ...settings, targetLang: e.target.value })
-          }
-            style={{
-              flex: 1,
-              padding: "8px 10px",
-              borderRadius: 10,
-              border: "1px solid #ddd",
-              background: "#fff",
-              fontSize: 13,
-              color: "#1a1a1a",
-              cursor: "pointer",
-            }}
-          title="Translate to"
-        >
-          {LANGS.filter((l) => l.code !== "auto").map((l) => (
-            <option key={l.code} value={l.code}>
-              {l.label}
-            </option>
-          ))}
-        </select>
-      </div>
+      {status && (
+        <div style={{ marginTop: 6, fontSize: 12, color: "#555" }}>
+          {status}
+        </div>
+      )}
 
       {/* Tabs */}
       <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
@@ -530,16 +563,6 @@ export default function App() {
           style={tabBtnStyle(tab === "snips")}
         >
           Snips ({snips.length})
-        </button>
-        <button
-          onClick={() => {
-            setEditingWordIdx(null);
-            setEditingSnipIdx(null);
-            setTab("settings");
-          }}
-          style={tabBtnStyle(tab === "settings")}
-        >
-          Settings
         </button>
       </div>
 

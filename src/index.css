@@ -24,4 +24,5 @@ body,
 
 body {
   display: block;
+  overflow: hidden;
 }

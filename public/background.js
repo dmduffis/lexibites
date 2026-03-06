@@ -9,6 +9,10 @@ function normalizeSpaces(s) {
   return (s || "").replace(/\s+/g, " ").trim();
 }
 
+function escapeRegExp(s) {
+  return String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 function makeCacheKey(text, sourceLang, targetLang) {
   return `${sourceLang || "auto"}|${targetLang || "en"}|${text}`;
 }
@@ -107,36 +111,150 @@ async function deeplTranslate({
   return { ok: true, translated };
 }
 
+function markFocusWord(sentence, word) {
+  const cleanSentence = normalizeSpaces(sentence);
+  const cleanWord = normalizeSpaces(word);
+  if (!cleanSentence || !cleanWord) return "";
+
+  const tag = "sniplex_focus";
+  const boundaryRe = new RegExp(
+    `(^|[^\\p{L}\\p{N}])(${escapeRegExp(cleanWord)})(?=[^\\p{L}\\p{N}]|$)`,
+    "iu",
+  );
+
+  if (!boundaryRe.test(cleanSentence)) return "";
+
+  return cleanSentence.replace(
+    boundaryRe,
+    (_, prefix, matched) => `${prefix}<${tag}>${matched}</${tag}>`,
+  );
+}
+
+async function deeplTranslateContextWord({
+  sentence,
+  word,
+  sourceLang,
+  targetLang,
+  deeplPlan,
+  deeplKey,
+}) {
+  const markedText = markFocusWord(sentence, word);
+  if (!markedText) {
+    return { ok: false, error: "Could not map word into sentence context." };
+  }
+
+  if (!deeplKey) {
+    return { ok: false, error: "Missing DeepL API key. Add it in Settings." };
+  }
+
+  const endpoint = deeplEndpoint(deeplPlan);
+  const params = new URLSearchParams();
+  params.append("text", markedText);
+  params.append("target_lang", toDeepLLang(targetLang));
+  params.append("tag_handling", "xml");
+
+  if (sourceLang && sourceLang !== "auto") {
+    params.append("source_lang", toDeepLLang(sourceLang));
+  }
+
+  const res = await fetch(endpoint, {
+    method: "POST",
+    headers: {
+      Authorization: `DeepL-Auth-Key ${deeplKey}`,
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    body: params.toString(),
+  });
+
+  let data = null;
+  try {
+    data = await res.json();
+  } catch {
+    // ignore
+  }
+
+  if (!res.ok) {
+    const msg =
+      data?.message ||
+      `DeepL error ${res.status}. Check your plan (free/pro), endpoint, and API key.`;
+    return { ok: false, error: msg, status: res.status };
+  }
+
+  const translated = data?.translations?.[0]?.text;
+  if (!translated) {
+    return { ok: false, error: "DeepL returned no contextual translation." };
+  }
+
+  const match = translated.match(/<sniplex_focus>([\s\S]*?)<\/sniplex_focus>/i);
+  const contextual = normalizeSpaces(match?.[1] || "");
+  if (!contextual) {
+    return { ok: false, error: "Could not extract contextual word translation." };
+  }
+
+  return { ok: true, translated: contextual };
+}
+
 // --- message handler ---
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   (async () => {
     try {
-      if (msg?.type !== "TRANSLATE_REQUEST") return;
-
-      const rawText = normalizeSpaces(msg.text);
-      if (!rawText) {
-        sendResponse({ ok: false, error: "No text to translate." });
-        return;
-      }
-
       const settings = await getSettings();
       const { sourceLang, targetLang } = settings;
 
-      const cacheKey = makeCacheKey(rawText, sourceLang, targetLang);
-      const cached = cacheGet(cacheKey);
-      if (cached) {
-        sendResponse({ ok: true, translated: cached, cached: true });
+      if (msg?.type === "TRANSLATE_REQUEST") {
+        const rawText = normalizeSpaces(msg.text);
+        if (!rawText) {
+          sendResponse({ ok: false, error: "No text to translate." });
+          return;
+        }
+
+        const cacheKey = makeCacheKey(rawText, sourceLang, targetLang);
+        const cached = cacheGet(cacheKey);
+        if (cached) {
+          sendResponse({ ok: true, translated: cached, cached: true });
+          return;
+        }
+
+        const result = await deeplTranslate({
+          text: rawText,
+          ...settings,
+        });
+
+        if (result.ok) cacheSet(cacheKey, result.translated);
+
+        sendResponse(result);
         return;
       }
 
-      const result = await deeplTranslate({
-        text: rawText,
-        ...settings,
-      });
+      if (msg?.type === "CONTEXT_WORD_TRANSLATE_REQUEST") {
+        const rawSentence = normalizeSpaces(msg.sentence);
+        const rawWord = normalizeSpaces(msg.word);
+        if (!rawSentence || !rawWord) {
+          sendResponse({ ok: false, error: "Need word and sentence context." });
+          return;
+        }
 
-      if (result.ok) cacheSet(cacheKey, result.translated);
+        const cacheKey = makeCacheKey(
+          `context:${rawWord}@@${rawSentence}`,
+          sourceLang,
+          targetLang,
+        );
+        const cached = cacheGet(cacheKey);
+        if (cached) {
+          sendResponse({ ok: true, translated: cached, cached: true });
+          return;
+        }
 
-      sendResponse(result);
+        const result = await deeplTranslateContextWord({
+          sentence: rawSentence,
+          word: rawWord,
+          ...settings,
+        });
+
+        if (result.ok) cacheSet(cacheKey, result.translated);
+
+        sendResponse(result);
+      }
     } catch (err) {
       console.warn("[Sniplex] translate failed", err);
       sendResponse({

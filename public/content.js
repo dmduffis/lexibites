@@ -574,6 +574,23 @@ function requestTranslation(text, cb) {
   );
 }
 
+function requestContextWordTranslation(word, sentence, cb) {
+  const cleanWord = normalizeSpaces(word);
+  const cleanSentence = normalizeSpaces(sentence);
+  if (!cleanWord || !cleanSentence) {
+    return cb?.({ ok: false, error: "Need word and sentence context." });
+  }
+
+  safeSendMessage(
+    {
+      type: "CONTEXT_WORD_TRANSLATE_REQUEST",
+      word: cleanWord,
+      sentence: cleanSentence,
+    },
+    (resp) => cb?.(resp),
+  );
+}
+
 // -------------------- Storage actions --------------------
 function saveWord(word, captionText, translation, t) {
   const ts = typeof t === "number" ? t : getVideoTimeSeconds();
@@ -700,6 +717,9 @@ function openMenu(anchorEl, word, captionText) {
     positionMenuNearElement(anchorEl, menu);
 
     const video = document.querySelector("video");
+    if (video instanceof HTMLVideoElement && !video.paused) {
+      video.pause();
+    }
     if (menuResizeObserver) menuResizeObserver.disconnect();
     menuResizeObserver = new ResizeObserver(() => {
       if (menuEl && menuAnchorEl?.isConnected) {
@@ -759,14 +779,26 @@ function openMenu(anchorEl, word, captionText) {
         setTranslation("No text to translate.", null);
         return;
       }
-      requestTranslation(normalizeSpaces(word), (wordResp) => {
-        if (wordResp?.ok && wordResp.translated) setWordLine(wordResp.translated);
+      requestContextWordTranslation(normalizeSpaces(word), clean, (wordResp) => {
+        if (wordResp?.ok && wordResp.translated) {
+          setWordLine(wordResp.translated);
+        } else {
+          requestTranslation(normalizeSpaces(word), (fallbackResp) => {
+            if (fallbackResp?.ok && fallbackResp.translated) {
+              setWordLine(fallbackResp.translated);
+            }
+          });
+        }
+
         requestTranslation(clean, (resp) => {
           if (!resp?.ok) {
             setTranslation(resp?.error || "Translation failed.", null);
             return;
           }
-          setTranslation(stripCaptionMeta(resp.translated) || "(empty)", latestWordTranslation);
+          setTranslation(
+            stripCaptionMeta(resp.translated) || "(empty)",
+            latestWordTranslation,
+          );
         });
       });
     }
