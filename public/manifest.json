@@ -6,8 +6,16 @@
     "default_title": "Sniplex",
     "default_popup": "index.html"
   },
-  "permissions": ["storage", "tabs", "scripting"],
-  "host_permissions": ["https://www.youtube.com/*"],
+  "permissions": ["storage", "tabs", "scripting", "downloads"],
+  "host_permissions": [
+    "https://www.youtube.com/*",
+    "https://api.deepl.com/*",
+    "https://api-free.deepl.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
   "content_scripts": [
     {
       "matches": ["https://www.youtube.com/*"],

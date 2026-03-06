@@ -1,12 +1,12 @@
 // public/content.js
 console.log(
-  "Sniplex content script loaded (click menu + timed sentence start)",
+  "Sniplex content script loaded (click menu + auto-translate + compact lang header)",
 );
 
 const CAPTION_CONTAINER_SELECTOR = ".ytp-caption-window-container";
 const CAPTION_SEGMENT_SELECTOR = ".ytp-caption-segment";
 
-// ---- Extension API guards ----
+// -------------------- Extension API guards --------------------
 function hasChromeStorage() {
   try {
     return (
@@ -34,7 +34,7 @@ function hasChromeRuntime() {
 function storageGet(keys, cb) {
   if (!hasChromeStorage()) {
     console.warn(
-      "[Sniplex] chrome.storage.local unavailable. Are you running as a real extension content script?",
+      "[Sniplex] chrome.storage.local unavailable (not running as extension content script?)",
     );
     cb({});
     return;
@@ -57,14 +57,17 @@ function storageSet(obj, cb) {
   });
 }
 
-function safeSendMessage(payload) {
+function safeSendMessage(payload, cb) {
   if (!hasChromeRuntime()) return;
   try {
-    chrome.runtime.sendMessage(payload, () => void chrome.runtime.lastError);
+    chrome.runtime.sendMessage(payload, (resp) => {
+      void chrome.runtime.lastError;
+      cb?.(resp);
+    });
   } catch {}
 }
 
-// ---- helpers ----
+// -------------------- Helpers --------------------
 function getVideoTimeSeconds() {
   const v = document.querySelector("video");
   return v && typeof v.currentTime === "number" ? v.currentTime : null;
@@ -72,6 +75,17 @@ function getVideoTimeSeconds() {
 
 function normalizeSpaces(s) {
   return (s || "").replace(/\s+/g, " ").trim();
+}
+
+function stripCaptionMeta(text) {
+  return (text || "")
+    .replace(/\s*\([^)]*auto[-\s]?generated[^)]*\)/gi, "")
+    .replace(/\s*\([^)]*translated[^)]*\)/gi, "")
+    .replace(/\s*\([^)]*automatic[^)]*\)/gi, "")
+    .replace(/\s*click\s+for\s+settings/gi, "")
+    .replace(/\s*\([^)]*\)\s*$/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 function escapeHtml(s) {
@@ -87,75 +101,215 @@ function escapeRegExp(s) {
   return String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-// ---- styles + UI ----
+// -------------------- Languages --------------------
+const LANGS = [
+  { code: "auto", label: "Auto" },
+  { code: "en", label: "EN" },
+  { code: "es", label: "ES" },
+  { code: "fr", label: "FR" },
+  { code: "de", label: "DE" },
+  { code: "it", label: "IT" },
+  { code: "pt", label: "PT" },
+  { code: "nl", label: "NL" },
+  { code: "pl", label: "PL" },
+  { code: "tr", label: "TR" },
+  { code: "ru", label: "RU" },
+  { code: "uk", label: "UK" },
+  { code: "ar", label: "AR" },
+  { code: "hi", label: "HI" },
+  { code: "ja", label: "JA" },
+  { code: "ko", label: "KO" },
+  { code: "zh", label: "ZH" },
+];
+
+function loadSettings(cb) {
+  storageGet(["settings"], (data) => {
+    const s = data.settings || {};
+    cb({
+      sourceLang: (s.sourceLang || "auto").toLowerCase(),
+      targetLang: (s.targetLang || "en").toLowerCase(),
+    });
+  });
+}
+
+function saveSettings(partial, cb) {
+  storageGet(["settings"], (data) => {
+    const current = data.settings || {};
+    const next = { ...current, ...partial };
+    storageSet({ settings: next }, cb);
+  });
+}
+
+// -------------------- Styles + UI --------------------
 function ensureStyles() {
   if (document.getElementById("sniplex-style")) return;
 
   const style = document.createElement("style");
   style.id = "sniplex-style";
   style.textContent = `
-    .sniplex-word { cursor: pointer; border-radius: 4px; padding: 0 2px; }
-    .sniplex-word:hover { background: rgba(255, 255, 0, 0.35); }
-
-    .sniplex-menu {
-      position: fixed;
-      z-index: 999999;
-      background: rgba(20,20,20,0.96);
-      color: white;
-      border: 1px solid rgba(255,255,255,0.12);
-      border-radius: 12px;
-      padding: 10px;
-      min-width: 220px;
-      max-width: 360px;
-      font: 12px/1.2 system-ui, Arial;
-      box-shadow: 0 12px 30px rgba(0,0,0,0.35);
-    }
-    .sniplex-menu-title {
-      font-size: 13px;
-      font-weight: 800;
-      margin-bottom: 8px;
-      word-break: break-word;
-    }
-    .sniplex-menu-sub {
-      opacity: 0.78;
-      margin-bottom: 10px;
-      max-height: 70px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .sniplex-row { display: flex; gap: 8px; }
-    .sniplex-btn {
-      flex: 1;
-      border: 1px solid rgba(255,255,255,0.14);
-      background: rgba(255,255,255,0.06);
-      color: white;
-      padding: 8px 10px;
-      border-radius: 10px;
-      cursor: pointer;
-      user-select: none;
-    }
-    .sniplex-btn:hover { background: rgba(255,255,255,0.10); }
-    .sniplex-btn.secondary { flex: 0; padding: 8px 10px; opacity: 0.92; }
-
-    .sniplex-toast {
-      position: fixed;
-      left: 50%;
-      bottom: 24px;
-      transform: translateX(-50%);
-      background: rgba(0,0,0,0.85);
-      color: white;
-      padding: 8px 10px;
-      border-radius: 10px;
-      font: 12px/1.2 system-ui, Arial;
-      z-index: 999999;
-      pointer-events: none;
-      max-width: 80vw;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      transition: opacity 0.15s ease;
-    }
-  `;
+      .sniplex-word { cursor: pointer; border-radius: 4px; padding: 0 2px; }
+      .sniplex-word:hover { background: rgba(255, 255, 0, 0.35); }
+  
+      .sniplex-menu {
+        position: fixed;
+        z-index: 999999;
+        background: linear-gradient(165deg, rgba(25,32,55,0.92) 0%, rgba(15,20,40,0.94) 50%, rgba(8,12,28,0.96) 100%);
+        backdrop-filter: blur(20px) saturate(1.2);
+        -webkit-backdrop-filter: blur(20px) saturate(1.2);
+        color: white;
+        border: 1px solid rgba(255,255,255,0.1);
+        border-radius: 12px;
+        padding: 10px;
+        min-width: 280px;
+        max-width: 460px;
+        font: 12px/1.25 system-ui, Arial;
+        box-shadow: 0 12px 30px rgba(0,0,0,0.4);
+      }
+  
+      /* Header layout */
+      .sniplex-topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 8px;
+      }
+  
+      .sniplex-brand {
+        font-size: 10px;
+        font-weight: 600;
+        margin: 0;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: rgba(255,255,255,0.85);
+      }
+  
+      .sniplex-topbar-right {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+  
+      .sniplex-lang-mini {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+  
+      .sniplex-lang-mini select {
+        background: rgba(255,255,255,0.06);
+        color: white;
+        border: 1px solid rgba(255,255,255,0.14);
+        border-radius: 9px;
+        padding: 4px 6px;
+        outline: none;
+        font-size: 11px;
+        line-height: 1;
+        height: 24px;
+        min-width: 56px;
+      }
+  
+      .sniplex-lang-mini option { color: black; }
+      .sniplex-arrow { opacity: 0.7; user-select: none; font-size: 12px; color: white; }
+  
+      .sniplex-close {
+        border: 1px solid rgba(255,255,255,0.14);
+        background: rgba(255,255,255,0.06);
+        color: white;
+        width: 24px;
+        height: 24px;
+        border-radius: 9px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        line-height: 1;
+        font-size: 14px;
+        padding: 0;
+        opacity: 0.9;
+        flex: 0 0 auto;
+      }
+      .sniplex-close:hover { background: rgba(255,255,255,0.10); opacity: 1; }
+  
+      .sniplex-wordtitle {
+        font-size: 14px;
+        font-weight: 900;
+        margin: 0 0 6px 0;
+        word-break: break-word;
+        color: white;
+      }
+  
+      .sniplex-menu-sub {
+        opacity: 0.88;
+        margin-bottom: 10px;
+        max-height: 90px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        color: rgba(255,255,255,0.9);
+      }
+  
+      .sniplex-translation {
+        margin-top: 8px;
+        margin-bottom: 12px;
+        padding-top: 8px;
+        border-top: 1px solid rgba(255,255,255,0.12);
+      }
+      .sniplex-translation .label {
+        opacity: 0.7;
+        font-size: 11px;
+        margin-bottom: 4px;
+        color: rgba(255,255,255,0.85);
+      }
+      .sniplex-translation .text {
+        white-space: pre-wrap;
+        line-height: 1.35;
+        color: white;
+      }
+      .sniplex-word-translation {
+        font-size: 12px;
+        opacity: 0.9;
+        margin-bottom: 6px;
+      }
+      .sniplex-word-highlight {
+        background: rgba(255,220,0,0.45);
+        font-weight: 700;
+        padding: 0 2px;
+        border-radius: 2px;
+      }
+  
+      .sniplex-row { display: flex; gap: 8px; flex-wrap: wrap; }
+      .sniplex-btn {
+        flex: 1;
+        border: 1px solid rgba(255,255,255,0.14);
+        background: rgba(255,255,255,0.06);
+        color: white;
+        padding: 8px 10px;
+        border-radius: 10px;
+        cursor: pointer;
+        user-select: none;
+        min-width: 118px;
+      }
+      .sniplex-btn:hover { background: rgba(255,255,255,0.10); }
+  
+      .sniplex-toast {
+        position: fixed;
+        left: 50%;
+        bottom: 24px;
+        transform: translateX(-50%);
+        background: rgba(0,0,0,0.85);
+        color: white;
+        padding: 8px 10px;
+        border-radius: 10px;
+        font: 12px/1.2 system-ui, Arial;
+        z-index: 999999;
+        pointer-events: none;
+        max-width: 80vw;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        transition: opacity 0.15s ease;
+      }
+    `;
   document.documentElement.appendChild(style);
 }
 
@@ -177,8 +331,15 @@ function toast(msg) {
 }
 
 let menuEl = null;
+let menuResizeObserver = null;
+let menuAnchorEl = null;
 
 function closeMenu() {
+  if (menuResizeObserver) {
+    menuResizeObserver.disconnect();
+    menuResizeObserver = null;
+  }
+  menuAnchorEl = null;
   if (menuEl) {
     menuEl.remove();
     menuEl = null;
@@ -202,7 +363,7 @@ function positionMenuNearElement(el, menu) {
   menu.style.top = `${top}px`;
 }
 
-// ---- caption wrapping ----
+// -------------------- Caption wrapping --------------------
 function tokenize(text) {
   const tokens = [];
   const re = /(\s+|[^\s]+)/g;
@@ -216,11 +377,11 @@ function isWordToken(tok) {
 }
 
 function wrapSegmentWords(seg) {
-  if (seg.dataset.sniplexProcessed === "1") return;
-
   const raw = seg.textContent || "";
-  const tokens = tokenize(raw);
+  if (seg.dataset.sniplexLastText === raw) return;
+  seg.dataset.sniplexLastText = raw;
 
+  const tokens = tokenize(raw);
   seg.textContent = "";
   const frag = document.createDocumentFragment();
 
@@ -237,22 +398,22 @@ function wrapSegmentWords(seg) {
   }
 
   seg.appendChild(frag);
-  seg.dataset.sniplexProcessed = "1";
 }
 
 function getCaptionText(container) {
   const segs = container.querySelectorAll(CAPTION_SEGMENT_SELECTOR);
-  if (segs.length) {
-    return normalizeSpaces(
+  let raw = "";
+  if (segs.length)
+    raw = normalizeSpaces(
       Array.from(segs)
         .map((s) => s.textContent || "")
         .join(" "),
     );
-  }
-  return normalizeSpaces(container.textContent || "");
+  else raw = normalizeSpaces(container.textContent || "");
+  return stripCaptionMeta(raw);
 }
 
-// ---- sentence extraction (sentence containing clicked word) ----
+// -------------------- Sentence extraction --------------------
 function splitIntoSentences(text) {
   const cleaned = normalizeSpaces(text);
   if (!cleaned) return [];
@@ -281,11 +442,11 @@ function sentenceForWord(captionText, word) {
   return sentences[0] || captionText;
 }
 
-// ---- caption history (for tStart/tEnd estimation) ----
+// -------------------- Caption history --------------------
 const HISTORY_MAX = 160;
 const HISTORY_WINDOW = 18;
 
-let captionHistory = []; // { t, text, at }
+let captionHistory = [];
 let lastCaptionForHistory = "";
 
 function pushCaptionHistory(text, t) {
@@ -335,12 +496,23 @@ function estimateSentenceStart(sentence, nowT) {
   return best;
 }
 
-// ---- storage actions ----
-function saveWord(word, captionText) {
+// -------------------- Translation --------------------
+function requestTranslation(text, cb) {
+  const clean = normalizeSpaces(text);
+  if (!clean) return cb?.({ ok: false, error: "No text" });
+
+  safeSendMessage({ type: "TRANSLATE_REQUEST", text: clean }, (resp) =>
+    cb?.(resp),
+  );
+}
+
+// -------------------- Storage actions --------------------
+function saveWord(word, captionText, translation) {
   const payload = {
     kind: "word",
     word: normalizeSpaces(word),
     context: captionText,
+    translation: translation || "",
     url: location.href,
     t: getVideoTimeSeconds(),
     at: new Date().toISOString(),
@@ -356,10 +528,11 @@ function saveWord(word, captionText) {
   safeSendMessage({ type: "WORD_SAVED", item: payload });
 }
 
-function saveSentenceTimed(sentenceText, tStart, tEnd) {
+function saveSentenceTimed(sentenceText, tStart, tEnd, translation) {
   const payload = {
     kind: "sentence",
     text: normalizeSpaces(sentenceText),
+    translation: translation || "",
     url: location.href,
     t: typeof tEnd === "number" ? tEnd : getVideoTimeSeconds(),
     tStart: typeof tStart === "number" ? tStart : null,
@@ -377,7 +550,7 @@ function saveSentenceTimed(sentenceText, tStart, tEnd) {
   safeSendMessage({ type: "SENTENCE_SAVED", item: payload });
 }
 
-// ---- click menu ----
+// -------------------- Click menu (compact header dropdowns) --------------------
 function openMenu(anchorEl, word, captionText) {
   ensureStyles();
   closeMenu();
@@ -393,50 +566,183 @@ function openMenu(anchorEl, word, captionText) {
       ? `~${tStart.toFixed(1)}s → ${tEnd.toFixed(1)}s`
       : "";
 
-  const menu = document.createElement("div");
-  menu.className = "sniplex-menu";
-  menu.innerHTML = `
-    <div class="sniplex-menu-title">${escapeHtml(word)}</div>
-    <div class="sniplex-menu-sub">
-      ${escapeHtml(sentence)}
-      ${timingHint ? `<div style="margin-top:6px; opacity:.7">${escapeHtml(timingHint)}</div>` : ""}
-    </div>
-    <div class="sniplex-row">
-      <button class="sniplex-btn" data-action="save-word">Save word</button>
-      <button class="sniplex-btn" data-action="save-sentence">Save sentence</button>
-      <button class="sniplex-btn secondary" data-action="close">✕</button>
-    </div>
-  `;
+  loadSettings((settings) => {
+    let { sourceLang, targetLang } = settings;
 
-  document.documentElement.appendChild(menu);
-  menuEl = menu;
-  positionMenuNearElement(anchorEl, menu);
+    const langOptionsSrc = LANGS.map(
+      (l) => `<option value="${l.code}">${l.label}</option>`,
+    ).join("");
+    const langOptionsTgt = LANGS.filter((l) => l.code !== "auto")
+      .map((l) => `<option value="${l.code}">${l.label}</option>`)
+      .join("");
 
-  menu.addEventListener("click", (e) => {
-    const btn = e.target?.closest?.("button");
-    if (!btn) return;
-    const action = btn.getAttribute("data-action");
+    const menu = document.createElement("div");
+    menu.className = "sniplex-menu";
+    menu.innerHTML = `
+        <div class="sniplex-topbar">
+          <div class="sniplex-brand">Sniplex</div>
+          <div class="sniplex-topbar-right">
+            <div class="sniplex-lang-mini">
+              <select id="sniplex-src" title="Subtitle language">${langOptionsSrc}</select>
+              <div class="sniplex-arrow">→</div>
+              <select id="sniplex-tgt" title="Translate to">${langOptionsTgt}</select>
+            </div>
+            <button class="sniplex-close" data-action="close" aria-label="Close">×</button>
+          </div>
+        </div>
+  
+        <div class="sniplex-wordtitle">${escapeHtml(word)}</div>
+  
+        <div class="sniplex-menu-sub">
+          ${escapeHtml(sentence)}
+          ${timingHint ? `<div style="margin-top:6px; opacity:.7">${escapeHtml(timingHint)}</div>` : ""}
+        </div>
+  
+        <div class="sniplex-translation" style="display:block;">
+          <div class="sniplex-word-translation" id="sniplex-word-translation"></div>
+          <div class="label">Translation</div>
+          <div class="text" id="sniplex-translation-text"></div>
+        </div>
+  
+        <div class="sniplex-row">
+          <button class="sniplex-btn" data-action="save-word">Save word</button>
+          <button class="sniplex-btn" data-action="save-sentence">Save sentence</button>
+        </div>
+      `;
 
-    if (action === "save-word") {
-      saveWord(word, captionText);
-      closeMenu();
-      return;
+    document.documentElement.appendChild(menu);
+    menuEl = menu;
+    menuAnchorEl = anchorEl;
+    positionMenuNearElement(anchorEl, menu);
+
+    const video = document.querySelector("video");
+    if (menuResizeObserver) menuResizeObserver.disconnect();
+    menuResizeObserver = new ResizeObserver(() => {
+      if (menuEl && menuAnchorEl?.isConnected) {
+        positionMenuNearElement(menuAnchorEl, menuEl);
+      }
+    });
+    menuResizeObserver.observe(menu);
+    if (video) menuResizeObserver.observe(video);
+
+    const srcSel = menu.querySelector("#sniplex-src");
+    const tgtSel = menu.querySelector("#sniplex-tgt");
+    const translationTextEl = menu.querySelector("#sniplex-translation-text");
+    const wordTranslationEl = menu.querySelector("#sniplex-word-translation");
+
+    if (srcSel) srcSel.value = sourceLang;
+    if (tgtSel) tgtSel.value = targetLang;
+
+    let latestTranslation = "";
+    let latestWordTranslation = "";
+    let translatingFor = normalizeSpaces(sentence);
+
+    function setTranslation(text, wordTranslated) {
+      latestTranslation = text || "";
+      if (!translationTextEl) return;
+      const toShow = text || "(empty)";
+      if (wordTranslated && text) {
+        try {
+          const escaped = escapeHtml(text);
+          const wordEscaped = escapeHtml(wordTranslated).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+          const re = new RegExp("(" + wordEscaped + ")", "gi");
+          const highlighted = escaped.replace(re, "<span class=\"sniplex-word-highlight\">$1</span>");
+          if (highlighted !== escaped) translationTextEl.innerHTML = highlighted;
+          else translationTextEl.textContent = toShow;
+        } catch {
+          translationTextEl.textContent = toShow;
+        }
+      } else {
+        translationTextEl.textContent = toShow;
+      }
     }
 
-    if (action === "save-sentence") {
-      const container = document.querySelector(CAPTION_CONTAINER_SELECTOR);
-      const latestCaption = container ? getCaptionText(container) : captionText;
-      const sentenceNow = sentenceForWord(latestCaption, word) || sentence;
-
-      const now = getVideoTimeSeconds();
-      const start = estimateSentenceStart(sentenceNow, now);
-      saveSentenceTimed(sentenceNow, start, now);
-
-      closeMenu();
-      return;
+    function setWordLine(wordTranslated) {
+      latestWordTranslation = wordTranslated || "";
+      if (wordTranslationEl) {
+        wordTranslationEl.textContent = wordTranslated
+          ? `${escapeHtml(word)} → ${escapeHtml(wordTranslated)}`
+          : "";
+      }
     }
 
-    if (action === "close") closeMenu();
+    function doTranslate(text) {
+      const clean = normalizeSpaces(text);
+      translatingFor = clean;
+      setWordLine("");
+      setTranslation("Translating…", null);
+      if (!clean) {
+        setTranslation("No text to translate.", null);
+        return;
+      }
+      requestTranslation(normalizeSpaces(word), (wordResp) => {
+        if (wordResp?.ok && wordResp.translated) setWordLine(wordResp.translated);
+        requestTranslation(clean, (resp) => {
+          if (!resp?.ok) {
+            setTranslation(resp?.error || "Translation failed.", null);
+            return;
+          }
+          setTranslation(stripCaptionMeta(resp.translated) || "(empty)", latestWordTranslation);
+        });
+      });
+    }
+
+    doTranslate(sentence);
+
+    function onLangChange() {
+      sourceLang = srcSel ? srcSel.value : sourceLang;
+      targetLang = tgtSel ? tgtSel.value : targetLang;
+
+      saveSettings({ sourceLang, targetLang }, () => {
+        doTranslate(sentence);
+      });
+    }
+
+    if (srcSel) srcSel.addEventListener("change", onLangChange);
+    if (tgtSel) tgtSel.addEventListener("change", onLangChange);
+
+    menu.addEventListener("click", (e) => {
+      const btn = e.target?.closest?.("button");
+      if (!btn) return;
+
+      const action = btn.getAttribute("data-action");
+
+      if (action === "close") {
+        closeMenu();
+        return;
+      }
+
+      if (action === "save-word") {
+        saveWord(word, captionText, latestTranslation);
+        closeMenu();
+        return;
+      }
+
+      if (action === "save-sentence") {
+        const container = document.querySelector(CAPTION_CONTAINER_SELECTOR);
+        const latestCaption = container
+          ? getCaptionText(container)
+          : captionText;
+        const sentenceNow = sentenceForWord(latestCaption, word) || sentence;
+
+        const now = getVideoTimeSeconds();
+        const start = estimateSentenceStart(sentenceNow, now);
+
+        const cleanNow = normalizeSpaces(sentenceNow);
+        if (cleanNow !== translatingFor) {
+          setTranslation("Translating…", null);
+          requestTranslation(cleanNow, (resp) => {
+            const tr = resp?.ok ? resp.translated : "";
+            saveSentenceTimed(sentenceNow, start, now, tr);
+            closeMenu();
+          });
+        } else {
+          saveSentenceTimed(sentenceNow, start, now, latestTranslation);
+          closeMenu();
+        }
+        return;
+      }
+    });
   });
 }
 
@@ -455,7 +761,7 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") closeMenu();
 });
 
-// ---- observe captions ----
+// -------------------- Observe captions --------------------
 function processCaptions(container) {
   ensureStyles();
 
@@ -467,7 +773,6 @@ function processCaptions(container) {
 
   if (latest && typeof t === "number") {
     pushCaptionHistory(latest, t);
-
     storageSet({
       latestCaption: latest,
       latestCaptionMeta: {
@@ -475,11 +780,6 @@ function processCaptions(container) {
         t,
         at: new Date().toISOString(),
       },
-    });
-    safeSendMessage({
-      type: "CAPTION_UPDATE",
-      text: latest,
-      meta: { url: location.href, t },
     });
   }
 }
@@ -519,7 +819,7 @@ function start() {
   return true;
 }
 
-// YouTube is SPA-ish; retry until captions exist
+// YouTube SPA retry loop
 let tries = 0;
 const timer = setInterval(() => {
   tries += 1;
