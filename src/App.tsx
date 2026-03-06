@@ -1,9 +1,10 @@
 // src/App.tsx
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 type Snip = {
   kind?: "sentence";
   text: string;
+  translation?: string;
   url?: string;
   t?: number | null;
   tStart?: number | null;
@@ -14,6 +15,7 @@ type Snip = {
 type WordItem = {
   kind?: "word";
   word: string;
+  translation?: string;
   context?: string;
   url?: string;
   t?: number | null;
@@ -33,10 +35,33 @@ type StorageData = {
   settings?: Settings;
 };
 
+type RuntimeMessage =
+  | { type: "WORD_SAVED"; item?: WordItem }
+  | { type: "SENTENCE_SAVED"; item?: Snip };
+
 type Tab = "words" | "snips" | "settings";
 
 const WORD_LEAD_IN = 1.5;
 const SENTENCE_LEAD_IN = 2.0;
+
+function formatTime(sec: number): string {
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = Math.floor(sec % 60);
+  return `${h}:${m}:${s.toString().padStart(2, "0")}`;
+}
+
+function formatPreciseTime(sec: number): string {
+  const totalTenths = Math.max(0, Math.round((sec || 0) * 10));
+  const h = Math.floor(totalTenths / 36000);
+  const remAfterHours = totalTenths % 36000;
+  const m = Math.floor(remAfterHours / 600);
+  const remAfterMinutes = remAfterHours % 600;
+  const s = Math.floor(remAfterMinutes / 10);
+  const tenth = remAfterMinutes % 10;
+  const base = `${h}:${m}:${s.toString().padStart(2, "0")}`;
+  return tenth ? `${base}.${tenth}` : base;
+}
 
 const LANGS: Array<{ code: string; label: string }> = [
   { code: "auto", label: "Auto" },
@@ -104,6 +129,11 @@ export default function App() {
   });
   const [status, setStatus] = useState("");
   const [tab, setTab] = useState<Tab>("words");
+  const [editingWordIdx, setEditingWordIdx] = useState<number | null>(null);
+  const [editingSnipIdx, setEditingSnipIdx] = useState<number | null>(null);
+  const popupRef = useRef<HTMLDivElement | null>(null);
+  const wordsListRef = useRef<HTMLUListElement | null>(null);
+  const snipsListRef = useRef<HTMLUListElement | null>(null);
 
   // Load persisted data + listen for live saves
   useEffect(() => {
@@ -116,18 +146,28 @@ export default function App() {
       },
     );
 
-    const handler = (msg: any) => {
+    const handler = (msg: RuntimeMessage) => {
       if (msg?.type === "WORD_SAVED" && msg.item) {
-        setWords((prev) => [msg.item, ...prev].slice(0, 500));
+        const item = msg.item as WordItem;
+        setWords((prev) => [item, ...prev].slice(0, 500));
       }
       if (msg?.type === "SENTENCE_SAVED" && msg.item) {
-        setSnips((prev) => [msg.item, ...prev].slice(0, 500));
+        const item = msg.item as Snip;
+        setSnips((prev) => [item, ...prev].slice(0, 500));
       }
     };
 
     chrome.runtime.onMessage.addListener(handler);
     return () => chrome.runtime.onMessage.removeListener(handler);
   }, []);
+
+  useEffect(() => {
+    requestAnimationFrame(() => {
+      popupRef.current?.scrollTo({ top: 0 });
+      wordsListRef.current?.scrollTo({ top: 0 });
+      snipsListRef.current?.scrollTo({ top: 0 });
+    });
+  }, [tab]);
 
   const saveSettings = (next: Settings) => {
     setSettings(next);
@@ -151,6 +191,74 @@ export default function App() {
       setStatus("Cleared snips");
       setTimeout(() => setStatus(""), 900);
     });
+  };
+
+  const persistWords = (next: WordItem[], message: string) => {
+    setWords(next);
+    chrome.storage.local.set({ words: next }, () => {
+      setStatus(message);
+      setTimeout(() => setStatus(""), 900);
+    });
+  };
+
+  const persistSnips = (next: Snip[], message: string) => {
+    setSnips(next);
+    chrome.storage.local.set({ snips: next }, () => {
+      setStatus(message);
+      setTimeout(() => setStatus(""), 900);
+    });
+  };
+
+  const roundToTenth = (value: number) => Math.round(value * 10) / 10;
+
+  const adjustWordTime = (index: number, delta: number) => {
+    const item = words[index];
+    if (!item || typeof item.t !== "number") return;
+
+    const next = [...words];
+    next[index] = {
+      ...item,
+      t: roundToTenth(Math.max(0, item.t + delta)),
+    };
+    persistWords(next, "Updated word time");
+  };
+
+  const adjustSnipTime = (index: number, field: "start" | "end", delta: number) => {
+    const item = snips[index];
+    if (!item) return;
+
+    const currentStart =
+      typeof item.tStart === "number"
+        ? item.tStart
+        : typeof item.t === "number"
+          ? item.t
+          : 0;
+    const currentEnd =
+      typeof item.tEnd === "number"
+        ? item.tEnd
+        : typeof item.t === "number"
+          ? item.t
+          : currentStart;
+
+    let nextStart = currentStart;
+    let nextEnd = currentEnd;
+
+    if (field === "start") {
+      nextStart = roundToTenth(Math.max(0, currentStart + delta));
+      if (nextStart > nextEnd) nextEnd = nextStart;
+    } else {
+      nextEnd = roundToTenth(Math.max(0, currentEnd + delta));
+      if (nextEnd < nextStart) nextStart = nextEnd;
+    }
+
+    const next = [...snips];
+    next[index] = {
+      ...item,
+      tStart: nextStart,
+      tEnd: nextEnd,
+      t: nextEnd,
+    };
+    persistSnips(next, "Updated snip time");
   };
 
   const jumpToTime = async (t: number | null | undefined, leadIn: number) => {
@@ -234,10 +342,11 @@ export default function App() {
     padding: 9,
     borderRadius: 12,
     border: active
-      ? "1px solid rgba(0,0,0,0.28)"
-      : "1px solid rgba(0,0,0,0.12)",
+      ? "1px solid #1a1a1a"
+      : "1px solid #ddd",
     cursor: "pointer",
-    background: active ? "rgba(0,0,0,0.04)" : "transparent",
+    background: active ? "#f0f0f0" : "#fff",
+    color: "#1a1a1a",
     fontWeight: active ? 700 : 500,
   });
 
@@ -245,23 +354,80 @@ export default function App() {
     width: "100%",
     textAlign: "left",
     fontSize: 12,
-    padding: "8px 10px",
-    borderRadius: 12,
-    border: "1px solid rgba(0,0,0,0.12)",
+    padding: 0,
+    borderRadius: 0,
+    border: "none",
     background: "transparent",
+    color: "#1a1a1a",
     cursor: "pointer",
+    transition: "opacity 0.15s",
+  };
+  const cardStyle: React.CSSProperties = {
+    border: "1px solid #e0e0e0",
+    background: "#f8f8f8",
+    borderRadius: 12,
+    padding: "10px 12px",
+    cursor: "pointer",
+  };
+  const cardActionRowStyle: React.CSSProperties = {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: 8,
+    marginTop: 8,
+  };
+  const secondaryBtnStyle: React.CSSProperties = {
+    fontSize: 11,
+    padding: "5px 8px",
+    borderRadius: 8,
+    border: "1px solid #d6d6d6",
+    cursor: "pointer",
+    background: "#fff",
+    color: "#1a1a1a",
+    outline: "none",
+    boxShadow: "none",
+    appearance: "none",
+    WebkitTapHighlightColor: "transparent",
+  };
+  const editPanelStyle: React.CSSProperties = {
+    marginTop: 8,
+    paddingTop: 8,
+    borderTop: "1px solid #e0e0e0",
+    display: "flex",
+    flexDirection: "column",
+    gap: 6,
+  };
+  const adjustRowStyle: React.CSSProperties = {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: 8,
+  };
+  const adjustControlsStyle: React.CSSProperties = {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: 6,
+  };
+  const timeValueStyle: React.CSSProperties = {
+    minWidth: 72,
+    textAlign: "center",
+    fontSize: 11,
+    color: "#555",
+    fontVariantNumeric: "tabular-nums",
   };
 
   return (
     <div
+      ref={popupRef}
       style={{
         padding: 12,
         width: 380,
         fontFamily: "system-ui, Arial",
-        background: "rgba(255, 255, 255, 0.72)",
-        backdropFilter: "blur(14px)",
-        WebkitBackdropFilter: "blur(14px)",
+        background: "#ffffff",
+        color: "#1a1a1a",
         minHeight: "100%",
+        borderRadius: 16,
+        overflow: "hidden",
       }}
     >
       <div
@@ -283,7 +449,7 @@ export default function App() {
         >
           Sniplex
         </h3>
-        <span style={{ fontSize: 12, opacity: 0.7 }}>
+        <span style={{ fontSize: 12, color: "#555" }}>
           {status || langLabel}
         </span>
       </div>
@@ -297,7 +463,16 @@ export default function App() {
           onChange={(e) =>
             saveSettings({ ...settings, sourceLang: e.target.value })
           }
-          style={{ flex: 1, padding: 8, borderRadius: 10 }}
+            style={{
+              flex: 1,
+              padding: "8px 10px",
+              borderRadius: 10,
+              border: "1px solid #ddd",
+              background: "#fff",
+              fontSize: 13,
+              color: "#1a1a1a",
+              cursor: "pointer",
+            }}
           title="Subtitle language"
         >
           {LANGS.map((l) => (
@@ -307,14 +482,23 @@ export default function App() {
           ))}
         </select>
 
-        <div style={{ fontSize: 14, opacity: 0.7, userSelect: "none" }}>→</div>
+        <div style={{ fontSize: 14, color: "#666", userSelect: "none" }}>→</div>
 
         <select
           value={settings.targetLang}
           onChange={(e) =>
             saveSettings({ ...settings, targetLang: e.target.value })
           }
-          style={{ flex: 1, padding: 8, borderRadius: 10 }}
+            style={{
+              flex: 1,
+              padding: "8px 10px",
+              borderRadius: 10,
+              border: "1px solid #ddd",
+              background: "#fff",
+              fontSize: 13,
+              color: "#1a1a1a",
+              cursor: "pointer",
+            }}
           title="Translate to"
         >
           {LANGS.filter((l) => l.code !== "auto").map((l) => (
@@ -328,19 +512,31 @@ export default function App() {
       {/* Tabs */}
       <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
         <button
-          onClick={() => setTab("words")}
+          onClick={() => {
+            setEditingWordIdx(null);
+            setEditingSnipIdx(null);
+            setTab("words");
+          }}
           style={tabBtnStyle(tab === "words")}
         >
           Words ({words.length})
         </button>
         <button
-          onClick={() => setTab("snips")}
+          onClick={() => {
+            setEditingWordIdx(null);
+            setEditingSnipIdx(null);
+            setTab("snips");
+          }}
           style={tabBtnStyle(tab === "snips")}
         >
           Snips ({snips.length})
         </button>
         <button
-          onClick={() => setTab("settings")}
+          onClick={() => {
+            setEditingWordIdx(null);
+            setEditingSnipIdx(null);
+            setTab("settings");
+          }}
           style={tabBtnStyle(tab === "settings")}
         >
           Settings
@@ -358,69 +554,115 @@ export default function App() {
               alignItems: "center",
             }}
           >
-            <div style={{ fontSize: 12, opacity: 0.7 }}>Saved words</div>
+            <div style={{ fontSize: 12, color: "#555" }}>Saved words</div>
             <div style={{ display: "flex", gap: 8 }}>
               {words.length > 0 && (
-                <button
-                  onClick={exportWordsCsv}
-                  style={{
-                    fontSize: 12,
-                    padding: "6px 10px",
-                    borderRadius: 12,
-                    border: "1px solid rgba(0,0,0,0.15)",
-                    cursor: "pointer",
-                    background: "transparent",
-                  }}
-                >
-                  Export CSV
-                </button>
-              )}
-              {words.length > 0 && (
-                <button
-                  onClick={clearWords}
-                  style={{
-                    fontSize: 12,
-                    padding: "6px 10px",
-                    borderRadius: 12,
-                    border: "1px solid rgba(0,0,0,0.15)",
-                    cursor: "pointer",
-                    background: "transparent",
-                  }}
-                >
-                  Clear
-                </button>
+                <>
+                  <button
+                    onClick={exportWordsCsv}
+                    style={{
+                      fontSize: 12,
+                      padding: "6px 12px",
+                      borderRadius: 10,
+                      border: "1px solid #ddd",
+                      cursor: "pointer",
+                      background: "#fff",
+                      color: "#1a1a1a",
+                    }}
+                  >
+                    Export CSV
+                  </button>
+                  <button
+                    onClick={clearWords}
+                    style={{
+                      fontSize: 12,
+                      padding: "6px 12px",
+                      borderRadius: 10,
+                      border: "1px solid #ddd",
+                      cursor: "pointer",
+                      background: "#fff",
+                      color: "#1a1a1a",
+                    }}
+                  >
+                    Clear
+                  </button>
+                </>
               )}
             </div>
           </div>
 
           {words.length === 0 ? (
-            <div style={{ marginTop: 10, fontSize: 12, opacity: 0.7 }}>
+            <div style={{ marginTop: 10, fontSize: 12, color: "#666" }}>
               (no words yet)
             </div>
           ) : (
             <ul
+              ref={wordsListRef}
               style={{
                 marginTop: 10,
                 marginBottom: 0,
                 paddingLeft: 0,
                 maxHeight: 320,
                 overflow: "auto",
+                display: "flex",
+                flexDirection: "column",
+                gap: 8,
               }}
             >
               {words.slice(0, 80).map((w, i) => (
-                <li key={i} style={{ marginBottom: 8, listStyle: "none" }}>
-                  <button
-                    onClick={() => jumpToTime(w.t, WORD_LEAD_IN)}
-                    style={cardBtnStyle}
+                <li key={i} style={{ listStyle: "none" }}>
+                  <div
+                    style={cardStyle}
                     title={w.context || ""}
+                    onClick={() => jumpToTime(w.t, WORD_LEAD_IN)}
                   >
-                    <div style={{ fontWeight: 800 }}>{w.word}</div>
-                    {typeof w.t === "number" && (
-                      <div style={{ opacity: 0.6, marginTop: 4 }}>
-                        {w.t.toFixed(1)}s (rewind {WORD_LEAD_IN.toFixed(1)}s)
+                    <div style={cardBtnStyle}>
+                      <div style={{ fontWeight: 700, color: "#1a1a1a" }}>{w.word}</div>
+                      {w.translation && (
+                        <div style={{ fontSize: 11, color: "#666", marginTop: 4 }}>
+                          {w.translation}
+                        </div>
+                      )}
+                    </div>
+                    <div style={cardActionRowStyle}>
+                      {typeof w.t === "number" ? (
+                        <div style={{ fontSize: 11, color: "#888" }}>{formatTime(w.t)}</div>
+                      ) : (
+                        <div style={{ fontSize: 11, color: "#888" }}>No time</div>
+                      )}
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setEditingWordIdx((prev) => (prev === i ? null : i));
+                        }}
+                        style={secondaryBtnStyle}
+                      >
+                        {editingWordIdx === i ? "Done" : "Adjust time"}
+                      </button>
+                    </div>
+                    {editingWordIdx === i && typeof w.t === "number" && (
+                      <div style={editPanelStyle} onClick={(e) => e.stopPropagation()}>
+                        <div style={adjustRowStyle}>
+                          <div style={{ fontSize: 11, color: "#555" }}>Word time</div>
+                          <div style={adjustControlsStyle}>
+                            <button
+                              onClick={() => adjustWordTime(i, -0.5)}
+                              style={secondaryBtnStyle}
+                            >
+                              -0.5
+                            </button>
+                            <div style={timeValueStyle}>{formatPreciseTime(w.t)}</div>
+                            <button
+                              onClick={() => adjustWordTime(i, 0.5)}
+                              style={secondaryBtnStyle}
+                            >
+                              +0.5
+                            </button>
+                          </div>
+                        </div>
                       </div>
                     )}
-                  </button>
+                  </div>
                 </li>
               ))}
             </ul>
@@ -439,77 +681,155 @@ export default function App() {
               alignItems: "center",
             }}
           >
-            <div style={{ fontSize: 12, opacity: 0.7 }}>Saved snips</div>
+            <div style={{ fontSize: 12, color: "#555" }}>Saved snips</div>
             <div style={{ display: "flex", gap: 8 }}>
               {snips.length > 0 && (
-                <button
-                  onClick={exportSnipsCsv}
-                  style={{
-                    fontSize: 12,
-                    padding: "6px 10px",
-                    borderRadius: 12,
-                    border: "1px solid rgba(0,0,0,0.15)",
-                    cursor: "pointer",
-                    background: "transparent",
-                  }}
-                >
-                  Export CSV
-                </button>
-              )}
-              {snips.length > 0 && (
-                <button
-                  onClick={clearSnips}
-                  style={{
-                    fontSize: 12,
-                    padding: "6px 10px",
-                    borderRadius: 12,
-                    border: "1px solid rgba(0,0,0,0.15)",
-                    cursor: "pointer",
-                    background: "transparent",
-                  }}
-                >
-                  Clear
-                </button>
+                <>
+                  <button
+                    onClick={exportSnipsCsv}
+                    style={{
+                      fontSize: 12,
+                      padding: "6px 12px",
+                      borderRadius: 10,
+                      border: "1px solid #ddd",
+                      cursor: "pointer",
+                      background: "#fff",
+                      color: "#1a1a1a",
+                    }}
+                  >
+                    Export CSV
+                  </button>
+                  <button
+                    onClick={clearSnips}
+                    style={{
+                      fontSize: 12,
+                      padding: "6px 12px",
+                      borderRadius: 10,
+                      border: "1px solid #ddd",
+                      cursor: "pointer",
+                      background: "#fff",
+                      color: "#1a1a1a",
+                    }}
+                  >
+                    Clear
+                  </button>
+                </>
               )}
             </div>
           </div>
 
           {snips.length === 0 ? (
-            <div style={{ marginTop: 10, fontSize: 12, opacity: 0.7 }}>
+            <div style={{ marginTop: 10, fontSize: 12, color: "#666" }}>
               (no snips yet)
             </div>
           ) : (
             <ul
+              ref={snipsListRef}
               style={{
                 marginTop: 10,
                 marginBottom: 0,
                 paddingLeft: 0,
                 maxHeight: 320,
                 overflow: "auto",
+                display: "flex",
+                flexDirection: "column",
+                gap: 8,
               }}
             >
               {snips.slice(0, 80).map((s, i) => {
                 const jumpTime = typeof s.tStart === "number" ? s.tStart : s.t;
-                const label =
+                const timeLabel =
                   typeof s.tStart === "number" && typeof s.tEnd === "number"
-                    ? `${s.tStart.toFixed(1)}s → ${s.tEnd.toFixed(1)}s`
+                    ? `${formatTime(s.tStart)} – ${formatTime(s.tEnd)}`
                     : typeof s.t === "number"
-                      ? `${s.t.toFixed(1)}s`
+                      ? formatTime(s.t)
                       : "";
 
                 return (
-                  <li key={i} style={{ marginBottom: 8, listStyle: "none" }}>
-                    <button
+                  <li key={i} style={{ listStyle: "none" }}>
+                    <div
+                      style={cardStyle}
                       onClick={() => jumpToTime(jumpTime, SENTENCE_LEAD_IN)}
-                      style={cardBtnStyle}
                     >
-                      <div style={{ whiteSpace: "normal" }}>{s.text}</div>
-                      {label && (
-                        <div style={{ opacity: 0.6, marginTop: 4 }}>
-                          {label} (rewind {SENTENCE_LEAD_IN.toFixed(1)}s)
+                      <div style={cardBtnStyle}>
+                        <div style={{ whiteSpace: "normal", color: "#1a1a1a" }}>{s.text}</div>
+                        {s.translation && (
+                          <div style={{ fontSize: 11, color: "#666", marginTop: 4 }}>
+                            {s.translation}
+                          </div>
+                        )}
+                      </div>
+                      <div style={cardActionRowStyle}>
+                        <div style={{ fontSize: 11, color: "#888" }}>
+                          {timeLabel || "No time"}
+                        </div>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setEditingSnipIdx((prev) => (prev === i ? null : i));
+                          }}
+                          style={secondaryBtnStyle}
+                        >
+                          {editingSnipIdx === i ? "Done" : "Adjust time"}
+                        </button>
+                      </div>
+                      {editingSnipIdx === i && (
+                        <div style={editPanelStyle} onClick={(e) => e.stopPropagation()}>
+                          <div style={adjustRowStyle}>
+                            <div style={{ fontSize: 11, color: "#555" }}>Sentence start</div>
+                            <div style={adjustControlsStyle}>
+                              <button
+                                onClick={() => adjustSnipTime(i, "start", -0.5)}
+                                style={secondaryBtnStyle}
+                              >
+                                -0.5
+                              </button>
+                              <div style={timeValueStyle}>
+                                {formatPreciseTime(
+                                  typeof s.tStart === "number"
+                                    ? s.tStart
+                                    : typeof s.t === "number"
+                                      ? s.t
+                                      : 0,
+                                )}
+                              </div>
+                              <button
+                                onClick={() => adjustSnipTime(i, "start", 0.5)}
+                                style={secondaryBtnStyle}
+                              >
+                                +0.5
+                              </button>
+                            </div>
+                          </div>
+                          <div style={adjustRowStyle}>
+                            <div style={{ fontSize: 11, color: "#555" }}>Sentence end</div>
+                            <div style={adjustControlsStyle}>
+                              <button
+                                onClick={() => adjustSnipTime(i, "end", -0.5)}
+                                style={secondaryBtnStyle}
+                              >
+                                -0.5
+                              </button>
+                              <div style={timeValueStyle}>
+                                {formatPreciseTime(
+                                  typeof s.tEnd === "number"
+                                    ? s.tEnd
+                                    : typeof s.t === "number"
+                                      ? s.t
+                                      : 0,
+                                )}
+                              </div>
+                              <button
+                                onClick={() => adjustSnipTime(i, "end", 0.5)}
+                                style={secondaryBtnStyle}
+                              >
+                                +0.5
+                              </button>
+                            </div>
+                          </div>
                         </div>
                       )}
-                    </button>
+                    </div>
                   </li>
                 );
               })}
@@ -521,13 +841,13 @@ export default function App() {
       {/* Settings tab */}
       {tab === "settings" && (
         <div style={{ marginTop: 12 }}>
-          <div style={{ fontSize: 12, opacity: 0.7, marginBottom: 6 }}>
+          <div style={{ fontSize: 12, color: "#555", marginBottom: 6 }}>
             DeepL
           </div>
 
           <div style={{ display: "flex", gap: 10 }}>
             <div style={{ width: 120 }}>
-              <div style={{ fontSize: 12, marginBottom: 6 }}>Plan</div>
+              <div style={{ fontSize: 12, marginBottom: 6, color: "#1a1a1a" }}>Plan</div>
               <select
                 value={settings.deeplPlan}
                 onChange={(e) =>
@@ -536,7 +856,14 @@ export default function App() {
                     deeplPlan: e.target.value as "free" | "pro",
                   })
                 }
-                style={{ width: "100%", padding: 8, borderRadius: 10 }}
+                style={{
+                  width: "100%",
+                  padding: 8,
+                  borderRadius: 10,
+                  border: "1px solid #ddd",
+                  background: "#fff",
+                  color: "#1a1a1a",
+                }}
               >
                 <option value="free">Free</option>
                 <option value="pro">Pro</option>
@@ -544,14 +871,21 @@ export default function App() {
             </div>
 
             <div style={{ flex: 1 }}>
-              <div style={{ fontSize: 12, marginBottom: 6 }}>API key</div>
+              <div style={{ fontSize: 12, marginBottom: 6, color: "#1a1a1a" }}>API key</div>
               <input
                 value={settings.deeplKey}
                 onChange={(e) =>
                   saveSettings({ ...settings, deeplKey: e.target.value })
                 }
                 placeholder="Paste DeepL API key"
-                style={{ width: "100%", padding: 8, borderRadius: 10 }}
+                style={{
+                  width: "100%",
+                  padding: 8,
+                  borderRadius: 10,
+                  border: "1px solid #ddd",
+                  background: "#fff",
+                  color: "#1a1a1a",
+                }}
               />
             </div>
           </div>
@@ -560,7 +894,7 @@ export default function App() {
             style={{
               marginTop: 10,
               fontSize: 12,
-              opacity: 0.65,
+              color: "#666",
               lineHeight: 1.4,
             }}
           >

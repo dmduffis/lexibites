@@ -5,6 +5,8 @@ console.log(
 
 const CAPTION_CONTAINER_SELECTOR = ".ytp-caption-window-container";
 const CAPTION_SEGMENT_SELECTOR = ".ytp-caption-segment";
+const CAPTION_TIMESTAMP_OFFSET = 0.5;
+const SEGMENT_HISTORY_MAX = 300;
 
 // -------------------- Extension API guards --------------------
 function hasChromeStorage() {
@@ -77,6 +79,13 @@ function normalizeSpaces(s) {
   return (s || "").replace(/\s+/g, " ").trim();
 }
 
+function formatTime(sec) {
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = Math.floor(sec % 60);
+  return `${h}:${m}:${s.toString().padStart(2, "0")}`;
+}
+
 function stripCaptionMeta(text) {
   return (text || "")
     .replace(/\s*\([^)]*auto[-\s]?generated[^)]*\)/gi, "")
@@ -147,7 +156,7 @@ function ensureStyles() {
   const style = document.createElement("style");
   style.id = "sniplex-style";
   style.textContent = `
-      .sniplex-word { cursor: pointer; border-radius: 4px; padding: 0 2px; }
+      .sniplex-word { cursor: pointer; border-radius: 4px; padding: 0 2px; user-select: text; }
       .sniplex-word:hover { background: rgba(255, 255, 0, 0.35); }
   
       .sniplex-menu {
@@ -380,6 +389,7 @@ function wrapSegmentWords(seg) {
   const raw = seg.textContent || "";
   if (seg.dataset.sniplexLastText === raw) return;
   seg.dataset.sniplexLastText = raw;
+  pushSegmentHistory(raw, getVideoTimeSeconds());
 
   const tokens = tokenize(raw);
   seg.textContent = "";
@@ -447,19 +457,46 @@ const HISTORY_MAX = 160;
 const HISTORY_WINDOW = 18;
 
 let captionHistory = [];
-let lastCaptionForHistory = "";
+let segmentHistory = [];
+let lastCaptionHistory = null;
+let lastSegmentHistory = null;
+
+function shouldSkipDuplicateHistory(lastEntry, text, t) {
+  return !!(
+    lastEntry &&
+    lastEntry.text === text &&
+    typeof lastEntry.t === "number" &&
+    Math.abs(lastEntry.t - t) < 0.15
+  );
+}
 
 function pushCaptionHistory(text, t) {
   const clean = normalizeSpaces(text);
   if (!clean) return;
-  if (clean === lastCaptionForHistory) return;
   if (typeof t !== "number") return;
+  if (shouldSkipDuplicateHistory(lastCaptionHistory, clean, t)) return;
 
-  lastCaptionForHistory = clean;
+  lastCaptionHistory = { t, text: clean };
   captionHistory.push({ t, text: clean, at: new Date().toISOString() });
 
   if (captionHistory.length > HISTORY_MAX) {
     captionHistory = captionHistory.slice(captionHistory.length - HISTORY_MAX);
+  }
+}
+
+function pushSegmentHistory(text, t) {
+  const clean = normalizeSpaces(text);
+  if (!clean) return;
+  if (typeof t !== "number") return;
+  if (shouldSkipDuplicateHistory(lastSegmentHistory, clean, t)) return;
+
+  lastSegmentHistory = { t, text: clean };
+  segmentHistory.push({ t, text: clean, at: new Date().toISOString() });
+
+  if (segmentHistory.length > SEGMENT_HISTORY_MAX) {
+    segmentHistory = segmentHistory.slice(
+      segmentHistory.length - SEGMENT_HISTORY_MAX,
+    );
   }
 }
 
@@ -496,6 +533,37 @@ function estimateSentenceStart(sentence, nowT) {
   return best;
 }
 
+function findCaptionTimeFromHistory(searchText) {
+  const s = normalizeSpaces(searchText || "").toLowerCase();
+  if (!s) return null;
+  for (let i = captionHistory.length - 1; i >= 0; i--) {
+    const h = captionHistory[i];
+    const ht = (h.text || "").toLowerCase();
+    if (typeof h.t === "number" && (ht.includes(s) || s.includes(ht))) {
+      return h.t;
+    }
+  }
+  return null;
+}
+
+function findSegmentTimeFromHistory(searchText) {
+  const s = normalizeSpaces(searchText || "").toLowerCase();
+  if (!s) return null;
+
+  for (let i = segmentHistory.length - 1; i >= 0; i--) {
+    const h = segmentHistory[i];
+    if ((h.text || "").toLowerCase() === s) return h.t;
+  }
+
+  for (let i = segmentHistory.length - 1; i >= 0; i--) {
+    const h = segmentHistory[i];
+    const ht = (h.text || "").toLowerCase();
+    if (ht.includes(s) || s.includes(ht)) return h.t;
+  }
+
+  return null;
+}
+
 // -------------------- Translation --------------------
 function requestTranslation(text, cb) {
   const clean = normalizeSpaces(text);
@@ -507,14 +575,15 @@ function requestTranslation(text, cb) {
 }
 
 // -------------------- Storage actions --------------------
-function saveWord(word, captionText, translation) {
+function saveWord(word, captionText, translation, t) {
+  const ts = typeof t === "number" ? t : getVideoTimeSeconds();
   const payload = {
     kind: "word",
     word: normalizeSpaces(word),
     context: captionText,
     translation: translation || "",
     url: location.href,
-    t: getVideoTimeSeconds(),
+    t: ts,
     at: new Date().toISOString(),
   };
 
@@ -555,15 +624,30 @@ function openMenu(anchorEl, word, captionText) {
   ensureStyles();
   closeMenu();
 
+  const segmentText = normalizeSpaces(
+    anchorEl.closest(CAPTION_SEGMENT_SELECTOR)?.textContent || "",
+  );
   const sentence = sentenceForWord(captionText, word);
+  const cleanSentence = normalizeSpaces(sentence);
+  const cleanCaption = normalizeSpaces(captionText);
 
-  const nowT = getVideoTimeSeconds();
+  const rawTime =
+    findSegmentTimeFromHistory(segmentText) ??
+    findCaptionTimeFromHistory(cleanSentence) ??
+    findCaptionTimeFromHistory(cleanCaption) ??
+    findCaptionTimeFromHistory(word) ??
+    getVideoTimeSeconds();
+  const captionTime =
+    typeof rawTime === "number"
+      ? Math.max(0, rawTime - CAPTION_TIMESTAMP_OFFSET)
+      : null;
+  const nowT = typeof captionTime === "number" ? captionTime : getVideoTimeSeconds();
   const tEnd = typeof nowT === "number" ? nowT : null;
   const tStart = estimateSentenceStart(sentence, nowT);
 
   const timingHint =
     typeof tStart === "number" && typeof tEnd === "number"
-      ? `~${tStart.toFixed(1)}s → ${tEnd.toFixed(1)}s`
+      ? `${formatTime(tStart)} – ${formatTime(tEnd)}`
       : "";
 
   loadSettings((settings) => {
@@ -635,7 +719,7 @@ function openMenu(anchorEl, word, captionText) {
 
     let latestTranslation = "";
     let latestWordTranslation = "";
-    let translatingFor = normalizeSpaces(sentence);
+    let translatingFor = cleanSentence;
 
     function setTranslation(text, wordTranslated) {
       latestTranslation = text || "";
@@ -687,14 +771,14 @@ function openMenu(anchorEl, word, captionText) {
       });
     }
 
-    doTranslate(sentence);
+    doTranslate(cleanSentence);
 
     function onLangChange() {
       sourceLang = srcSel ? srcSel.value : sourceLang;
       targetLang = tgtSel ? tgtSel.value : targetLang;
 
       saveSettings({ sourceLang, targetLang }, () => {
-        doTranslate(sentence);
+        doTranslate(cleanSentence);
       });
     }
 
@@ -713,31 +797,26 @@ function openMenu(anchorEl, word, captionText) {
       }
 
       if (action === "save-word") {
-        saveWord(word, captionText, latestTranslation);
+        saveWord(
+          word,
+          cleanCaption,
+          latestWordTranslation || latestTranslation,
+          tEnd,
+        );
         closeMenu();
         return;
       }
 
       if (action === "save-sentence") {
-        const container = document.querySelector(CAPTION_CONTAINER_SELECTOR);
-        const latestCaption = container
-          ? getCaptionText(container)
-          : captionText;
-        const sentenceNow = sentenceForWord(latestCaption, word) || sentence;
-
-        const now = getVideoTimeSeconds();
-        const start = estimateSentenceStart(sentenceNow, now);
-
-        const cleanNow = normalizeSpaces(sentenceNow);
-        if (cleanNow !== translatingFor) {
+        if (cleanSentence !== translatingFor) {
           setTranslation("Translating…", null);
-          requestTranslation(cleanNow, (resp) => {
+          requestTranslation(cleanSentence, (resp) => {
             const tr = resp?.ok ? resp.translated : "";
-            saveSentenceTimed(sentenceNow, start, now, tr);
+            saveSentenceTimed(cleanSentence, tStart, tEnd, tr);
             closeMenu();
           });
         } else {
-          saveSentenceTimed(sentenceNow, start, now, latestTranslation);
+          saveSentenceTimed(cleanSentence, tStart, tEnd, latestTranslation);
           closeMenu();
         }
         return;
