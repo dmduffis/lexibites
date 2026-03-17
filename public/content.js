@@ -3,10 +3,49 @@ console.log(
   "Sniplex content script loaded (click menu + auto-translate + compact lang header)",
 );
 
-const CAPTION_CONTAINER_SELECTOR = ".ytp-caption-window-container";
-const CAPTION_SEGMENT_SELECTOR = ".ytp-caption-segment";
 const CAPTION_TIMESTAMP_OFFSET = 0.5;
 const SEGMENT_HISTORY_MAX = 300;
+
+const SITE_ADAPTERS = [
+  {
+    name: "youtube",
+    matches: () => location.hostname.includes("youtube.com"),
+    getCaptionContainer: () =>
+      document.querySelector(".ytp-caption-window-container"),
+    getCaptionSegments: (container) =>
+      Array.from(container.querySelectorAll(".ytp-caption-segment")),
+    getSegmentTextForAnchor: (anchorEl) =>
+      normalizeSpaces(anchorEl.closest(".ytp-caption-segment")?.textContent || ""),
+  },
+  {
+    name: "netflix",
+    matches: () => location.hostname.includes("netflix.com"),
+    // Placeholder adapter so a Netflix implementation can be added cleanly later.
+    getCaptionContainer: () => null,
+    getCaptionSegments: () => [],
+    getSegmentTextForAnchor: () => "",
+  },
+];
+
+const activeSiteAdapter =
+  SITE_ADAPTERS.find((adapter) => adapter.matches()) || null;
+
+console.log(
+  "[Sniplex] active site adapter:",
+  activeSiteAdapter?.name || "none",
+);
+
+function getCaptionContainer() {
+  return activeSiteAdapter?.getCaptionContainer() || null;
+}
+
+function getCaptionSegments(container) {
+  return activeSiteAdapter?.getCaptionSegments(container) || [];
+}
+
+function getSegmentTextForAnchor(anchorEl) {
+  return activeSiteAdapter?.getSegmentTextForAnchor(anchorEl) || "";
+}
 
 // -------------------- Extension API guards --------------------
 function hasChromeStorage() {
@@ -411,13 +450,11 @@ function wrapSegmentWords(seg) {
 }
 
 function getCaptionText(container) {
-  const segs = container.querySelectorAll(CAPTION_SEGMENT_SELECTOR);
+  const segs = getCaptionSegments(container);
   let raw = "";
   if (segs.length)
     raw = normalizeSpaces(
-      Array.from(segs)
-        .map((s) => s.textContent || "")
-        .join(" "),
+      segs.map((s) => s.textContent || "").join(" "),
     );
   else raw = normalizeSpaces(container.textContent || "");
   return stripCaptionMeta(raw);
@@ -641,9 +678,7 @@ function openMenu(anchorEl, word, captionText) {
   ensureStyles();
   closeMenu();
 
-  const segmentText = normalizeSpaces(
-    anchorEl.closest(CAPTION_SEGMENT_SELECTOR)?.textContent || "",
-  );
+  const segmentText = getSegmentTextForAnchor(anchorEl);
   const sentence = sentenceForWord(captionText, word);
   const cleanSentence = normalizeSpaces(sentence);
   const cleanCaption = normalizeSpaces(captionText);
@@ -876,7 +911,7 @@ document.addEventListener("keydown", (e) => {
 function processCaptions(container) {
   ensureStyles();
 
-  const segs = container.querySelectorAll(CAPTION_SEGMENT_SELECTOR);
+  const segs = getCaptionSegments(container);
   segs.forEach(wrapSegmentWords);
 
   const latest = getCaptionText(container);
@@ -896,7 +931,7 @@ function processCaptions(container) {
 }
 
 function start() {
-  const container = document.querySelector(CAPTION_CONTAINER_SELECTOR);
+  const container = getCaptionContainer();
   if (!container) return false;
 
   processCaptions(container);
@@ -930,7 +965,7 @@ function start() {
   return true;
 }
 
-// YouTube SPA retry loop
+// Site retry loop
 let tries = 0;
 const timer = setInterval(() => {
   tries += 1;
