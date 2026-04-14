@@ -677,9 +677,43 @@ function getNetflixOverlayHost() {
 }
 
 function setNetflixNativeSubtitleVisibility(container, hidden) {
+  if (!container) return;
+
+  if (hidden) {
+    if (!container.dataset.sniplexPrevOpacity) {
+      container.dataset.sniplexPrevOpacity = container.style.opacity || "";
+    }
+    if (!container.dataset.sniplexPrevVisibility) {
+      container.dataset.sniplexPrevVisibility = container.style.visibility || "";
+    }
+    container.style.opacity = "0";
+    container.style.visibility = "hidden";
+  } else {
+    container.style.opacity = container.dataset.sniplexPrevOpacity || "";
+    container.style.visibility = container.dataset.sniplexPrevVisibility || "";
+    delete container.dataset.sniplexPrevOpacity;
+    delete container.dataset.sniplexPrevVisibility;
+  }
+
   const segs = getCaptionSegments(container);
   segs.forEach((seg) => {
+    if (hidden) {
+      if (!seg.dataset.sniplexPrevOpacity) {
+        seg.dataset.sniplexPrevOpacity = seg.style.opacity || "";
+      }
+      if (!seg.dataset.sniplexPrevVisibility) {
+        seg.dataset.sniplexPrevVisibility = seg.style.visibility || "";
+      }
+    }
     seg.style.opacity = hidden ? "0" : "";
+    seg.style.visibility = hidden ? "hidden" : seg.dataset.sniplexPrevVisibility || "";
+    if (!hidden) {
+      if ("sniplexPrevOpacity" in seg.dataset) {
+        seg.style.opacity = seg.dataset.sniplexPrevOpacity || "";
+        delete seg.dataset.sniplexPrevOpacity;
+      }
+      delete seg.dataset.sniplexPrevVisibility;
+    }
   });
 }
 
