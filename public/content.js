@@ -3,10 +3,144 @@ console.log(
   "Sniplex content script loaded (click menu + auto-translate + compact lang header)",
 );
 
-const CAPTION_CONTAINER_SELECTOR = ".ytp-caption-window-container";
-const CAPTION_SEGMENT_SELECTOR = ".ytp-caption-segment";
 const CAPTION_TIMESTAMP_OFFSET = 0.5;
 const SEGMENT_HISTORY_MAX = 300;
+
+const SITE_ADAPTERS = [
+  {
+    name: "youtube",
+    matches: () => location.hostname.includes("youtube.com"),
+    getCaptionContainer: () =>
+      document.querySelector(".ytp-caption-window-container"),
+    getCaptionSegments: (container) =>
+      Array.from(container.querySelectorAll(".ytp-caption-segment")),
+    getSegmentTextForAnchor: (anchorEl) =>
+      normalizeSpaces(anchorEl.closest(".ytp-caption-segment")?.textContent || ""),
+  },
+  {
+    name: "netflix",
+    matches: () => location.hostname.includes("netflix.com"),
+    getCaptionContainer: () =>
+      document.querySelector(".player-timedtext") ||
+      document.querySelector(".player-timed-text-container"),
+    getCaptionSegments: (container) => {
+      const segments = Array.from(
+        container.querySelectorAll(
+          ".player-timedtext-text-container, [data-uia=\"player-timed-text\"]",
+        ),
+      ).filter((el) => normalizeSpaces(el.textContent || ""));
+
+      if (segments.length) return segments;
+
+      const directText = normalizeSpaces(container.textContent || "");
+      return directText ? [container] : [];
+    },
+    getSegmentTextForAnchor: (anchorEl) =>
+      normalizeSpaces(
+        anchorEl.closest(
+          ".player-timedtext-text-container, [data-uia=\"player-timed-text\"]",
+        )?.textContent || "",
+      ),
+  },
+];
+
+const activeSiteAdapter =
+  SITE_ADAPTERS.find((adapter) => adapter.matches()) || null;
+
+console.log(
+  "[Sniplex] active site adapter:",
+  activeSiteAdapter?.name || "none",
+);
+
+let sitePlaybackTimeSeconds = null;
+let sitePlaybackTimeAt = 0;
+let netflixBridgeReady = false;
+
+function updateSitePlaybackTime(seconds) {
+  if (typeof seconds !== "number" || Number.isNaN(seconds)) return;
+  sitePlaybackTimeSeconds = seconds;
+  sitePlaybackTimeAt = Date.now();
+}
+
+function injectNetflixTimeBridge() {
+  if (netflixBridgeReady || activeSiteAdapter?.name !== "netflix") return;
+  netflixBridgeReady = true;
+
+  window.addEventListener("sniplex:netflix-time", (event) => {
+    updateSitePlaybackTime(event.detail?.seconds);
+  });
+
+  const script = document.createElement("script");
+  script.dataset.sniplexNetflixBridge = "1";
+  script.textContent = `
+    (() => {
+      if (window.__sniplexNetflixTimeBridge) return;
+      window.__sniplexNetflixTimeBridge = true;
+
+      const dispatchTime = () => {
+        try {
+          const api = window.netflix?.appContext?.state?.playerApp?.getAPI?.();
+          const videoPlayer = api?.videoPlayer;
+          const sessionId = videoPlayer?.getAllPlayerSessionIds?.()?.[0];
+          const player = sessionId
+            ? videoPlayer.getVideoPlayerBySessionId(sessionId)
+            : null;
+          const ms = player?.getCurrentTime?.();
+          if (typeof ms === "number" && !Number.isNaN(ms)) {
+            window.dispatchEvent(
+              new CustomEvent("sniplex:netflix-time", {
+                detail: { seconds: ms / 1000 },
+              }),
+            );
+            return true;
+          }
+        } catch {}
+        return false;
+      };
+
+      const attach = () => {
+        try {
+          const api = window.netflix?.appContext?.state?.playerApp?.getAPI?.();
+          const videoPlayer = api?.videoPlayer;
+          const sessionId = videoPlayer?.getAllPlayerSessionIds?.()?.[0];
+          const player = sessionId
+            ? videoPlayer.getVideoPlayerBySessionId(sessionId)
+            : null;
+          if (!player) return false;
+          dispatchTime();
+          player.addEventListener?.("currenttimechanged", dispatchTime);
+          return true;
+        } catch {
+          return false;
+        }
+      };
+
+      if (attach()) return;
+
+      let tries = 0;
+      const timer = setInterval(() => {
+        tries += 1;
+        if (attach() || tries > 80) clearInterval(timer);
+      }, 1000);
+    })();
+  `;
+  (document.documentElement || document.head || document.body).appendChild(script);
+  script.remove();
+}
+
+function getCaptionContainer() {
+  return activeSiteAdapter?.getCaptionContainer() || null;
+}
+
+injectNetflixTimeBridge();
+
+function getCaptionSegments(container) {
+  return activeSiteAdapter?.getCaptionSegments(container) || [];
+}
+
+function getSegmentTextForAnchor(anchorEl) {
+  return activeSiteAdapter?.getSegmentTextForAnchor(anchorEl) || "";
+}
 
 // -------------------- Extension API guards --------------------
 function hasChromeStorage() {
@@ -71,6 +205,12 @@ function safeSendMessage(payload, cb) {
 
 // -------------------- Helpers --------------------
 function getVideoTimeSeconds() {
+  if (
+    typeof sitePlaybackTimeSeconds === "number" &&
+    Date.now() - sitePlaybackTimeAt < 3000
+  ) {
+    return sitePlaybackTimeSeconds;
+  }
   const v = document.querySelector("video");
   return v && typeof v.currentTime === "number" ? v.currentTime : null;
 }
@@ -411,13 +551,11 @@ function wrapSegmentWords(seg) {
 }
 
 function getCaptionText(container) {
-  const segs = container.querySelectorAll(CAPTION_SEGMENT_SELECTOR);
+  const segs = getCaptionSegments(container);
   let raw = "";
   if (segs.length)
     raw = normalizeSpaces(
-      Array.from(segs)
-        .map((s) => s.textContent || "")
-        .join(" "),
+      segs.map((s) => s.textContent || "").join(" "),
     );
   else raw = normalizeSpaces(container.textContent || "");
   return stripCaptionMeta(raw);
@@ -641,9 +779,7 @@ function openMenu(anchorEl, word, captionText) {
   ensureStyles();
   closeMenu();
 
-  const segmentText = normalizeSpaces(
-    anchorEl.closest(CAPTION_SEGMENT_SELECTOR)?.textContent || "",
-  );
+  const segmentText = getSegmentTextForAnchor(anchorEl);
   const sentence = sentenceForWord(captionText, word);
   const cleanSentence = normalizeSpaces(sentence);
   const cleanCaption = normalizeSpaces(captionText);
@@ -876,7 +1012,7 @@ document.addEventListener("keydown", (e) => {
 function processCaptions(container) {
   ensureStyles();
 
-  const segs = container.querySelectorAll(CAPTION_SEGMENT_SELECTOR);
+  const segs = getCaptionSegments(container);
   segs.forEach(wrapSegmentWords);
 
   const latest = getCaptionText(container);
@@ -896,7 +1032,7 @@ function processCaptions(container) {
 }
 
 function start() {
-  const container = document.querySelector(CAPTION_CONTAINER_SELECTOR);
+  const container = getCaptionContainer();
   if (!container) return false;
 
   processCaptions(container);
@@ -930,7 +1066,7 @@ function start() {
   return true;
 }
 
-// YouTube SPA retry loop
+// Site retry loop
 let tries = 0;
 const timer = setInterval(() => {
   tries += 1;
