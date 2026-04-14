@@ -165,6 +165,11 @@ function readSettings(data) {
 
 storageGet(["settings"], (data) => {
   readSettings(data);
+  if (activeSiteAdapter?.name === "netflix") {
+    const container = getCaptionContainer();
+    if (container) processCaptions(container);
+    else clearNetflixOverlay();
+  }
 });
 
 if (hasChromeStorage()) {
