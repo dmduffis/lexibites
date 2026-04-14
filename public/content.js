@@ -6,6 +6,47 @@ console.log(
 const CAPTION_TIMESTAMP_OFFSET = 0.5;
 const SEGMENT_HISTORY_MAX = 300;
 
+function hasDirectVisibleText(el) {
+  if (!(el instanceof HTMLElement)) return false;
+  const rect = el.getBoundingClientRect();
+  if (rect.width <= 0 || rect.height <= 0) return false;
+
+  for (const node of el.childNodes) {
+    if (node.nodeType !== Node.TEXT_NODE) continue;
+    if (normalizeSpaces(node.textContent || "")) return true;
+  }
+
+  return false;
+}
+
+function getVisibleTextLeaves(container) {
+  if (!(container instanceof HTMLElement)) return [];
+
+  const leaves = [];
+  const walker = document.createTreeWalker(
+    container,
+    NodeFilter.SHOW_ELEMENT,
+    {
+      acceptNode(node) {
+        if (!(node instanceof HTMLElement)) {
+          return NodeFilter.FILTER_SKIP;
+        }
+        return hasDirectVisibleText(node)
+          ? NodeFilter.FILTER_ACCEPT
+          : NodeFilter.FILTER_SKIP;
+      },
+    },
+  );
+
+  let current = walker.nextNode();
+  while (current) {
+    if (current instanceof HTMLElement) leaves.push(current);
+    current = walker.nextNode();
+  }
+
+  return leaves;
+}
+
 const SITE_ADAPTERS = [
   {
     name: "youtube",
@@ -22,7 +63,8 @@ const SITE_ADAPTERS = [
     matches: () => location.hostname.includes("netflix.com"),
     getCaptionContainer: () =>
       document.querySelector(".player-timedtext") ||
-      document.querySelector(".player-timed-text-container"),
+      document.querySelector(".player-timed-text-container") ||
+      document.querySelector("[data-uia=\"player-timed-text\"]"),
     getCaptionSegments: (container) => {
       const visibleSpans = Array.from(
         container.querySelectorAll(
@@ -43,6 +85,11 @@ const SITE_ADAPTERS = [
       ).filter((el) => normalizeSpaces(el.textContent || ""));
 
       if (segments.length) return segments;
+
+      const leaves = getVisibleTextLeaves(container).filter((el) =>
+        normalizeSpaces(el.textContent || ""),
+      );
+      if (leaves.length) return leaves;
 
       const directText = normalizeSpaces(container.textContent || "");
       return directText ? [container] : [];
@@ -474,6 +521,7 @@ function ensureStyles() {
       }
       .sniplex-netflix-line {
         position: fixed;
+        display: block;
         white-space: pre-wrap;
         pointer-events: none;
       }
@@ -591,7 +639,7 @@ function getNetflixOverlayHost() {
     const captionText = getCaptionText(container);
     openMenu(wordEl, word, captionText);
   });
-  document.documentElement.appendChild(host);
+  (document.body || document.documentElement).appendChild(host);
   return host;
 }
 
@@ -661,6 +709,13 @@ function renderNetflixOverlay(container, segs) {
     line.style.unicodeBidi = computed.unicodeBidi;
     line.style.webkitTextStroke = computed.webkitTextStroke;
     line.style.webkitTextFillColor = computed.webkitTextFillColor;
+    if (!line.style.color || line.style.color === "transparent") {
+      line.style.color = "#fff";
+    }
+    if (!line.style.textShadow || line.style.textShadow === "none") {
+      line.style.textShadow =
+        "0 0 2px rgba(0,0,0,0.9), 0 1px 3px rgba(0,0,0,0.9)";
+    }
 
     const tokens = tokenize(raw);
     for (const tok of tokens) {
