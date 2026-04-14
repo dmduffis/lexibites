@@ -27,6 +27,7 @@ type Settings = {
   targetLang: string; // "en" | ...
   deeplPlan: "free" | "pro";
   deeplKey: string;
+  netflixOverlayEnabled: boolean;
 };
 
 type StorageData = {
@@ -126,6 +127,7 @@ export default function App() {
     targetLang: "en",
     deeplPlan: "free",
     deeplKey: "",
+    netflixOverlayEnabled: false,
   });
   const [status, setStatus] = useState("");
   const [tab, setTab] = useState<Tab>("words");
@@ -142,7 +144,14 @@ export default function App() {
       (data: StorageData) => {
         setSnips(data.snips || []);
         setWords(data.words || []);
-        if (data.settings) setSettings(data.settings);
+        if (data.settings) {
+          const loadedSettings = data.settings;
+          setSettings((prev) => ({
+            ...prev,
+            ...loadedSettings,
+            netflixOverlayEnabled: !!loadedSettings.netflixOverlayEnabled,
+          }));
+        }
       },
     );
 
@@ -923,6 +932,51 @@ export default function App() {
           >
             Tip: set languages at the top of the popup. If you leave Subtitle
             language on Auto, DeepL will detect it.
+          </div>
+
+          <div
+            style={{
+              marginTop: 16,
+              paddingTop: 12,
+              borderTop: "1px solid #eee",
+            }}
+          >
+            <div style={{ fontSize: 12, color: "#555", marginBottom: 8 }}>
+              Netflix
+            </div>
+            <label
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 12,
+                fontSize: 13,
+                color: "#1a1a1a",
+              }}
+            >
+              <span>Layered subtitles</span>
+              <input
+                type="checkbox"
+                checked={settings.netflixOverlayEnabled}
+                onChange={(e) =>
+                  saveSettings({
+                    ...settings,
+                    netflixOverlayEnabled: e.target.checked,
+                  })
+                }
+              />
+            </label>
+            <div
+              style={{
+                marginTop: 6,
+                fontSize: 12,
+                color: "#666",
+                lineHeight: 1.4,
+              }}
+            >
+              Render a clickable Sniplex subtitle layer on Netflix instead of
+              relying on the native subtitle text.
+            </div>
           </div>
         </div>
       )}
