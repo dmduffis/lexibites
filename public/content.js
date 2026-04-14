@@ -689,13 +689,24 @@ function renderNetflixOverlay(container, segs) {
     const computed = window.getComputedStyle(seg);
     const parsedFontSize = Number.parseFloat(computed.fontSize);
     const parsedLineHeight = Number.parseFloat(computed.lineHeight);
-    const scaledFontSize =
+    const resolvedFontSize =
       Number.isFinite(parsedFontSize) && parsedFontSize > 0
-        ? `${Math.max(24, parsedFontSize * 1.18)}px`
+        ? Math.max(24, parsedFontSize * 1.18)
+        : null;
+    const scaledFontSize =
+      resolvedFontSize !== null
+        ? `${resolvedFontSize}px`
         : computed.fontSize;
     const scaledLineHeight =
-      Number.isFinite(parsedLineHeight) && parsedLineHeight > 0
-        ? `${Math.max(parsedFontSize || 0, parsedLineHeight * 1.18)}px`
+      resolvedFontSize !== null
+        ? `${
+            Math.max(
+              resolvedFontSize * 1.34,
+              Number.isFinite(parsedLineHeight) && parsedLineHeight > 0
+                ? parsedLineHeight * 1.18
+                : 0,
+            )
+          }px`
         : computed.lineHeight;
 
     line.style.color = computed.color;
@@ -706,6 +717,8 @@ function renderNetflixOverlay(container, segs) {
     line.style.letterSpacing = computed.letterSpacing;
     line.style.textAlign = computed.textAlign;
     line.style.textShadow = computed.textShadow;
+    line.style.paddingTop = "0.04em";
+    line.style.paddingBottom = "0.04em";
     line.style.direction = computed.direction;
     line.style.unicodeBidi = computed.unicodeBidi;
     line.style.webkitTextStroke = computed.webkitTextStroke;
