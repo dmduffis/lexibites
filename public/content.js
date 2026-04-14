@@ -691,7 +691,7 @@ function renderNetflixOverlay(container, segs) {
     const parsedLineHeight = Number.parseFloat(computed.lineHeight);
     const resolvedFontSize =
       Number.isFinite(parsedFontSize) && parsedFontSize > 0
-        ? Math.max(24, parsedFontSize * 1.18)
+        ? Math.max(25, parsedFontSize * 1.24)
         : null;
     const scaledFontSize =
       resolvedFontSize !== null
@@ -701,9 +701,9 @@ function renderNetflixOverlay(container, segs) {
       resolvedFontSize !== null
         ? `${
             Math.max(
-              resolvedFontSize * 1.34,
+              resolvedFontSize * 1.32,
               Number.isFinite(parsedLineHeight) && parsedLineHeight > 0
-                ? parsedLineHeight * 1.18
+                ? parsedLineHeight * 1.16
                 : 0,
             )
           }px`
