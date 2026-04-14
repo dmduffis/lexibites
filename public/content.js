@@ -687,11 +687,22 @@ function renderNetflixOverlay(container, segs) {
     line.style.zIndex = "999999";
 
     const computed = window.getComputedStyle(seg);
+    const parsedFontSize = Number.parseFloat(computed.fontSize);
+    const parsedLineHeight = Number.parseFloat(computed.lineHeight);
+    const scaledFontSize =
+      Number.isFinite(parsedFontSize) && parsedFontSize > 0
+        ? `${Math.max(24, parsedFontSize * 1.18)}px`
+        : computed.fontSize;
+    const scaledLineHeight =
+      Number.isFinite(parsedLineHeight) && parsedLineHeight > 0
+        ? `${Math.max(parsedFontSize || 0, parsedLineHeight * 1.18)}px`
+        : computed.lineHeight;
+
     line.style.color = computed.color;
     line.style.fontFamily = computed.fontFamily;
-    line.style.fontSize = computed.fontSize;
+    line.style.fontSize = scaledFontSize;
     line.style.fontWeight = computed.fontWeight;
-    line.style.lineHeight = computed.lineHeight;
+    line.style.lineHeight = scaledLineHeight;
     line.style.letterSpacing = computed.letterSpacing;
     line.style.textAlign = computed.textAlign;
     line.style.textShadow = computed.textShadow;
