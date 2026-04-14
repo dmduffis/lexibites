@@ -24,6 +24,18 @@ const SITE_ADAPTERS = [
       document.querySelector(".player-timedtext") ||
       document.querySelector(".player-timed-text-container"),
     getCaptionSegments: (container) => {
+      const visibleSpans = Array.from(
+        container.querySelectorAll(
+          ".player-timedtext-text-container span, [data-uia=\"player-timed-text\"] span, [data-uia=\"player-timed-text\"]",
+        ),
+      ).filter((el) => {
+        const text = normalizeSpaces(el.textContent || "");
+        const rect = el.getBoundingClientRect();
+        return text && rect.width > 0 && rect.height > 0;
+      });
+
+      if (visibleSpans.length) return visibleSpans;
+
       const segments = Array.from(
         container.querySelectorAll(
           ".player-timedtext-text-container, [data-uia=\"player-timed-text\"]",
@@ -634,6 +646,7 @@ function renderNetflixOverlay(container, segs) {
     line.style.top = `${rect.top}px`;
     line.style.width = `${rect.width}px`;
     line.style.minHeight = `${rect.height}px`;
+    line.style.zIndex = "999999";
 
     const computed = window.getComputedStyle(seg);
     line.style.color = computed.color;
@@ -646,6 +659,8 @@ function renderNetflixOverlay(container, segs) {
     line.style.textShadow = computed.textShadow;
     line.style.direction = computed.direction;
     line.style.unicodeBidi = computed.unicodeBidi;
+    line.style.webkitTextStroke = computed.webkitTextStroke;
+    line.style.webkitTextFillColor = computed.webkitTextFillColor;
 
     const tokens = tokenize(raw);
     for (const tok of tokens) {
