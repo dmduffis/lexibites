@@ -20,10 +20,27 @@ const SITE_ADAPTERS = [
   {
     name: "netflix",
     matches: () => location.hostname.includes("netflix.com"),
-    // Placeholder adapter so a Netflix implementation can be added cleanly later.
-    getCaptionContainer: () => null,
-    getCaptionSegments: () => [],
-    getSegmentTextForAnchor: () => "",
+    getCaptionContainer: () =>
+      document.querySelector(".player-timedtext") ||
+      document.querySelector(".player-timed-text-container"),
+    getCaptionSegments: (container) => {
+      const segments = Array.from(
+        container.querySelectorAll(
+          ".player-timedtext-text-container, [data-uia=\"player-timed-text\"]",
+        ),
+      ).filter((el) => normalizeSpaces(el.textContent || ""));
+
+      if (segments.length) return segments;
+
+      const directText = normalizeSpaces(container.textContent || "");
+      return directText ? [container] : [];
+    },
+    getSegmentTextForAnchor: (anchorEl) =>
+      normalizeSpaces(
+        anchorEl.closest(
+          ".player-timedtext-text-container, [data-uia=\"player-timed-text\"]",
+        )?.textContent || "",
+      ),
   },
 ];
 
@@ -35,9 +52,87 @@ console.log(
   activeSiteAdapter?.name || "none",
 );
 
+let sitePlaybackTimeSeconds = null;
+let sitePlaybackTimeAt = 0;
+let netflixBridgeReady = false;
+
+function updateSitePlaybackTime(seconds) {
+  if (typeof seconds !== "number" || Number.isNaN(seconds)) return;
+  sitePlaybackTimeSeconds = seconds;
+  sitePlaybackTimeAt = Date.now();
+}
+
+function injectNetflixTimeBridge() {
+  if (netflixBridgeReady || activeSiteAdapter?.name !== "netflix") return;
+  netflixBridgeReady = true;
+
+  window.addEventListener("sniplex:netflix-time", (event) => {
+    updateSitePlaybackTime(event.detail?.seconds);
+  });
+
+  const script = document.createElement("script");
+  script.dataset.sniplexNetflixBridge = "1";
+  script.textContent = `
+    (() => {
+      if (window.__sniplexNetflixTimeBridge) return;
+      window.__sniplexNetflixTimeBridge = true;
+
+      const dispatchTime = () => {
+        try {
+          const api = window.netflix?.appContext?.state?.playerApp?.getAPI?.();
+          const videoPlayer = api?.videoPlayer;
+          const sessionId = videoPlayer?.getAllPlayerSessionIds?.()?.[0];
+          const player = sessionId
+            ? videoPlayer.getVideoPlayerBySessionId(sessionId)
+            : null;
+          const ms = player?.getCurrentTime?.();
+          if (typeof ms === "number" && !Number.isNaN(ms)) {
+            window.dispatchEvent(
+              new CustomEvent("sniplex:netflix-time", {
+                detail: { seconds: ms / 1000 },
+              }),
+            );
+            return true;
+          }
+        } catch {}
+        return false;
+      };
+
+      const attach = () => {
+        try {
+          const api = window.netflix?.appContext?.state?.playerApp?.getAPI?.();
+          const videoPlayer = api?.videoPlayer;
+          const sessionId = videoPlayer?.getAllPlayerSessionIds?.()?.[0];
+          const player = sessionId
+            ? videoPlayer.getVideoPlayerBySessionId(sessionId)
+            : null;
+          if (!player) return false;
+          dispatchTime();
+          player.addEventListener?.("currenttimechanged", dispatchTime);
+          return true;
+        } catch {
+          return false;
+        }
+      };
+
+      if (attach()) return;
+
+      let tries = 0;
+      const timer = setInterval(() => {
+        tries += 1;
+        if (attach() || tries > 80) clearInterval(timer);
+      }, 1000);
+    })();
+  `;
+  (document.documentElement || document.head || document.body).appendChild(script);
+  script.remove();
+}
+
 function getCaptionContainer() {
   return activeSiteAdapter?.getCaptionContainer() || null;
 }
+
+injectNetflixTimeBridge();
 
 function getCaptionSegments(container) {
   return activeSiteAdapter?.getCaptionSegments(container) || [];
@@ -110,6 +205,12 @@ function safeSendMessage(payload, cb) {
 
 // -------------------- Helpers --------------------
 function getVideoTimeSeconds() {
+  if (
+    typeof sitePlaybackTimeSeconds === "number" &&
+    Date.now() - sitePlaybackTimeAt < 3000
+  ) {
+    return sitePlaybackTimeSeconds;
+  }
   const v = document.querySelector("video");
   return v && typeof v.currentTime === "number" ? v.currentTime : null;
 }
