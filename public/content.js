@@ -115,16 +115,6 @@ console.log(
 let sitePlaybackTimeSeconds = null;
 let sitePlaybackTimeAt = 0;
 let netflixBridgeReady = false;
-let netflixBridgeSubtitle = {
-  text: "",
-  lines: [],
-  t: null,
-  tStart: null,
-  tEnd: null,
-  at: 0,
-  audioLanguage: "",
-  subtitleLanguage: "",
-};
 let currentSettings = {
   sourceLang: "auto",
   targetLang: "en",
@@ -138,68 +128,12 @@ function updateSitePlaybackTime(seconds) {
   sitePlaybackTimeAt = Date.now();
 }
 
-function updateNetflixBridgeSubtitle(detail) {
-  const text = normalizeSpaces(detail?.text || "");
-  const rawLines = Array.isArray(detail?.lines) ? detail.lines : [];
-  const lines = rawLines
-    .map((line) => normalizeSpaces(line || ""))
-    .filter(Boolean);
-  const resolvedLines = lines.length
-    ? lines
-    : text
-      ? text.split(/\n+/).map((line) => normalizeSpaces(line)).filter(Boolean)
-      : [];
-
-  netflixBridgeSubtitle = {
-    text,
-    lines: resolvedLines,
-    t:
-      typeof detail?.t === "number" && !Number.isNaN(detail.t)
-        ? detail.t
-        : getVideoTimeSeconds(),
-    tStart:
-      typeof detail?.tStart === "number" && !Number.isNaN(detail.tStart)
-        ? detail.tStart
-        : null,
-    tEnd:
-      typeof detail?.tEnd === "number" && !Number.isNaN(detail.tEnd)
-        ? detail.tEnd
-        : null,
-    at: Date.now(),
-    audioLanguage: normalizeSpaces(detail?.audioLanguage || "").toLowerCase(),
-    subtitleLanguage: normalizeSpaces(detail?.subtitleLanguage || "").toLowerCase(),
-  };
-}
-
-function getNetflixBridgeSubtitleText() {
-  const ageMs = Date.now() - (netflixBridgeSubtitle.at || 0);
-  if (!netflixBridgeSubtitle.text || ageMs > 4000) return "";
-  return netflixBridgeSubtitle.text;
-}
-
-function syncNetflixBridgeSettings() {
-  if (activeSiteAdapter?.name !== "netflix") return;
-  window.dispatchEvent(
-    new CustomEvent("sniplex:netflix-overlay-settings", {
-      detail: {
-        enabled: !!currentSettings.netflixOverlayEnabled,
-      },
-    }),
-  );
-}
-
 function injectNetflixTimeBridge() {
   if (netflixBridgeReady || activeSiteAdapter?.name !== "netflix") return;
   netflixBridgeReady = true;
 
   window.addEventListener("sniplex:netflix-time", (event) => {
     updateSitePlaybackTime(event.detail?.seconds);
-  });
-  window.addEventListener("sniplex:netflix-subtitles", (event) => {
-    updateNetflixBridgeSubtitle(event.detail);
-    if (currentSettings.netflixOverlayEnabled) {
-      renderNetflixOverlayFromCurrentState();
-    }
   });
 
   if (!hasChromeRuntime() || typeof chrome.runtime.getURL !== "function") {
@@ -212,9 +146,6 @@ function injectNetflixTimeBridge() {
   const script = document.createElement("script");
   script.dataset.sniplexNetflixBridge = "1";
   script.src = bridgeUrl;
-  script.addEventListener("load", () => {
-    syncNetflixBridgeSettings();
-  });
   (document.documentElement || document.head || document.body).appendChild(script);
   script.remove();
 }
@@ -232,7 +163,6 @@ function readSettings(data) {
     targetLang: (s.targetLang || "en").toLowerCase(),
     netflixOverlayEnabled: !!s.netflixOverlayEnabled,
   };
-  syncNetflixBridgeSettings();
   return currentSettings;
 }
 
@@ -545,6 +475,12 @@ function ensureStyles() {
         z-index: 999998;
         pointer-events: none;
       }
+      html.sniplex-hide-netflix-native .player-timedtext,
+      html.sniplex-hide-netflix-native .player-timed-text-container,
+      html.sniplex-hide-netflix-native [data-uia="player-timed-text"] {
+        opacity: 0 !important;
+        visibility: hidden !important;
+      }
       .sniplex-netflix-line {
         position: fixed;
         display: block;
@@ -668,7 +604,10 @@ function getNetflixOverlayHost() {
     const word = wordEl.dataset.word || wordEl.textContent || "";
     if (!word) return;
 
-    const captionText = getCaptionTextForAnchor(wordEl);
+    const container = getCaptionContainer();
+    if (!container) return;
+
+    const captionText = getCaptionText(container);
     if (!captionText) return;
     openMenu(wordEl, word, captionText);
   });
@@ -677,44 +616,10 @@ function getNetflixOverlayHost() {
 }
 
 function setNetflixNativeSubtitleVisibility(container, hidden) {
+  ensureStyles();
+  document.documentElement.classList.toggle("sniplex-hide-netflix-native", !!hidden);
   if (!container) return;
-
-  if (hidden) {
-    if (!container.dataset.sniplexPrevOpacity) {
-      container.dataset.sniplexPrevOpacity = container.style.opacity || "";
-    }
-    if (!container.dataset.sniplexPrevVisibility) {
-      container.dataset.sniplexPrevVisibility = container.style.visibility || "";
-    }
-    container.style.opacity = "0";
-    container.style.visibility = "hidden";
-  } else {
-    container.style.opacity = container.dataset.sniplexPrevOpacity || "";
-    container.style.visibility = container.dataset.sniplexPrevVisibility || "";
-    delete container.dataset.sniplexPrevOpacity;
-    delete container.dataset.sniplexPrevVisibility;
-  }
-
-  const segs = getCaptionSegments(container);
-  segs.forEach((seg) => {
-    if (hidden) {
-      if (!seg.dataset.sniplexPrevOpacity) {
-        seg.dataset.sniplexPrevOpacity = seg.style.opacity || "";
-      }
-      if (!seg.dataset.sniplexPrevVisibility) {
-        seg.dataset.sniplexPrevVisibility = seg.style.visibility || "";
-      }
-    }
-    seg.style.opacity = hidden ? "0" : "";
-    seg.style.visibility = hidden ? "hidden" : seg.dataset.sniplexPrevVisibility || "";
-    if (!hidden) {
-      if ("sniplexPrevOpacity" in seg.dataset) {
-        seg.style.opacity = seg.dataset.sniplexPrevOpacity || "";
-        delete seg.dataset.sniplexPrevOpacity;
-      }
-      delete seg.dataset.sniplexPrevVisibility;
-    }
-  });
+  container.dataset.sniplexNativeHidden = hidden ? "1" : "0";
 }
 
 function clearNetflixOverlay() {
@@ -749,87 +654,6 @@ function appendWordTokens(line, raw) {
     span.dataset.word = tok;
     line.appendChild(span);
   }
-}
-
-function getCurrentCaptionText() {
-  const bridgeText = getNetflixBridgeSubtitleText();
-  if (bridgeText) return bridgeText;
-
-  const container = getCaptionContainer();
-  if (!container) return "";
-  return getCaptionText(container);
-}
-
-function getCaptionTextForAnchor(anchorEl, container = getCaptionContainer()) {
-  if (anchorEl?.closest(".sniplex-netflix-line--bridge")) {
-    return getNetflixBridgeSubtitleText() || (container ? getCaptionText(container) : "");
-  }
-
-  if (container) return getCaptionText(container);
-  return getNetflixBridgeSubtitleText();
-}
-
-function renderNetflixBridgeOverlay() {
-  const host = getNetflixOverlayHost();
-  host.innerHTML = "";
-
-  const cueText = getNetflixBridgeSubtitleText();
-  const cueLines = (netflixBridgeSubtitle.lines || []).filter(Boolean);
-  const lines = cueLines.length
-    ? cueLines
-    : cueText
-      ? cueText.split(/\n+/).map((line) => normalizeSpaces(line)).filter(Boolean)
-      : [];
-
-  if (!lines.length) {
-    host.style.display = "none";
-    return false;
-  }
-
-  const container = getCaptionContainer();
-  if (container) setNetflixNativeSubtitleVisibility(container, true);
-
-  host.style.display = "flex";
-  host.style.alignItems = "center";
-  host.style.justifyContent = "flex-end";
-  host.style.flexDirection = "column";
-  host.style.paddingBottom = "12vh";
-  host.style.gap = "0.15em";
-
-  lines.forEach((rawLine) => {
-    const clean = normalizeSpaces(rawLine);
-    if (!clean) return;
-
-    const line = document.createElement("div");
-    line.className = "sniplex-netflix-line sniplex-netflix-line--bridge";
-    line.dataset.sniplexSegmentText = clean;
-    appendWordTokens(line, rawLine);
-    host.appendChild(line);
-  });
-
-  if (!host.childElementCount) {
-    host.style.display = "none";
-    return false;
-  }
-
-  const t =
-    typeof netflixBridgeSubtitle.tStart === "number"
-      ? netflixBridgeSubtitle.tStart
-      : netflixBridgeSubtitle.t;
-  if (typeof t === "number") {
-    pushCaptionHistory(cueText, t);
-    lines.forEach((line) => pushSegmentHistory(line, t));
-    storageSet({
-      latestCaption: cueText,
-      latestCaptionMeta: {
-        url: location.href,
-        t,
-        at: new Date().toISOString(),
-      },
-    });
-  }
-
-  return true;
 }
 
 function renderNetflixOverlay(container, segs) {
@@ -894,22 +718,6 @@ function renderNetflixOverlay(container, segs) {
     host.style.display = "none";
     setNetflixNativeSubtitleVisibility(container, false);
   }
-}
-
-function renderNetflixOverlayFromCurrentState(container = getCaptionContainer()) {
-  if (!currentSettings.netflixOverlayEnabled || activeSiteAdapter?.name !== "netflix") {
-    clearNetflixOverlay();
-    return;
-  }
-
-  if (renderNetflixBridgeOverlay()) return;
-
-  if (container) {
-    renderNetflixOverlay(container, getCaptionSegments(container));
-    return;
-  }
-
-  clearNetflixOverlay();
 }
 
 // -------------------- Caption wrapping --------------------
@@ -1183,15 +991,8 @@ function openMenu(anchorEl, word, captionText) {
   const sentence = sentenceForWord(captionText, word);
   const cleanSentence = normalizeSpaces(sentence);
   const cleanCaption = normalizeSpaces(captionText);
-  const bridgeMatchesCaption =
-    activeSiteAdapter?.name === "netflix" &&
-    !!getNetflixBridgeSubtitleText() &&
-    (!cleanCaption || getNetflixBridgeSubtitleText() === cleanCaption);
 
   const rawTime =
-    (bridgeMatchesCaption
-      ? netflixBridgeSubtitle.tStart ?? netflixBridgeSubtitle.t
-      : null) ??
     findSegmentTimeFromHistory(segmentText) ??
     findCaptionTimeFromHistory(cleanSentence) ??
     findCaptionTimeFromHistory(cleanCaption) ??
@@ -1421,16 +1222,13 @@ function processCaptions(container) {
 
   const segs = getCaptionSegments(container);
   if (activeSiteAdapter?.name === "netflix" && currentSettings.netflixOverlayEnabled) {
-    renderNetflixOverlayFromCurrentState(container);
+    renderNetflixOverlay(container, segs);
   } else {
     if (activeSiteAdapter?.name === "netflix") clearNetflixOverlay();
     segs.forEach(wrapSegmentWords);
   }
 
-  const latest =
-    activeSiteAdapter?.name === "netflix" && currentSettings.netflixOverlayEnabled
-      ? getCurrentCaptionText()
-      : getCaptionText(container);
+  const latest = getCaptionText(container);
   const t = getVideoTimeSeconds();
 
   if (latest && typeof t === "number") {
@@ -1448,13 +1246,7 @@ function processCaptions(container) {
 
 function start() {
   const container = getCaptionContainer();
-  if (!container) {
-    if (activeSiteAdapter?.name === "netflix" && currentSettings.netflixOverlayEnabled) {
-      ensureStyles();
-      renderNetflixOverlayFromCurrentState();
-    }
-    return false;
-  }
+  if (!container) return false;
 
   processCaptions(container);
 
@@ -1469,7 +1261,7 @@ function start() {
       const word = wordEl.dataset.word || wordEl.textContent || "";
       if (!word) return;
 
-      const captionText = getCaptionTextForAnchor(wordEl, container);
+      const captionText = getCaptionText(container);
       openMenu(wordEl, word, captionText);
     });
 
