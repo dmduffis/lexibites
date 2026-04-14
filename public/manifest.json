@@ -26,5 +26,11 @@
       "js": ["content.js"],
       "run_at": "document_idle"
     }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["netflix-time-bridge.js"],
+      "matches": ["https://www.netflix.com/*"]
+    }
   ]
 }
