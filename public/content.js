@@ -37,6 +37,7 @@ const SITE_ADAPTERS = [
     },
     getSegmentTextForAnchor: (anchorEl) =>
       normalizeSpaces(
+        anchorEl.closest(".sniplex-netflix-line")?.dataset?.sniplexSegmentText ||
         anchorEl.closest(
           ".player-timedtext-text-container, [data-uia=\"player-timed-text\"]",
         )?.textContent || "",
@@ -55,6 +56,12 @@ console.log(
 let sitePlaybackTimeSeconds = null;
 let sitePlaybackTimeAt = 0;
 let netflixBridgeReady = false;
+let currentSettings = {
+  sourceLang: "auto",
+  targetLang: "en",
+  netflixOverlayEnabled: false,
+};
+const NETFLIX_OVERLAY_HOST_ID = "sniplex-netflix-overlay";
 
 function updateSitePlaybackTime(seconds) {
   if (typeof seconds !== "number" || Number.isNaN(seconds)) return;
@@ -133,6 +140,32 @@ function getCaptionContainer() {
 }
 
 injectNetflixTimeBridge();
+
+function readSettings(data) {
+  const s = data?.settings || {};
+  currentSettings = {
+    sourceLang: (s.sourceLang || "auto").toLowerCase(),
+    targetLang: (s.targetLang || "en").toLowerCase(),
+    netflixOverlayEnabled: !!s.netflixOverlayEnabled,
+  };
+  return currentSettings;
+}
+
+storageGet(["settings"], (data) => {
+  readSettings(data);
+});
+
+if (hasChromeStorage()) {
+  chrome.storage.onChanged.addListener((changes, areaName) => {
+    if (areaName !== "local" || !changes.settings) return;
+    readSettings({ settings: changes.settings.newValue });
+    if (activeSiteAdapter?.name === "netflix") {
+      const container = getCaptionContainer();
+      if (container) processCaptions(container);
+      else clearNetflixOverlay();
+    }
+  });
+}
 
 function getCaptionSegments(container) {
   return activeSiteAdapter?.getCaptionSegments(container) || [];
@@ -273,11 +306,7 @@ const LANGS = [
 
 function loadSettings(cb) {
   storageGet(["settings"], (data) => {
-    const s = data.settings || {};
-    cb({
-      sourceLang: (s.sourceLang || "auto").toLowerCase(),
-      targetLang: (s.targetLang || "en").toLowerCase(),
-    });
+    cb(readSettings(data));
   });
 }
 
@@ -425,6 +454,20 @@ function ensureStyles() {
         padding: 0 2px;
         border-radius: 2px;
       }
+      .sniplex-netflix-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 999998;
+        pointer-events: none;
+      }
+      .sniplex-netflix-line {
+        position: fixed;
+        white-space: pre-wrap;
+        pointer-events: none;
+      }
+      .sniplex-netflix-word {
+        pointer-events: auto;
+      }
   
       .sniplex-row { display: flex; gap: 8px; flex-wrap: wrap; }
       .sniplex-btn {
@@ -510,6 +553,121 @@ function positionMenuNearElement(el, menu) {
 
   menu.style.left = `${left}px`;
   menu.style.top = `${top}px`;
+}
+
+function getNetflixOverlayHost() {
+  let host = document.getElementById(NETFLIX_OVERLAY_HOST_ID);
+  if (host) return host;
+
+  host = document.createElement("div");
+  host.id = NETFLIX_OVERLAY_HOST_ID;
+  host.className = "sniplex-netflix-overlay";
+  host.style.display = "none";
+  host.addEventListener("click", (e) => {
+    const target = e.target;
+    if (!(target instanceof HTMLElement)) return;
+
+    const wordEl = target.closest(".sniplex-word");
+    if (!wordEl) return;
+
+    const word = wordEl.dataset.word || wordEl.textContent || "";
+    if (!word) return;
+
+    const container = getCaptionContainer();
+    if (!container) return;
+
+    const captionText = getCaptionText(container);
+    openMenu(wordEl, word, captionText);
+  });
+  document.documentElement.appendChild(host);
+  return host;
+}
+
+function setNetflixNativeSubtitleVisibility(container, hidden) {
+  const segs = getCaptionSegments(container);
+  segs.forEach((seg) => {
+    seg.style.opacity = hidden ? "0" : "";
+  });
+}
+
+function clearNetflixOverlay() {
+  const host = document.getElementById(NETFLIX_OVERLAY_HOST_ID);
+  if (host) {
+    host.innerHTML = "";
+    host.style.display = "none";
+  }
+
+  if (activeSiteAdapter?.name === "netflix") {
+    const container = getCaptionContainer();
+    if (container) setNetflixNativeSubtitleVisibility(container, false);
+  }
+}
+
+function renderNetflixOverlay(container, segs) {
+  const host = getNetflixOverlayHost();
+  host.innerHTML = "";
+
+  const segments = segs.filter((seg) => normalizeSpaces(seg.textContent || ""));
+  if (!segments.length) {
+    host.style.display = "none";
+    setNetflixNativeSubtitleVisibility(container, false);
+    return;
+  }
+
+  setNetflixNativeSubtitleVisibility(container, true);
+  host.style.display = "block";
+
+  segments.forEach((seg) => {
+    const raw = seg.textContent || "";
+    const clean = normalizeSpaces(raw);
+    if (!clean) return;
+
+    pushSegmentHistory(raw, getVideoTimeSeconds());
+
+    const rect = seg.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+
+    const line = document.createElement("div");
+    line.className = "sniplex-netflix-line";
+    line.dataset.sniplexSegmentText = clean;
+    line.style.left = `${rect.left}px`;
+    line.style.top = `${rect.top}px`;
+    line.style.width = `${rect.width}px`;
+    line.style.minHeight = `${rect.height}px`;
+
+    const computed = window.getComputedStyle(seg);
+    line.style.color = computed.color;
+    line.style.fontFamily = computed.fontFamily;
+    line.style.fontSize = computed.fontSize;
+    line.style.fontWeight = computed.fontWeight;
+    line.style.lineHeight = computed.lineHeight;
+    line.style.letterSpacing = computed.letterSpacing;
+    line.style.textAlign = computed.textAlign;
+    line.style.textShadow = computed.textShadow;
+    line.style.direction = computed.direction;
+    line.style.unicodeBidi = computed.unicodeBidi;
+
+    const tokens = tokenize(raw);
+    for (const tok of tokens) {
+      if (!isWordToken(tok)) {
+        line.appendChild(document.createTextNode(tok));
+        continue;
+      }
+
+      const span = document.createElement("span");
+      span.className = "sniplex-word sniplex-netflix-word";
+      span.textContent = tok;
+      span.dataset.word = tok;
+      line.appendChild(span);
+    }
+
+    host.appendChild(line);
+  });
+
+  if (!host.childElementCount) {
+    host.style.display = "none";
+    setNetflixNativeSubtitleVisibility(container, false);
+  }
 }
 
 // -------------------- Caption wrapping --------------------
@@ -1013,7 +1171,12 @@ function processCaptions(container) {
   ensureStyles();
 
   const segs = getCaptionSegments(container);
-  segs.forEach(wrapSegmentWords);
+  if (activeSiteAdapter?.name === "netflix" && currentSettings.netflixOverlayEnabled) {
+    renderNetflixOverlay(container, segs);
+  } else {
+    if (activeSiteAdapter?.name === "netflix") clearNetflixOverlay();
+    segs.forEach(wrapSegmentWords);
+  }
 
   const latest = getCaptionText(container);
   const t = getVideoTimeSeconds();
