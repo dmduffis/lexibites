@@ -66,9 +66,9 @@ const SITE_ADAPTERS = [
       document.querySelector(".player-timed-text-container") ||
       document.querySelector("[data-uia=\"player-timed-text\"]"),
     getCaptionSegments: (container) => {
-      const visibleSpans = Array.from(
+      const lineContainers = Array.from(
         container.querySelectorAll(
-          ".player-timedtext-text-container span, [data-uia=\"player-timed-text\"] span, [data-uia=\"player-timed-text\"]",
+          ".player-timedtext-text-container, [data-uia=\"player-timed-text\"]",
         ),
       ).filter((el) => {
         const text = normalizeSpaces(el.textContent || "");
@@ -76,13 +76,10 @@ const SITE_ADAPTERS = [
         return text && rect.width > 0 && rect.height > 0;
       });
 
-      if (visibleSpans.length) return visibleSpans;
-
-      const segments = Array.from(
-        container.querySelectorAll(
-          ".player-timedtext-text-container, [data-uia=\"player-timed-text\"]",
-        ),
-      ).filter((el) => normalizeSpaces(el.textContent || ""));
+      const segments = lineContainers.filter(
+        (el, _index, all) =>
+          !all.some((other) => other !== el && el.contains(other)),
+      );
 
       if (segments.length) return segments;
 
