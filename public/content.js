@@ -558,6 +558,9 @@ function toast(msg) {
 let menuEl = null;
 let menuResizeObserver = null;
 let menuAnchorEl = null;
+let activeCaptionContainer = null;
+let captionObserver = null;
+let startScheduled = false;
 
 function closeMenu() {
   if (menuResizeObserver) {
@@ -569,6 +572,23 @@ function closeMenu() {
     menuEl.remove();
     menuEl = null;
   }
+}
+
+function disconnectCaptionObserver() {
+  if (captionObserver) {
+    captionObserver.disconnect();
+    captionObserver = null;
+  }
+  activeCaptionContainer = null;
+}
+
+function scheduleStart() {
+  if (startScheduled) return;
+  startScheduled = true;
+  requestAnimationFrame(() => {
+    startScheduled = false;
+    start();
+  });
 }
 
 function positionMenuNearElement(el, menu) {
@@ -1272,7 +1292,20 @@ function processCaptions(container) {
 
 function start() {
   const container = getCaptionContainer();
-  if (!container) return false;
+  if (!container) {
+    if (activeCaptionContainer && !activeCaptionContainer.isConnected) {
+      disconnectCaptionObserver();
+    }
+    return false;
+  }
+
+  if (container === activeCaptionContainer && captionObserver) {
+    processCaptions(container);
+    return true;
+  }
+
+  disconnectCaptionObserver();
+  activeCaptionContainer = container;
 
   processCaptions(container);
 
@@ -1294,8 +1327,15 @@ function start() {
     container.dataset.sniplexClick = "1";
   }
 
-  const obs = new MutationObserver(() => processCaptions(container));
-  obs.observe(container, {
+  captionObserver = new MutationObserver(() => {
+    if (!container.isConnected || getCaptionContainer() !== container) {
+      disconnectCaptionObserver();
+      scheduleStart();
+      return;
+    }
+    processCaptions(container);
+  });
+  captionObserver.observe(container, {
     subtree: true,
     childList: true,
     characterData: true,
@@ -1305,9 +1345,23 @@ function start() {
   return true;
 }
 
-// Site retry loop
-let tries = 0;
-const timer = setInterval(() => {
-  tries += 1;
-  if (start() || tries > 60) clearInterval(timer);
-}, 500);
+start();
+
+const bootstrapObserver = new MutationObserver(() => {
+  const container = getCaptionContainer();
+  if (container !== activeCaptionContainer) {
+    scheduleStart();
+  }
+});
+
+if (document.documentElement) {
+  bootstrapObserver.observe(document.documentElement, {
+    subtree: true,
+    childList: true,
+  });
+}
+
+window.addEventListener("pageshow", scheduleStart);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) scheduleStart();
+});
