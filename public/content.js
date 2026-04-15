@@ -681,6 +681,7 @@ function appendWordTokens(line, raw) {
 function renderNetflixOverlay(container, segs) {
   const host = getNetflixOverlayHost();
   host.innerHTML = "";
+  const verticalOffset = Math.max(16, Math.round(window.innerHeight * 0.025));
 
   const segments = segs.filter((seg) => normalizeSpaces(seg.textContent || ""));
   if (!segments.length) {
@@ -706,7 +707,7 @@ function renderNetflixOverlay(container, segs) {
     line.className = "sniplex-netflix-line";
     line.dataset.sniplexSegmentText = clean;
     line.style.left = `${rect.left}px`;
-    line.style.top = `${rect.top}px`;
+    line.style.top = `${Math.max(8, rect.top - verticalOffset)}px`;
     line.style.width = `${rect.width}px`;
     line.style.minHeight = `${rect.height}px`;
     line.style.zIndex = "999999";
