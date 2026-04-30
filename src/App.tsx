@@ -164,23 +164,15 @@ function BiteContextLine({
   const ctx = sentenceContext || "";
   const w = (focusWord || "").trim();
   if (!ctx) return null;
-  if (!w) return <span>{ctx}</span>;
+  if (!w) return <span className="lb-card-sentence">{ctx}</span>;
 
   const re = new RegExp(`(${escapeRegExp(w)})`, "i");
   const parts = ctx.split(re);
   return (
-    <span style={{ whiteSpace: "normal", color: "#1a1a1a" }}>
+    <span className="lb-card-sentence" style={{ whiteSpace: "normal" }}>
       {parts.map((part, i) =>
         part.toLowerCase() === w.toLowerCase() ? (
-          <mark
-            key={i}
-            style={{
-              background: "rgba(255, 220, 0, 0.45)",
-              fontWeight: 700,
-              padding: "0 2px",
-              borderRadius: 2,
-            }}
-          >
+          <mark key={i} className="lb-bite-highlight">
             {part}
           </mark>
         ) : (
@@ -324,7 +316,7 @@ export default function App() {
     setBites(next);
     chrome.storage.local.set({ bites: next }, () => {
       setStatus(message);
-      setTimeout(() => setStatus(""), 900);
+      setTimeout(() => setStatus(""), 1200);
     });
   };
 
@@ -341,7 +333,7 @@ export default function App() {
       ...item,
       timestamp: roundToTenth(Math.max(0, item.timestamp + delta)),
     };
-    persistBites(next, "Time updated");
+    persistBites(next, "Timestamp saved");
   };
 
   const deleteBite = (id: string) => {
@@ -416,180 +408,76 @@ export default function App() {
     );
   };
 
-  const tabBtnStyle = (active: boolean): React.CSSProperties => ({
-    flex: 1,
-    padding: 9,
-    borderRadius: 12,
-    border: "1px solid #ddd",
-    cursor: "pointer",
-    background: active ? "#f0f0f0" : "#fff",
-    color: "#1a1a1a",
-    fontWeight: 600,
-  });
-
-  const cardStyle: React.CSSProperties = {
-    border: "1px solid #e0e0e0",
-    background: "#f8f8f8",
-    borderRadius: 12,
-    padding: "10px 12px",
-    cursor: "pointer",
-  };
-  const cardFooterStyle: React.CSSProperties = {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    gap: 8,
-    marginTop: 10,
-    flexWrap: "wrap",
-  };
-  const secondaryLinkStyle: React.CSSProperties = {
-    fontSize: 11,
-    padding: 0,
-    border: "none",
-    background: "none",
-    color: "#666",
-    cursor: "pointer",
-    textDecoration: "underline",
-    textUnderlineOffset: 2,
-  };
-  const iconBtnStyle = (active: boolean): React.CSSProperties => ({
-    width: 30,
-    height: 30,
-    borderRadius: 10,
-    border: "1px solid #ddd",
-    background: active ? "#f0f0f0" : "#fff",
-    color: "#444",
-    cursor: "pointer",
-    fontSize: 16,
-    lineHeight: 1,
-    display: "inline-flex",
-    alignItems: "center",
-    justifyContent: "center",
-    outline: "none",
-    boxShadow: "none",
-    appearance: "none",
-    WebkitTapHighlightColor: "transparent",
-  });
-  const closeBtnStyle: React.CSSProperties = {
-    ...iconBtnStyle(false),
-  };
-  const editPanelStyle: React.CSSProperties = {
-    marginTop: 8,
-    paddingTop: 8,
-    borderTop: "1px solid #e0e0e0",
-    display: "flex",
-    flexDirection: "column",
-    gap: 6,
-  };
-  const adjustRowStyle: React.CSSProperties = {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    gap: 8,
-  };
-  const adjustControlsStyle: React.CSSProperties = {
-    display: "inline-flex",
-    alignItems: "center",
-    gap: 6,
-  };
-  const timeValueStyle: React.CSSProperties = {
-    minWidth: 72,
-    textAlign: "center",
-    fontSize: 11,
-    color: "#555",
-    fontVariantNumeric: "tabular-nums",
-  };
-  const microBtnStyle: React.CSSProperties = {
-    fontSize: 11,
-    padding: "5px 8px",
-    borderRadius: 8,
-    border: "1px solid #d6d6d6",
-    cursor: "pointer",
-    background: "#fff",
-    color: "#1a1a1a",
-    outline: "none",
-    boxShadow: "none",
-    appearance: "none",
-    WebkitTapHighlightColor: "transparent",
+  const statusClassName = (s: string) => {
+    if (!s) return "lb-status";
+    if (s === "Replay moment") return "lb-status lb-status--accent";
+    if (
+      s === "Saved" ||
+      s === "Bite saved" ||
+      s === "Timestamp saved"
+    ) {
+      return "lb-status lb-status--success";
+    }
+    return "lb-status";
   };
 
   return (
-    <div
-      ref={popupRef}
-      style={{
-        padding: 12,
-        width: "100%",
-        boxSizing: "border-box",
-        fontFamily: "system-ui, Arial",
-        background: "transparent",
-        color: "#1a1a1a",
-        minHeight: "100%",
-        borderRadius: "inherit",
-        overflow: "hidden",
-      }}
-    >
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: 8,
-        }}
-      >
-        <h3
-          style={{
-            margin: 0,
-            fontSize: 13,
-            fontWeight: 700,
-            color: "#1a1a1a",
-            letterSpacing: "-0.02em",
-          }}
-        >
-          LexiBites
-        </h3>
-        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+    <div ref={popupRef} className="lb-app">
+      <header className="lb-header">
+        <span className="lb-wordmark">LexiBites</span>
+        <div className="lb-header-actions">
           <button
+            type="button"
             onClick={() => {
               setAdjustingBiteId(null);
               setTab("settings");
             }}
-            style={iconBtnStyle(tab === "settings")}
+            className={
+              tab === "settings" ? "lb-icon-btn lb-icon-btn--active" : "lb-icon-btn"
+            }
             title="Settings"
             aria-label="Settings"
           >
             ⚙
           </button>
           <button
+            type="button"
             onClick={() => window.close()}
-            style={closeBtnStyle}
+            className="lb-icon-btn"
             title="Close"
             aria-label="Close"
           >
             ×
           </button>
         </div>
-      </div>
+      </header>
 
-      {status && (
-        <div style={{ marginTop: 6, fontSize: 12, color: "#555" }}>{status}</div>
-      )}
+      {status ? (
+        <div className={statusClassName(status)}>{status}</div>
+      ) : null}
 
-      <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
+      <div className="lb-tabs">
         <button
+          type="button"
           onClick={() => {
             setAdjustingBiteId(null);
             setTab("bites");
           }}
-          style={tabBtnStyle(tab === "bites")}
+          className={
+            tab === "bites" ? "lb-tab lb-tab--active" : "lb-tab"
+          }
         >
           Bites ({bites.length})
         </button>
         <button
+          type="button"
           onClick={() => {
             setAdjustingBiteId(null);
             setTab("settings");
           }}
-          style={tabBtnStyle(tab === "settings")}
+          className={
+            tab === "settings" ? "lb-tab lb-tab--active" : "lb-tab"
+          }
         >
           Settings
         </button>
@@ -597,43 +485,22 @@ export default function App() {
 
       {tab === "bites" && (
         <>
-          <div
-            style={{
-              marginTop: 10,
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-            }}
-          >
-            <div style={{ fontSize: 12, color: "#555" }}>Your library</div>
-            <div style={{ display: "flex", gap: 8 }}>
+          <div className="lb-toolbar">
+            <span className="lb-toolbar-label">Library</span>
+            <div className="lb-toolbar-actions">
               {bites.length > 0 && (
                 <>
                   <button
+                    type="button"
                     onClick={exportBitesCsv}
-                    style={{
-                      fontSize: 12,
-                      padding: "6px 12px",
-                      borderRadius: 10,
-                      border: "1px solid #ddd",
-                      cursor: "pointer",
-                      background: "#fff",
-                      color: "#1a1a1a",
-                    }}
+                    className="lb-btn lb-btn--secondary"
                   >
                     Export CSV
                   </button>
                   <button
+                    type="button"
                     onClick={clearBites}
-                    style={{
-                      fontSize: 12,
-                      padding: "6px 12px",
-                      borderRadius: 10,
-                      border: "1px solid #ddd",
-                      cursor: "pointer",
-                      background: "#fff",
-                      color: "#1a1a1a",
-                    }}
+                    className="lb-btn lb-btn--secondary"
                   >
                     Clear all
                   </button>
@@ -643,43 +510,25 @@ export default function App() {
           </div>
 
           {bites.length === 0 ? (
-            <div
-              style={{
-                marginTop: 16,
-                padding: "12px 0",
-                fontSize: 13,
-                color: "#444",
-                lineHeight: 1.5,
-              }}
-            >
-              <div style={{ fontWeight: 600, marginBottom: 6 }}>No bites yet.</div>
-              <div style={{ color: "#666", marginBottom: 8 }}>
-                Find a phrase you like on YouTube or Netflix and save your first bite.
+            <div className="lb-empty">
+              <div className="lb-empty-title">No bites yet.</div>
+              <div className="lb-empty-body">
+                Find a phrase you like on YouTube or Netflix and save your first
+                bite.
               </div>
-              <div style={{ fontSize: 12, color: "#888" }}>
+              <div className="lb-empty-hint">
                 Your saved bites will show up here. Hungry for more?
               </div>
             </div>
           ) : (
-            <ul
-              ref={bitesListRef}
-              style={{
-                marginTop: 10,
-                marginBottom: 0,
-                paddingLeft: 0,
-                maxHeight: 320,
-                overflow: "auto",
-                display: "flex",
-                flexDirection: "column",
-                gap: 8,
-              }}
-            >
+            <ul ref={bitesListRef} className="lb-list">
               {bites.slice(0, 80).map((b) => {
                 const src = sourceLabel(b);
                 return (
-                  <li key={b.id} style={{ listStyle: "none" }}>
-                    <div style={cardStyle}>
+                  <li key={b.id}>
+                    <div className="lb-card">
                       <div
+                        className="lb-card-body"
                         onClick={() => jumpToTime(b.timestamp)}
                         onKeyDown={(e) => {
                           if (e.key === "Enter" || e.key === " ") {
@@ -689,79 +538,48 @@ export default function App() {
                         }}
                         role="button"
                         tabIndex={0}
-                        style={{ cursor: "pointer" }}
                       >
                         <BiteContextLine
                           sentenceContext={b.sentenceContext}
                           focusWord={b.focusWord}
                         />
                         {b.contextTranslation ? (
-                          <div
-                            style={{
-                              fontSize: 11,
-                              color: "#666",
-                              marginTop: 6,
-                              lineHeight: 1.35,
-                            }}
-                          >
+                          <div className="lb-card-translation">
                             {b.contextTranslation}
                           </div>
                         ) : null}
                         {b.wordTranslation ? (
-                          <div
-                            style={{
-                              fontSize: 11,
-                              color: "#777",
-                              marginTop: b.contextTranslation ? 4 : 6,
-                              lineHeight: 1.35,
-                            }}
-                          >
-                            <span style={{ opacity: 0.75 }}>{b.focusWord}</span>
+                          <div className="lb-card-word-line">
+                            <span>{b.focusWord}</span>
                             {" → "}
                             {b.wordTranslation}
                           </div>
                         ) : null}
                       </div>
 
-                      <div style={cardFooterStyle}>
+                      <div className="lb-card-footer">
                         <button
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
                             jumpToTime(b.timestamp);
                           }}
-                          style={{
-                            fontSize: 12,
-                            border: "none",
-                            background: "none",
-                            padding: 0,
-                            cursor: "pointer",
-                            color: "#1a6bff",
-                            fontWeight: 600,
-                            fontVariantNumeric: "tabular-nums",
-                          }}
+                          className="lb-replay"
                           title="Replay moment"
                         >
                           {typeof b.timestamp === "number"
                             ? `▶ ${formatTime(b.timestamp)}`
                             : "▶ —"}
                         </button>
-                        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                          {src && (
+                        <div className="lb-card-meta">
+                          {src ? (
                             <span
-                              style={{
-                                fontSize: 11,
-                                color: "#999",
-                                maxWidth: 120,
-                                overflow: "hidden",
-                                textOverflow: "ellipsis",
-                                whiteSpace: "nowrap",
-                              }}
+                              className="lb-source"
                               title={b.sourceTitle || b.sourceUrl}
                             >
                               {src}
                             </span>
-                          )}
+                          ) : null}
                           <button
                             type="button"
                             onClick={(e) => {
@@ -770,7 +588,7 @@ export default function App() {
                                 id === b.id ? null : b.id,
                               );
                             }}
-                            style={secondaryLinkStyle}
+                            className="lb-btn lb-btn--ghost"
                           >
                             {adjustingBiteId === b.id ? "Done" : "Adjust"}
                           </button>
@@ -780,7 +598,7 @@ export default function App() {
                               e.stopPropagation();
                               deleteBite(b.id);
                             }}
-                            style={secondaryLinkStyle}
+                            className="lb-btn lb-btn--danger-ghost"
                             title="Delete bite"
                           >
                             Delete
@@ -788,37 +606,36 @@ export default function App() {
                         </div>
                       </div>
 
-                      {adjustingBiteId === b.id && typeof b.timestamp === "number" && (
-                        <div
-                          style={editPanelStyle}
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          <div style={adjustRowStyle}>
-                            <div style={{ fontSize: 11, color: "#555" }}>
-                              Timestamp
-                            </div>
-                            <div style={adjustControlsStyle}>
-                              <button
-                                type="button"
-                                onClick={() => adjustBiteTime(b.id, -0.5)}
-                                style={microBtnStyle}
-                              >
-                                −0.5s
-                              </button>
-                              <div style={timeValueStyle}>
-                                {formatPreciseTime(b.timestamp)}
+                      {adjustingBiteId === b.id &&
+                        typeof b.timestamp === "number" && (
+                          <div
+                            className="lb-adjust-panel"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <div className="lb-adjust-row">
+                              <span className="lb-small">Timestamp</span>
+                              <div className="lb-adjust-controls">
+                                <button
+                                  type="button"
+                                  onClick={() => adjustBiteTime(b.id, -0.5)}
+                                  className="lb-micro-btn"
+                                >
+                                  −0.5s
+                                </button>
+                                <div className="lb-time-readout">
+                                  {formatPreciseTime(b.timestamp)}
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => adjustBiteTime(b.id, 0.5)}
+                                  className="lb-micro-btn"
+                                >
+                                  +0.5s
+                                </button>
                               </div>
-                              <button
-                                type="button"
-                                onClick={() => adjustBiteTime(b.id, 0.5)}
-                                style={microBtnStyle}
-                              >
-                                +0.5s
-                              </button>
                             </div>
                           </div>
-                        </div>
-                      )}
+                        )}
                     </div>
                   </li>
                 );
@@ -829,25 +646,15 @@ export default function App() {
       )}
 
       {tab === "settings" && (
-        <div style={{ marginTop: 12 }}>
-          <div style={{ fontSize: 12, color: "#555", marginBottom: 8 }}>
-            Translation languages
-          </div>
-          <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 14 }}>
+        <div className="lb-settings">
+          <div className="lb-field-label">Translation languages</div>
+          <div className="lb-field-row">
             <select
               value={settings.sourceLang}
               onChange={(e) =>
                 saveSettings({ ...settings, sourceLang: e.target.value })
               }
-              style={{
-                flex: 1,
-                padding: 8,
-                borderRadius: 10,
-                border: "1px solid #ddd",
-                background: "#fff",
-                color: "#1a1a1a",
-                fontSize: 13,
-              }}
+              className="lb-select lb-grow"
               title="Subtitle / source language"
             >
               {LANGS.map((l) => (
@@ -856,21 +663,15 @@ export default function App() {
                 </option>
               ))}
             </select>
-            <span style={{ color: "#666", fontSize: 12 }}>→</span>
+            <span className="lb-arrow-muted" aria-hidden>
+              →
+            </span>
             <select
               value={settings.targetLang}
               onChange={(e) =>
                 saveSettings({ ...settings, targetLang: e.target.value })
               }
-              style={{
-                flex: 1,
-                padding: 8,
-                borderRadius: 10,
-                border: "1px solid #ddd",
-                background: "#fff",
-                color: "#1a1a1a",
-                fontSize: 13,
-              }}
+              className="lb-select lb-grow"
               title="Translate to"
             >
               {LANGS.filter((l) => l.code !== "auto").map((l) => (
@@ -881,11 +682,10 @@ export default function App() {
             </select>
           </div>
 
-          <div style={{ fontSize: 12, color: "#555", marginBottom: 6 }}>DeepL</div>
-
-          <div style={{ display: "flex", gap: 10 }}>
+          <div className="lb-settings-section-title">DeepL</div>
+          <div className="lb-field-row" style={{ alignItems: "flex-end" }}>
             <div style={{ width: 120 }}>
-              <div style={{ fontSize: 12, marginBottom: 6, color: "#1a1a1a" }}>
+              <div className="lb-field-label" style={{ textTransform: "none", letterSpacing: "normal" }}>
                 Plan
               </div>
               <select
@@ -896,22 +696,15 @@ export default function App() {
                     deeplPlan: e.target.value as "free" | "pro",
                   })
                 }
-                style={{
-                  width: "100%",
-                  padding: 8,
-                  borderRadius: 10,
-                  border: "1px solid #ddd",
-                  background: "#fff",
-                  color: "#1a1a1a",
-                }}
+                className="lb-select"
+                style={{ width: "100%" }}
               >
                 <option value="free">Free</option>
                 <option value="pro">Pro</option>
               </select>
             </div>
-
-            <div style={{ flex: 1 }}>
-              <div style={{ fontSize: 12, marginBottom: 6, color: "#1a1a1a" }}>
+            <div className="lb-grow">
+              <div className="lb-field-label" style={{ textTransform: "none", letterSpacing: "normal" }}>
                 API key
               </div>
               <input
@@ -920,49 +713,19 @@ export default function App() {
                   saveSettings({ ...settings, deeplKey: e.target.value })
                 }
                 placeholder="Paste DeepL API key"
-                style={{
-                  width: "100%",
-                  padding: 8,
-                  borderRadius: 10,
-                  border: "1px solid #ddd",
-                  background: "#fff",
-                  color: "#1a1a1a",
-                }}
+                className="lb-input"
+                style={{ width: "100%" }}
               />
             </div>
           </div>
 
-          <div
-            style={{
-              marginTop: 10,
-              fontSize: 12,
-              color: "#666",
-              lineHeight: 1.4,
-            }}
-          >
+          <p className="lb-help">
             If Subtitle language is Auto, DeepL detects the source.
-          </div>
+          </p>
 
-          <div
-            style={{
-              marginTop: 16,
-              paddingTop: 12,
-              borderTop: "1px solid #eee",
-            }}
-          >
-            <div style={{ fontSize: 12, color: "#555", marginBottom: 8 }}>
-              Netflix
-            </div>
-            <label
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: 12,
-                fontSize: 13,
-                color: "#1a1a1a",
-              }}
-            >
+          <div className="lb-divider">
+            <div className="lb-settings-section-title">Netflix</div>
+            <label className="lb-checkbox-row">
               <span>Layered subtitles</span>
               <input
                 type="checkbox"
@@ -975,17 +738,10 @@ export default function App() {
                 }
               />
             </label>
-            <div
-              style={{
-                marginTop: 6,
-                fontSize: 12,
-                color: "#666",
-                lineHeight: 1.4,
-              }}
-            >
+            <p className="lb-help">
               Clickable overlay subtitles on Netflix (refresh the tab after
               toggling).
-            </div>
+            </p>
           </div>
         </div>
       )}

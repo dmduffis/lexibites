@@ -315,47 +315,65 @@ function saveSettings(partial, cb) {
 }
 
 // -------------------- Styles + UI --------------------
+function ensureLexiBitesFonts() {
+  if (document.getElementById("lexibites-fonts")) return;
+  const link = document.createElement("link");
+  link.id = "lexibites-fonts";
+  link.rel = "stylesheet";
+  link.href =
+    "https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Inter:wght@400;500;600;700&display=swap";
+  (document.head || document.documentElement).appendChild(link);
+}
+
 function ensureStyles() {
+  ensureLexiBitesFonts();
   if (document.getElementById("sniplex-style")) return;
 
   const style = document.createElement("style");
   style.id = "sniplex-style";
   style.textContent = `
-      .sniplex-word { cursor: pointer; border-radius: 4px; padding: 0 2px; user-select: text; }
-      .sniplex-word:hover { background: rgba(255, 255, 0, 0.35); }
+      .sniplex-word {
+        cursor: pointer;
+        border-radius: 4px;
+        padding: 0 2px;
+        user-select: text;
+        transition: background 0.1s ease;
+      }
+      .sniplex-word:hover {
+        background: #fed7aa;
+      }
   
       .sniplex-menu {
         position: fixed;
         z-index: 999999;
-        background: linear-gradient(165deg, rgba(25,32,55,0.92) 0%, rgba(15,20,40,0.94) 50%, rgba(8,12,28,0.96) 100%);
-        backdrop-filter: blur(20px) saturate(1.2);
-        -webkit-backdrop-filter: blur(20px) saturate(1.2);
-        color: white;
-        border: 1px solid rgba(255,255,255,0.1);
+        font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+        background: #ffffff;
+        color: #111111;
+        border: 1px solid #e5e7eb;
         border-radius: 12px;
-        padding: 10px;
-        min-width: 280px;
-        max-width: 460px;
-        font: 12px/1.25 system-ui, Arial;
-        box-shadow: 0 12px 30px rgba(0,0,0,0.4);
+        padding: 12px;
+        min-width: 220px;
+        max-width: min(340px, calc(100vw - 24px));
+        font-size: 13px;
+        line-height: 20px;
+        box-shadow: 0 4px 24px rgba(17, 17, 17, 0.06);
       }
   
-      /* Header layout */
       .sniplex-topbar {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 10px;
+        gap: 8px;
         margin-bottom: 8px;
       }
   
       .sniplex-brand {
-        font-size: 10px;
-        font-weight: 600;
+        font-family: 'DM Serif Display', Georgia, serif;
+        font-size: 17px;
+        font-weight: 400;
         margin: 0;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: rgba(255,255,255,0.85);
+        letter-spacing: -0.02em;
+        color: #111111;
       }
   
       .sniplex-topbar-right {
@@ -364,91 +382,78 @@ function ensureStyles() {
         gap: 6px;
       }
   
-      .sniplex-lang-mini {
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-      }
-  
-      .sniplex-lang-mini select {
-        background: rgba(255,255,255,0.06);
-        color: white;
-        border: 1px solid rgba(255,255,255,0.14);
-        border-radius: 9px;
-        padding: 4px 6px;
-        outline: none;
-        font-size: 11px;
-        line-height: 1;
-        height: 24px;
-        min-width: 56px;
-      }
-  
-      .sniplex-lang-mini option { color: black; }
-      .sniplex-arrow { opacity: 0.7; user-select: none; font-size: 12px; color: white; }
-  
       .sniplex-close {
-        border: 1px solid rgba(255,255,255,0.14);
-        background: rgba(255,255,255,0.06);
-        color: white;
-        width: 24px;
-        height: 24px;
-        border-radius: 9px;
+        border: 1px solid #e5e7eb;
+        background: #fafaf9;
+        color: #6b7280;
+        width: 28px;
+        height: 28px;
+        border-radius: 999px;
         cursor: pointer;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         line-height: 1;
-        font-size: 14px;
+        font-size: 16px;
         padding: 0;
-        opacity: 0.9;
         flex: 0 0 auto;
+        transition: background 0.1s ease, border-color 0.1s ease;
       }
-      .sniplex-close:hover { background: rgba(255,255,255,0.10); opacity: 1; }
+      .sniplex-close:hover {
+        background: #ffffff;
+        border-color: #d1d5db;
+        color: #111111;
+      }
   
       .sniplex-wordtitle {
-        font-size: 14px;
-        font-weight: 900;
+        font-size: 15px;
+        font-weight: 600;
         margin: 0 0 6px 0;
         word-break: break-word;
-        color: white;
+        color: #111111;
       }
   
       .sniplex-menu-sub {
-        opacity: 0.88;
-        margin-bottom: 10px;
-        max-height: 90px;
+        margin-bottom: 8px;
+        max-height: 72px;
         overflow: hidden;
         text-overflow: ellipsis;
-        color: rgba(255,255,255,0.9);
+        color: #374151;
+        font-size: 13px;
+        line-height: 20px;
       }
   
       .sniplex-translation {
         margin-top: 8px;
-        margin-bottom: 12px;
+        margin-bottom: 10px;
         padding-top: 8px;
-        border-top: 1px solid rgba(255,255,255,0.12);
+        border-top: 1px solid #e5e7eb;
       }
       .sniplex-translation .label {
-        opacity: 0.7;
         font-size: 11px;
+        font-weight: 500;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
         margin-bottom: 4px;
-        color: rgba(255,255,255,0.85);
+        color: #6b7280;
       }
       .sniplex-translation .text {
         white-space: pre-wrap;
-        line-height: 1.35;
-        color: white;
+        line-height: 1.45;
+        color: #374151;
+        font-size: 13px;
       }
       .sniplex-word-translation {
         font-size: 12px;
-        opacity: 0.9;
+        line-height: 18px;
+        color: #6b7280;
         margin-bottom: 6px;
       }
       .sniplex-word-highlight {
-        background: rgba(255,220,0,0.45);
-        font-weight: 700;
+        background: #fef3c7;
+        font-weight: 600;
         padding: 0 2px;
-        border-radius: 2px;
+        border-radius: 3px;
       }
       .sniplex-netflix-overlay {
         position: fixed;
@@ -486,34 +491,45 @@ function ensureStyles() {
       .sniplex-row-single .sniplex-btn { flex: 1; min-width: 0; }
       .sniplex-btn {
         flex: 1;
-        border: 1px solid rgba(255,255,255,0.14);
-        background: rgba(255,255,255,0.06);
-        color: white;
-        padding: 8px 10px;
-        border-radius: 10px;
+        font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+        font-size: 13px;
+        font-weight: 600;
+        border: none;
+        background: #f97316;
+        color: #ffffff;
+        padding: 9px 14px;
+        border-radius: 999px;
         cursor: pointer;
         user-select: none;
-        min-width: 118px;
+        min-width: 0;
+        transition: background 0.1s ease;
       }
-      .sniplex-btn:hover { background: rgba(255,255,255,0.10); }
+      .sniplex-btn:hover {
+        background: #ea580c;
+      }
+      .sniplex-btn:active {
+        background: #c2410c;
+      }
   
       .sniplex-toast {
         position: fixed;
         left: 50%;
         bottom: 24px;
         transform: translateX(-50%);
-        background: rgba(0,0,0,0.85);
-        color: white;
-        padding: 8px 10px;
-        border-radius: 10px;
-        font: 12px/1.2 system-ui, Arial;
+        background: #ffffff;
+        color: #374151;
+        border: 1px solid #e5e7eb;
+        padding: 10px 14px;
+        border-radius: 999px;
+        font: 500 12px/18px 'Inter', ui-sans-serif, system-ui, sans-serif;
         z-index: 999999;
         pointer-events: none;
-        max-width: 80vw;
+        max-width: min(90vw, 360px);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
-        transition: opacity 0.15s ease;
+        box-shadow: 0 4px 20px rgba(17, 17, 17, 0.08);
+        transition: opacity 0.12s ease;
       }
     `;
   document.documentElement.appendChild(style);
@@ -1060,7 +1076,7 @@ function openMenu(anchorEl, word, captionText) {
         </div>
   
         <div class="sniplex-row sniplex-row-single">
-          <button class="sniplex-btn" data-action="save-bite" type="button">🍪 Save Bite</button>
+          <button class="sniplex-btn" data-action="save-bite" type="button">Save Bite</button>
         </div>
       `;
 
