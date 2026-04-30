@@ -1,5 +1,5 @@
 // public/background.js
-console.log("[Sniplex] background service worker loaded");
+console.log("[LexiBites] background service worker loaded");
 
 const CACHE_MAX = 500; // small LRU-ish cache
 const cache = new Map(); // key -> { translated, at }
@@ -256,7 +256,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         sendResponse(result);
       }
     } catch (err) {
-      console.warn("[Sniplex] translate failed", err);
+      console.warn("[LexiBites] translate failed", err);
       sendResponse({
         ok: false,
         error: "Translation failed (internal error).",

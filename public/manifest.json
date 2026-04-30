@@ -1,9 +1,10 @@
 {
   "manifest_version": 3,
-  "name": "Sniplex",
-  "version": "0.1.0",
+  "name": "LexiBites",
+  "description": "Turn subtitles into bite-sized language moments — save words with context and replay the exact moment.",
+  "version": "0.2.0",
   "action": {
-    "default_title": "Sniplex",
+    "default_title": "LexiBites",
     "default_popup": "index.html"
   },
   "permissions": ["storage", "tabs", "scripting", "downloads"],

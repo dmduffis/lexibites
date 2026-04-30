@@ -1,9 +1,9 @@
 // public/content.js
-console.log(
-  "Sniplex content script loaded (click menu + auto-translate + compact lang header)",
-);
+console.log("[LexiBites] content script loaded");
 
+/** Applied when resolving cue time; extra nudge so replay lands closer to the spoken line */
 const CAPTION_TIMESTAMP_OFFSET = 0.5;
+const BITE_TIMESTAMP_EXTRA_OFFSET = 0.25;
 const SEGMENT_HISTORY_MAX = 300;
 
 function hasDirectVisibleText(el) {
@@ -105,7 +105,7 @@ const activeSiteAdapter =
   SITE_ADAPTERS.find((adapter) => adapter.matches()) || null;
 
 console.log(
-  "[Sniplex] active site adapter:",
+  "[LexiBites] site:",
   activeSiteAdapter?.name || "none",
 );
 
@@ -117,7 +117,7 @@ let currentSettings = {
   targetLang: "en",
   netflixOverlayEnabled: false,
 };
-const NETFLIX_OVERLAY_HOST_ID = "sniplex-netflix-overlay";
+const NETFLIX_OVERLAY_HOST_ID = "lexibites-netflix-overlay";
 
 function updateSitePlaybackTime(seconds) {
   if (typeof seconds !== "number" || Number.isNaN(seconds)) return;
@@ -220,7 +220,7 @@ function hasChromeRuntime() {
 function storageGet(keys, cb) {
   if (!hasChromeStorage()) {
     console.warn(
-      "[Sniplex] chrome.storage.local unavailable (not running as extension content script?)",
+      "[LexiBites] chrome.storage.local unavailable (not running as extension content script?)",
     );
     cb({});
     return;
@@ -231,7 +231,7 @@ function storageGet(keys, cb) {
 function storageSet(obj, cb) {
   if (!hasChromeStorage()) {
     console.warn(
-      "[Sniplex] chrome.storage.local unavailable. Skipping save:",
+      "[LexiBites] chrome.storage.local unavailable. Skipping save:",
       obj,
     );
     cb?.();
@@ -299,27 +299,6 @@ function escapeHtml(s) {
 function escapeRegExp(s) {
   return String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
-
-// -------------------- Languages --------------------
-const LANGS = [
-  { code: "auto", label: "Auto" },
-  { code: "en", label: "EN" },
-  { code: "es", label: "ES" },
-  { code: "fr", label: "FR" },
-  { code: "de", label: "DE" },
-  { code: "it", label: "IT" },
-  { code: "pt", label: "PT" },
-  { code: "nl", label: "NL" },
-  { code: "pl", label: "PL" },
-  { code: "tr", label: "TR" },
-  { code: "ru", label: "RU" },
-  { code: "uk", label: "UK" },
-  { code: "ar", label: "AR" },
-  { code: "hi", label: "HI" },
-  { code: "ja", label: "JA" },
-  { code: "ko", label: "KO" },
-  { code: "zh", label: "ZH" },
-];
 
 function loadSettings(cb) {
   storageGet(["settings"], (data) => {
@@ -503,6 +482,8 @@ function ensureStyles() {
       }
   
       .sniplex-row { display: flex; gap: 8px; flex-wrap: wrap; }
+      .sniplex-row-single { flex-wrap: nowrap; }
+      .sniplex-row-single .sniplex-btn { flex: 1; min-width: 0; }
       .sniplex-btn {
         flex: 1;
         border: 1px solid rgba(255,255,255,0.14);
@@ -985,48 +966,44 @@ function requestContextWordTranslation(word, sentence, cb) {
 }
 
 // -------------------- Storage actions --------------------
-function saveWord(word, captionText, translation, t) {
-  const ts = typeof t === "number" ? t : getVideoTimeSeconds();
-  const payload = {
-    kind: "word",
-    word: normalizeSpaces(word),
-    context: captionText,
-    translation: translation || "",
-    url: location.href,
-    t: ts,
-    at: new Date().toISOString(),
-  };
-
-  storageGet(["words"], (data) => {
-    const words = data.words || [];
-    words.unshift(payload);
-    storageSet({ words: words.slice(0, 500) });
-  });
-
-  toast(`Saved word: ${payload.word}`);
-  safeSendMessage({ type: "WORD_SAVED", item: payload });
+function newBiteId() {
+  if (typeof crypto !== "undefined" && crypto.randomUUID) {
+    return crypto.randomUUID();
+  }
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
 }
 
-function saveSentenceTimed(sentenceText, tStart, tEnd, translation) {
+function saveBite({
+  focusWord,
+  sentenceContext,
+  wordTranslation,
+  contextTranslation,
+  timestamp,
+  sourceUrl,
+  sourceTitle,
+}) {
+  const ctx = contextTranslation
+    ? normalizeSpaces(contextTranslation)
+    : "";
   const payload = {
-    kind: "sentence",
-    text: normalizeSpaces(sentenceText),
-    translation: translation || "",
-    url: location.href,
-    t: typeof tEnd === "number" ? tEnd : getVideoTimeSeconds(),
-    tStart: typeof tStart === "number" ? tStart : null,
-    tEnd: typeof tEnd === "number" ? tEnd : null,
-    at: new Date().toISOString(),
+    id: newBiteId(),
+    focusWord: normalizeSpaces(focusWord),
+    sentenceContext: normalizeSpaces(sentenceContext),
+    wordTranslation: wordTranslation || "",
+    contextTranslation: ctx || undefined,
+    timestamp: typeof timestamp === "number" ? timestamp : null,
+    sourceUrl: sourceUrl || location.href,
+    sourceTitle: (sourceTitle || document.title || "").trim() || undefined,
+    createdAt: new Date().toISOString(),
   };
 
-  storageGet(["snips"], (data) => {
-    const snips = data.snips || [];
-    snips.unshift(payload);
-    storageSet({ snips: snips.slice(0, 500) });
+  storageGet(["bites"], (data) => {
+    const bites = data.bites || [];
+    storageSet({ bites: [payload, ...bites].slice(0, 500) });
   });
 
-  toast("Saved sentence ✅");
-  safeSendMessage({ type: "SENTENCE_SAVED", item: payload });
+  toast("Bite saved");
+  safeSendMessage({ type: "BITE_SAVED", item: payload });
 }
 
 // -------------------- Click menu (compact header dropdowns) --------------------
@@ -1038,6 +1015,8 @@ function openMenu(anchorEl, word, captionText) {
   const sentence = sentenceForWord(captionText, word);
   const cleanSentence = normalizeSpaces(sentence);
   const cleanCaption = normalizeSpaces(captionText);
+  const lineContext =
+    normalizeSpaces(segmentText) || cleanCaption || cleanSentence;
 
   const rawTime =
     findSegmentTimeFromHistory(segmentText) ??
@@ -1047,38 +1026,23 @@ function openMenu(anchorEl, word, captionText) {
     getVideoTimeSeconds();
   const captionTime =
     typeof rawTime === "number"
-      ? Math.max(0, rawTime - CAPTION_TIMESTAMP_OFFSET)
+      ? Math.max(
+          0,
+          rawTime -
+            CAPTION_TIMESTAMP_OFFSET -
+            BITE_TIMESTAMP_EXTRA_OFFSET,
+        )
       : null;
   const nowT = typeof captionTime === "number" ? captionTime : getVideoTimeSeconds();
   const tEnd = typeof nowT === "number" ? nowT : null;
-  const tStart = estimateSentenceStart(sentence, nowT);
 
-  const timingHint =
-    typeof tStart === "number" && typeof tEnd === "number"
-      ? `${formatTime(tStart)} – ${formatTime(tEnd)}`
-      : "";
-
-  loadSettings((settings) => {
-    let { sourceLang, targetLang } = settings;
-
-    const langOptionsSrc = LANGS.map(
-      (l) => `<option value="${l.code}">${l.label}</option>`,
-    ).join("");
-    const langOptionsTgt = LANGS.filter((l) => l.code !== "auto")
-      .map((l) => `<option value="${l.code}">${l.label}</option>`)
-      .join("");
-
+  loadSettings(() => {
     const menu = document.createElement("div");
     menu.className = "sniplex-menu";
     menu.innerHTML = `
         <div class="sniplex-topbar">
-          <div class="sniplex-brand">Sniplex</div>
+          <div class="sniplex-brand">LexiBites</div>
           <div class="sniplex-topbar-right">
-            <div class="sniplex-lang-mini">
-              <select id="sniplex-src" title="Subtitle language">${langOptionsSrc}</select>
-              <div class="sniplex-arrow">→</div>
-              <select id="sniplex-tgt" title="Translate to">${langOptionsTgt}</select>
-            </div>
             <button class="sniplex-close" data-action="close" aria-label="Close">×</button>
           </div>
         </div>
@@ -1086,19 +1050,17 @@ function openMenu(anchorEl, word, captionText) {
         <div class="sniplex-wordtitle">${escapeHtml(word)}</div>
   
         <div class="sniplex-menu-sub">
-          ${escapeHtml(sentence)}
-          ${timingHint ? `<div style="margin-top:6px; opacity:.7">${escapeHtml(timingHint)}</div>` : ""}
+          ${escapeHtml(lineContext)}
         </div>
   
         <div class="sniplex-translation" style="display:block;">
           <div class="sniplex-word-translation" id="sniplex-word-translation"></div>
-          <div class="label">Translation</div>
+          <div class="label">Meaning</div>
           <div class="text" id="sniplex-translation-text"></div>
         </div>
   
-        <div class="sniplex-row">
-          <button class="sniplex-btn" data-action="save-word">Save word</button>
-          <button class="sniplex-btn" data-action="save-sentence">Save sentence</button>
+        <div class="sniplex-row sniplex-row-single">
+          <button class="sniplex-btn" data-action="save-bite" type="button">🍪 Save Bite</button>
         </div>
       `;
 
@@ -1108,9 +1070,6 @@ function openMenu(anchorEl, word, captionText) {
     positionMenuNearElement(anchorEl, menu);
 
     const video = document.querySelector("video");
-    if (video instanceof HTMLVideoElement && !video.paused) {
-      video.pause();
-    }
     if (menuResizeObserver) menuResizeObserver.disconnect();
     menuResizeObserver = new ResizeObserver(() => {
       if (menuEl && menuAnchorEl?.isConnected) {
@@ -1120,17 +1079,14 @@ function openMenu(anchorEl, word, captionText) {
     menuResizeObserver.observe(menu);
     if (video) menuResizeObserver.observe(video);
 
-    const srcSel = menu.querySelector("#sniplex-src");
-    const tgtSel = menu.querySelector("#sniplex-tgt");
     const translationTextEl = menu.querySelector("#sniplex-translation-text");
     const wordTranslationEl = menu.querySelector("#sniplex-word-translation");
 
-    if (srcSel) srcSel.value = sourceLang;
-    if (tgtSel) tgtSel.value = targetLang;
+    const translateBase = lineContext || cleanSentence;
 
     let latestTranslation = "";
     let latestWordTranslation = "";
-    let translatingFor = cleanSentence;
+    let translatingFor = translateBase;
 
     function setTranslation(text, wordTranslated) {
       latestTranslation = text || "";
@@ -1194,19 +1150,7 @@ function openMenu(anchorEl, word, captionText) {
       });
     }
 
-    doTranslate(cleanSentence);
-
-    function onLangChange() {
-      sourceLang = srcSel ? srcSel.value : sourceLang;
-      targetLang = tgtSel ? tgtSel.value : targetLang;
-
-      saveSettings({ sourceLang, targetLang }, () => {
-        doTranslate(cleanSentence);
-      });
-    }
-
-    if (srcSel) srcSel.addEventListener("change", onLangChange);
-    if (tgtSel) tgtSel.addEventListener("change", onLangChange);
+    doTranslate(translateBase);
 
     menu.addEventListener("click", (e) => {
       const btn = e.target?.closest?.("button");
@@ -1219,29 +1163,19 @@ function openMenu(anchorEl, word, captionText) {
         return;
       }
 
-      if (action === "save-word") {
-        saveWord(
-          word,
-          cleanCaption,
-          latestWordTranslation || latestTranslation,
-          tEnd,
-        );
+      if (action === "save-bite") {
+        saveBite({
+          focusWord: word,
+          sentenceContext: lineContext || cleanCaption,
+          wordTranslation: latestWordTranslation || "",
+          contextTranslation: latestTranslation
+            ? stripCaptionMeta(latestTranslation)
+            : undefined,
+          timestamp: tEnd,
+          sourceUrl: location.href,
+          sourceTitle: document.title,
+        });
         closeMenu();
-        return;
-      }
-
-      if (action === "save-sentence") {
-        if (cleanSentence !== translatingFor) {
-          setTranslation("Translating…", null);
-          requestTranslation(cleanSentence, (resp) => {
-            const tr = resp?.ok ? resp.translated : "";
-            saveSentenceTimed(cleanSentence, tStart, tEnd, tr);
-            closeMenu();
-          });
-        } else {
-          saveSentenceTimed(cleanSentence, tStart, tEnd, latestTranslation);
-          closeMenu();
-        }
         return;
       }
     });
@@ -1342,7 +1276,7 @@ function start() {
     characterData: true,
   });
 
-  console.log("[Sniplex] Interactive captions ready ✅");
+  console.log("[LexiBites] Interactive captions ready");
   return true;
 }
 
