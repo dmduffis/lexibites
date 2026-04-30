@@ -565,7 +565,7 @@ export default function App() {
             <div className="lb-empty">
               <div className="lb-empty-title">No bites yet.</div>
               <div className="lb-empty-body">
-                Find something interesting and save your first bite.
+                Tap a word you like in the subtitles—your first bite saves here.
               </div>
               <div className="lb-empty-lexi">Hungry for more?</div>
               <div className="lb-empty-hint">

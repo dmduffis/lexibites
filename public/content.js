@@ -588,7 +588,7 @@ const GUIDANCE_MESSAGES = [
   "Saving is step one. 📝",
   "Coming back is where it sticks. 🎯",
   "Your library is filling up nicely. 📚",
-  "Replaying beats stacking forever. 🔂",
+  "Hearing it again is half the lesson. 🔂",
   "When you can, peek at your list. 👀",
   "Review is where it really lands. 🌿",
 ];
@@ -617,7 +617,7 @@ function applyMilestoneBackfill(seen, saveCount) {
 /** First few saves — gentle, one emoji each */
 const LEXI_SAVE_EARLY = [
   "Nice catch. ✨",
-  "That's a good one. 🎯",
+  "That's a good word. 🎯",
   "Good start. 🌱",
 ];
 
@@ -625,28 +625,28 @@ const LEXI_SAVE_EARLY = [
 const LEXI_SAVE_FREQUENT = [
   "You're picking these up faster. ⚡",
   "That instinct again. 🔁",
-  "Sharp eye for lines. 👀",
+  "You spot interesting words fast. 👀",
 ];
 
-/** Main rotating pool — calm Lexi, one emoji per line */
+/** Main rotating pool — word-first (you tap a word); one emoji per toast */
 const LEXI_SAVE_GENERAL = [
-  "That's a good one. ✨",
+  "That's a good word. ✨",
   "Nice catch. 🎯",
-  "You'll hear this again. 🎧",
-  "That one's worth remembering. 📝",
+  "You'll hear this word again. 🎧",
+  "That word's worth remembering. 📝",
   "Good instinct. 💡",
-  "That phrase will stick. 🧠",
+  "That word will stick. 🧠",
   "Keep going. 🚶",
   "You're building your ear. 👂",
   "That's how it clicks. 💡",
   "Small bite, big meaning. 🍪",
   "Saved. Come back to it. 🔁",
-  "This one has flavor. 🌶️",
+  "Love that word. 🌶️",
   "Noted for replay. 📌",
-  "That line will echo. 🔊",
-  "Worth another listen. 🎵",
-  "Your library grows. 📚",
-  "Pattern by pattern. 🧩",
+  "You'll recognize that word later. 🔊",
+  "Worth hearing that word again. 🎵",
+  "Your word collection grows. 📚",
+  "Word by word. 🧩",
   "Quiet progress counts. 🤫",
 ];
 
