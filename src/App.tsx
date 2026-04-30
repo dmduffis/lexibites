@@ -154,6 +154,17 @@ function sourceLabel(b: Bite): string {
   }
 }
 
+/** Netflix cannot seek/replay from the extension (no reliable video API from popup). */
+function isNetflixSource(sourceUrl: string | undefined): boolean {
+  const url = (sourceUrl || "").trim();
+  if (!url) return false;
+  try {
+    return new URL(url).hostname.toLowerCase().includes("netflix.");
+  } catch {
+    return /\bnetflix\.com\b/i.test(url);
+  }
+}
+
 function BiteContextLine({
   sentenceContext,
   focusWord,
@@ -342,7 +353,15 @@ export default function App() {
     setAdjustingBiteId((prev) => (prev === id ? null : prev));
   };
 
-  const jumpToTime = async (t: number | null | undefined) => {
+  const jumpToTime = async (
+    t: number | null | undefined,
+    sourceUrl?: string,
+  ) => {
+    if (sourceUrl && isNetflixSource(sourceUrl)) {
+      setStatus("Replay isn't available for Netflix.");
+      setTimeout(() => setStatus(""), 2200);
+      return;
+    }
     if (typeof t !== "number") {
       setStatus("No timestamp for replay.");
       setTimeout(() => setStatus(""), 900);
@@ -524,20 +543,33 @@ export default function App() {
             <ul ref={bitesListRef} className="lb-list">
               {bites.slice(0, 80).map((b) => {
                 const src = sourceLabel(b);
+                const netflix = isNetflixSource(b.sourceUrl);
                 return (
                   <li key={b.id}>
                     <div className="lb-card">
                       <div
-                        className="lb-card-body"
-                        onClick={() => jumpToTime(b.timestamp)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter" || e.key === " ") {
-                            e.preventDefault();
-                            jumpToTime(b.timestamp);
-                          }
-                        }}
-                        role="button"
-                        tabIndex={0}
+                        className={
+                          netflix
+                            ? "lb-card-body lb-card-body--static"
+                            : "lb-card-body"
+                        }
+                        onClick={
+                          netflix
+                            ? undefined
+                            : () => jumpToTime(b.timestamp, b.sourceUrl)
+                        }
+                        onKeyDown={
+                          netflix
+                            ? undefined
+                            : (e) => {
+                                if (e.key === "Enter" || e.key === " ") {
+                                  e.preventDefault();
+                                  jumpToTime(b.timestamp, b.sourceUrl);
+                                }
+                              }
+                        }
+                        role={netflix ? undefined : "button"}
+                        tabIndex={netflix ? undefined : 0}
                       >
                         <BiteContextLine
                           sentenceContext={b.sentenceContext}
@@ -558,19 +590,30 @@ export default function App() {
                       </div>
 
                       <div className="lb-card-footer">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            jumpToTime(b.timestamp);
-                          }}
-                          className="lb-replay"
-                          title="Replay moment"
-                        >
-                          {typeof b.timestamp === "number"
-                            ? `▶ ${formatTime(b.timestamp)}`
-                            : "▶ —"}
-                        </button>
+                        {netflix ? (
+                          <span
+                            className="lb-replay lb-replay--disabled"
+                            title="Replay isn't available on Netflix — open the video and find this moment manually."
+                          >
+                            {typeof b.timestamp === "number"
+                              ? formatTime(b.timestamp)
+                              : "—"}
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              jumpToTime(b.timestamp, b.sourceUrl);
+                            }}
+                            className="lb-replay"
+                            title="Replay moment"
+                          >
+                            {typeof b.timestamp === "number"
+                              ? `▶ ${formatTime(b.timestamp)}`
+                              : "▶ —"}
+                          </button>
+                        )}
                         <div className="lb-card-meta">
                           {src ? (
                             <span
@@ -580,6 +623,7 @@ export default function App() {
                               {src}
                             </span>
                           ) : null}
+                          {!netflix && (
                           <button
                             type="button"
                             onClick={(e) => {
@@ -592,6 +636,7 @@ export default function App() {
                           >
                             {adjustingBiteId === b.id ? "Done" : "Adjust"}
                           </button>
+                          )}
                           <button
                             type="button"
                             onClick={(e) => {
@@ -606,7 +651,8 @@ export default function App() {
                         </div>
                       </div>
 
-                      {adjustingBiteId === b.id &&
+                      {!netflix &&
+                        adjustingBiteId === b.id &&
                         typeof b.timestamp === "number" && (
                           <div
                             className="lb-adjust-panel"

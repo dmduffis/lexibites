@@ -336,6 +336,10 @@ body {
   cursor: pointer;
 }
 
+.lb-card-body--static {
+  cursor: default;
+}
+
 .lb-card-sentence {
   font-size: 15px;
   line-height: 24px;
@@ -395,6 +399,15 @@ body {
 
 .lb-replay:hover {
   color: var(--color-accent-hover);
+}
+
+.lb-replay--disabled {
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-secondary);
+  cursor: default;
+  user-select: none;
 }
 
 .lb-card-meta {
