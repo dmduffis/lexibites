@@ -1,4 +1,4 @@
-console.log("Sniplex content script loaded");
+console.log("LexiBites (dev stub) content script");
 
 document.addEventListener("mouseup", () => {
   const selected = window.getSelection().toString().trim();
