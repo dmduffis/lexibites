@@ -321,7 +321,7 @@ function ensureLexiBitesFonts() {
   link.id = "lexibites-fonts";
   link.rel = "stylesheet";
   link.href =
-    "https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Inter:wght@400;500;600;700&display=swap";
+    "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap";
   (document.head || document.documentElement).appendChild(link);
 }
 
@@ -337,69 +337,90 @@ function ensureStyles() {
         border-radius: 4px;
         padding: 0 2px;
         user-select: text;
-        transition: background 0.1s ease;
+        transition:
+          background 0.18s ease,
+          color 0.18s ease,
+          box-shadow 0.18s ease;
       }
+      /* Captions are often white on dark video; pale yellow + inherited white = unreadable */
       .sniplex-word:hover {
-        background: #fed7aa;
+        background: #fcd34d;
+        color: #111111 !important;
+        text-shadow: none !important;
+        -webkit-text-fill-color: #111111 !important;
+      }
+      .sniplex-word:focus-visible {
+        background: #fcd34d;
+        color: #111111 !important;
+        text-shadow: none !important;
+        -webkit-text-fill-color: #111111 !important;
+        outline: 2px solid #f97316;
+        outline-offset: 1px;
       }
   
       .sniplex-menu {
         position: fixed;
         z-index: 999999;
-        font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
-        background: rgba(255, 255, 255, 0.78);
+        font-family: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+        background: rgba(255, 255, 255, 0.95);
         color: #111111;
-        border: 1px solid rgba(229, 231, 235, 0.85);
-        border-radius: 12px;
-        padding: 12px;
-        min-width: 220px;
-        max-width: min(340px, calc(100vw - 24px));
+        border: 1px solid #e8e7e4;
+        border-radius: 14px;
+        padding: 14px;
+        min-width: 240px;
+        max-width: min(300px, calc(100vw - 24px));
         font-size: 13px;
         line-height: 20px;
-        box-shadow: 0 4px 24px rgba(17, 17, 17, 0.08);
-        backdrop-filter: blur(14px) saturate(1.15);
-        -webkit-backdrop-filter: blur(14px) saturate(1.15);
+        box-shadow: 0 2px 16px rgba(17, 17, 17, 0.07);
+        backdrop-filter: blur(12px) saturate(1.1);
+        -webkit-backdrop-filter: blur(12px) saturate(1.1);
+        overflow: hidden;
+      }
+      .sniplex-menu::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background: linear-gradient(90deg, #7c3aed 0%, #f97316 100%);
+        border-radius: 14px 14px 0 0;
       }
   
-      .sniplex-topbar {
+      .sniplex-menu-head {
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 8px;
-        margin-bottom: 8px;
+        margin-bottom: 10px;
       }
   
       .sniplex-brand {
-        font-family: 'DM Serif Display', Georgia, serif;
-        font-size: 17px;
-        font-weight: 400;
-        margin: 0;
+        font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+        font-size: 14px;
+        font-weight: 600;
         letter-spacing: -0.02em;
         color: #111111;
       }
-  
-      .sniplex-topbar-right {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-      }
+      .sniplex-brand-a { color: #111111; }
+      .sniplex-brand-b { color: #7c3aed; }
   
       .sniplex-close {
         border: 1px solid #e5e7eb;
         background: #fafaf9;
         color: #6b7280;
-        width: 28px;
-        height: 28px;
+        width: 30px;
+        height: 30px;
         border-radius: 999px;
         cursor: pointer;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         line-height: 1;
-        font-size: 16px;
+        font-size: 18px;
         padding: 0;
         flex: 0 0 auto;
-        transition: background 0.1s ease, border-color 0.1s ease;
+        transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
       }
       .sniplex-close:hover {
         background: #ffffff;
@@ -408,51 +429,51 @@ function ensureStyles() {
       }
   
       .sniplex-wordtitle {
-        font-size: 15px;
+        font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+        font-size: 17px;
         font-weight: 600;
-        margin: 0 0 6px 0;
+        margin: 0 0 8px 0;
         word-break: break-word;
         color: #111111;
+        letter-spacing: -0.02em;
       }
   
-      .sniplex-menu-sub {
-        margin-bottom: 8px;
-        max-height: 72px;
+      .sniplex-menu-context {
+        margin: 0 0 10px 0;
+        max-height: 40px;
         overflow: hidden;
         text-overflow: ellipsis;
-        color: #374151;
-        font-size: 13px;
-        line-height: 20px;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        color: #6b7280;
+        font-size: 12px;
+        line-height: 18px;
+        font-weight: 400;
       }
   
       .sniplex-translation {
-        margin-top: 8px;
-        margin-bottom: 10px;
-        padding-top: 8px;
+        margin-bottom: 12px;
+        padding-top: 10px;
         border-top: 1px solid #e5e7eb;
       }
-      .sniplex-translation .label {
-        font-size: 11px;
-        font-weight: 500;
-        letter-spacing: 0.04em;
-        text-transform: uppercase;
-        margin-bottom: 4px;
-        color: #6b7280;
-      }
-      .sniplex-translation .text {
+      .sniplex-line-translation {
         white-space: pre-wrap;
-        line-height: 1.45;
+        line-height: 1.5;
         color: #374151;
-        font-size: 13px;
+        font-size: 14px;
+        font-weight: 500;
       }
       .sniplex-word-translation {
         font-size: 12px;
         line-height: 18px;
         color: #6b7280;
-        margin-bottom: 6px;
+        margin-bottom: 8px;
+        font-weight: 400;
       }
       .sniplex-word-highlight {
         background: #fef3c7;
+        color: #111111;
         font-weight: 600;
         padding: 0 2px;
         border-radius: 3px;
@@ -493,18 +514,18 @@ function ensureStyles() {
       .sniplex-row-single .sniplex-btn { flex: 1; min-width: 0; }
       .sniplex-btn {
         flex: 1;
-        font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+        font-family: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
         font-size: 13px;
         font-weight: 600;
         border: none;
         background: #f97316;
         color: #ffffff;
-        padding: 9px 14px;
+        padding: 10px 16px;
         border-radius: 999px;
         cursor: pointer;
         user-select: none;
         min-width: 0;
-        transition: background 0.1s ease;
+        transition: background 0.18s ease, transform 0.18s ease;
       }
       .sniplex-btn:hover {
         background: #ea580c;
@@ -517,21 +538,24 @@ function ensureStyles() {
         position: fixed;
         left: 50%;
         bottom: 24px;
-        transform: translateX(-50%);
-        background: #ffffff;
-        color: #374151;
-        border: 1px solid #e5e7eb;
-        padding: 10px 14px;
-        border-radius: 999px;
-        font: 500 12px/18px 'Inter', ui-sans-serif, system-ui, sans-serif;
         z-index: 999999;
         pointer-events: none;
-        max-width: min(90vw, 360px);
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        box-shadow: 0 4px 20px rgba(17, 17, 17, 0.08);
-        transition: opacity 0.12s ease;
+        transform: translateX(-50%) translateY(10px);
+        opacity: 0;
+        transition: opacity 0.18s ease, transform 0.18s ease;
+      }
+      .sniplex-toast.lexi-toast {
+        background: #fff7ed;
+        color: #422006;
+        border: 1px solid rgba(251, 191, 36, 0.4);
+        padding: 10px 18px;
+        border-radius: 999px;
+        font: 500 13px/1.45 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+        max-width: min(92vw, 380px);
+        white-space: normal;
+        text-align: center;
+        box-shadow: none;
+        -webkit-font-smoothing: antialiased;
       }
     `;
   document.documentElement.appendChild(style);
@@ -540,18 +564,187 @@ function ensureStyles() {
 let toastEl = null;
 let toastTimer = null;
 
-function toast(msg) {
+/** Lexi toast duration (ms) — non-blocking, ~1.8s */
+const LEXI_TOAST_MS = 1800;
+
+function randomLexiLine(pool) {
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+/** Lifetime totals — calm, under 8 words, no emojis */
+const LIFETIME_MILESTONE_LEVELS = [3, 5, 10, 20, 50];
+const LIFETIME_MILESTONE_COPY = {
+  3: "Nice start.",
+  5: "You're getting into it.",
+  10: "That's building.",
+  20: "You're starting to notice patterns.",
+  50: "Fifty bites. That's a real library.",
+};
+
+/** Soft guidance when many saves today — never blocking, throttled */
+const GUIDANCE_MESSAGES = [
+  "That's a lot of good bites.",
+  "Want to revisit a few?",
+  "Saving is step one.",
+  "Coming back is where it sticks.",
+  "Your library is filling up nicely.",
+  "Replaying beats stacking forever.",
+  "When you can, peek at your list.",
+  "Review is where it really lands.",
+];
+
+/** After this many saves today, guidance may appear (soft, probabilistic) */
+const GUIDANCE_MIN_SAVES_TODAY = 13;
+/** Min lifetime saves since last guidance toast */
+const GUIDANCE_SAVE_GAP = 6;
+/** Chance to show guidance when eligible (keeps it rare) */
+const GUIDANCE_CHANCE = 0.18;
+
+/**
+ * Mark milestones already passed so we don't toast old tiers on upgrade.
+ * Current exact total still toasts if not yet recorded.
+ */
+function applyMilestoneBackfill(seen, saveCount) {
+  const s = { ...(seen || {}) };
+  for (const m of LIFETIME_MILESTONE_LEVELS) {
+    if (saveCount > m) {
+      s[String(m)] = true;
+    }
+  }
+  return s;
+}
+
+/** First few saves — gentle */
+const LEXI_SAVE_EARLY = [
+  "Nice catch.",
+  "That's a good one.",
+  "Good start.",
+];
+
+/** Steady usage — light variety */
+const LEXI_SAVE_FREQUENT = [
+  "You're picking these up faster.",
+  "That instinct again.",
+  "Sharp eye for lines.",
+];
+
+/** Main rotating pool — no emojis, calm Lexi */
+const LEXI_SAVE_GENERAL = [
+  "That's a good one.",
+  "Nice catch.",
+  "You'll hear this again.",
+  "That one's worth remembering.",
+  "Good instinct.",
+  "That phrase will stick.",
+  "Keep going.",
+  "You're building your ear.",
+  "That's how it clicks.",
+  "Small bite, big meaning.",
+  "Saved. Come back to it.",
+  "This one has flavor.",
+  "Noted for replay.",
+  "That line will echo.",
+  "Worth another listen.",
+  "Your library grows.",
+  "Pattern by pattern.",
+  "Quiet progress counts.",
+];
+
+/** Local calendar date YYYY-MM-DD (user’s timezone) */
+function lexibitesTodayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+/** Rolls `bitesSavedToday`; resets when the date changes */
+function nextDailySaveCount(meta) {
+  const key = lexibitesTodayKey();
+  let today = Number(meta.bitesSavedToday ?? meta.savesToday) || 0;
+  const dayKey = meta.savesTodayKey ?? meta.bitesTodayKey;
+  if (dayKey !== key) {
+    today = 0;
+  }
+  const bitesSavedToday = today + 1;
+  return { bitesSavedToday, savesTodayKey: key };
+}
+
+function pickLexiSaveMessage(saveCount) {
+  if (saveCount <= 3) {
+    return randomLexiLine(LEXI_SAVE_EARLY);
+  }
+  if (saveCount > 12 && Math.random() < 0.28) {
+    return randomLexiLine(LEXI_SAVE_FREQUENT);
+  }
+  return randomLexiLine(LEXI_SAVE_GENERAL);
+}
+
+/**
+ * Priority: lifetime milestone (once each) → soft daily guidance (throttled) → normal save line.
+ * Does not block saving; caller persists milestonesSeen / lastGuidanceSaveCount.
+ */
+function pickSaveToastMessage(meta, saveCount, bitesSavedToday) {
+  const milestonesSeen = applyMilestoneBackfill(
+    meta.milestonesSeen || {},
+    saveCount,
+  );
+
+  if (
+    LIFETIME_MILESTONE_LEVELS.includes(saveCount) &&
+    !milestonesSeen[String(saveCount)]
+  ) {
+    milestonesSeen[String(saveCount)] = true;
+    return {
+      text: LIFETIME_MILESTONE_COPY[saveCount],
+      milestonesSeen,
+      lastGuidanceSaveCount: Number(meta.lastGuidanceSaveCount) || 0,
+    };
+  }
+
+  const lastG = Number(meta.lastGuidanceSaveCount) || 0;
+  if (
+    bitesSavedToday >= GUIDANCE_MIN_SAVES_TODAY &&
+    saveCount - lastG >= GUIDANCE_SAVE_GAP &&
+    Math.random() < GUIDANCE_CHANCE
+  ) {
+    return {
+      text: randomLexiLine(GUIDANCE_MESSAGES),
+      milestonesSeen,
+      lastGuidanceSaveCount: saveCount,
+    };
+  }
+
+  return {
+    text: pickLexiSaveMessage(saveCount),
+    milestonesSeen,
+    lastGuidanceSaveCount: lastG,
+  };
+}
+
+function lexiToast(msg) {
+  ensureStyles();
   if (!toastEl) {
     toastEl = document.createElement("div");
-    toastEl.className = "sniplex-toast";
+    toastEl.className = "sniplex-toast lexi-toast";
+    toastEl.setAttribute("role", "status");
+    toastEl.setAttribute("aria-live", "polite");
     document.documentElement.appendChild(toastEl);
   }
   toastEl.textContent = msg;
-  toastEl.style.opacity = "1";
+  toastEl.style.opacity = "0";
+  toastEl.style.transform = "translateX(-50%) translateY(10px)";
   if (toastTimer) clearTimeout(toastTimer);
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      if (!toastEl) return;
+      toastEl.style.opacity = "1";
+      toastEl.style.transform = "translateX(-50%) translateY(0)";
+    });
+  });
   toastTimer = setTimeout(() => {
-    if (toastEl) toastEl.style.opacity = "0";
-  }, 1000);
+    if (!toastEl) return;
+    toastEl.style.opacity = "0";
+    toastEl.style.transform = "translateX(-50%) translateY(10px)";
+  }, LEXI_TOAST_MS);
 }
 
 let menuEl = null;
@@ -1015,13 +1208,30 @@ function saveBite({
     createdAt: new Date().toISOString(),
   };
 
-  storageGet(["bites"], (data) => {
+  storageGet(["bites", "lexibitesMeta"], (data) => {
     const bites = data.bites || [];
-    storageSet({ bites: [payload, ...bites].slice(0, 500) });
+    const meta = data.lexibitesMeta || {};
+    const saveCount = (Number(meta.saveCount) || 0) + 1;
+    const { bitesSavedToday, savesTodayKey } = nextDailySaveCount(meta);
+    const toast = pickSaveToastMessage(meta, saveCount, bitesSavedToday);
+    const nextMeta = {
+      ...meta,
+      saveCount,
+      bitesSavedToday,
+      savesTodayKey,
+      milestonesSeen: toast.milestonesSeen,
+      lastGuidanceSaveCount: toast.lastGuidanceSaveCount,
+      lastSaveAt: new Date().toISOString(),
+    };
+    delete nextMeta.savesToday;
+    storageSet(
+      { bites: [payload, ...bites].slice(0, 500), lexibitesMeta: nextMeta },
+      () => {
+        lexiToast(toast.text);
+        safeSendMessage({ type: "BITE_SAVED", item: payload });
+      },
+    );
   });
-
-  toast("Bite saved");
-  safeSendMessage({ type: "BITE_SAVED", item: payload });
 }
 
 // -------------------- Click menu (compact header dropdowns) --------------------
@@ -1058,25 +1268,16 @@ function openMenu(anchorEl, word, captionText) {
     const menu = document.createElement("div");
     menu.className = "sniplex-menu";
     menu.innerHTML = `
-        <div class="sniplex-topbar">
-          <div class="sniplex-brand">LexiBites</div>
-          <div class="sniplex-topbar-right">
-            <button class="sniplex-close" data-action="close" aria-label="Close">×</button>
-          </div>
+        <div class="sniplex-menu-head">
+          <span class="sniplex-brand" lang="en"><span class="sniplex-brand-a">Lexi</span><span class="sniplex-brand-b">Bites</span></span>
+          <button class="sniplex-close" data-action="close" aria-label="Close">×</button>
         </div>
-  
         <div class="sniplex-wordtitle">${escapeHtml(word)}</div>
-  
-        <div class="sniplex-menu-sub">
-          ${escapeHtml(lineContext)}
-        </div>
-  
-        <div class="sniplex-translation" style="display:block;">
+        <div class="sniplex-menu-context">${escapeHtml(lineContext)}</div>
+        <div class="sniplex-translation">
           <div class="sniplex-word-translation" id="sniplex-word-translation"></div>
-          <div class="label">Meaning</div>
-          <div class="text" id="sniplex-translation-text"></div>
+          <div class="sniplex-line-translation" id="sniplex-translation-text"></div>
         </div>
-  
         <div class="sniplex-row sniplex-row-single">
           <button class="sniplex-btn" data-action="save-bite" type="button">Save Bite</button>
         </div>

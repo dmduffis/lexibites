@@ -17,7 +17,7 @@ npm run build
 
 Load the `dist` folder as an unpacked extension in Chrome (`chrome://extensions` → Developer mode → Load unpacked).
 
-**DeepL API key:** copy `.env.example` to `.env`, set `VITE_DEEPL_API_KEY`, then run `npm run build` again. The key is embedded at build time (keep `.env` out of git). You can still paste a different key in **Settings** to override what was built in.
+**Publishing:** Translation is wired up when you build with `.env` — see `.env.example` (keep `.env` out of git). End users only adjust **languages** and **Netflix** options in the popup; they never configure the translation backend.
 
 ## Tech
 

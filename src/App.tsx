@@ -35,11 +35,10 @@ export type Bite = {
   createdAt: string;
 };
 
+/** Only what users control in the popup — translation credentials are build-time (publisher). */
 type Settings = {
   sourceLang: string;
   targetLang: string;
-  deeplPlan: "free" | "pro";
-  deeplKey: string;
   netflixOverlayEnabled: boolean;
 };
 
@@ -57,9 +56,6 @@ type Tab = "bites" | "settings";
 
 const REPLAY_LEAD_IN = 1.0;
 const MAX_BITES = 500;
-
-/** Injected at build from `.env` (`VITE_DEEPL_API_KEY`). Stored Settings key overrides when non-empty. */
-const DEEPL_KEY_FROM_ENV = (import.meta.env.VITE_DEEPL_API_KEY ?? "").trim();
 
 function genId(): string {
   if (typeof crypto !== "undefined" && crypto.randomUUID) {
@@ -255,8 +251,6 @@ export default function App() {
   const [settings, setSettings] = useState<Settings>({
     sourceLang: "auto",
     targetLang: "en",
-    deeplPlan: "free",
-    deeplKey: "",
     netflixOverlayEnabled: false,
   });
   const [status, setStatus] = useState("");
@@ -283,12 +277,14 @@ export default function App() {
         }
 
         if (data.settings) {
-          const loadedSettings = data.settings;
-          setSettings((prev) => ({
-            ...prev,
-            ...loadedSettings,
-            netflixOverlayEnabled: !!loadedSettings.netflixOverlayEnabled,
-          }));
+          const s = data.settings;
+          setSettings({
+            sourceLang:
+              typeof s.sourceLang === "string" ? s.sourceLang : "auto",
+            targetLang:
+              typeof s.targetLang === "string" ? s.targetLang : "en",
+            netflixOverlayEnabled: !!s.netflixOverlayEnabled,
+          });
         }
       },
     );
@@ -312,17 +308,48 @@ export default function App() {
 
   const saveSettings = (next: Settings) => {
     setSettings(next);
-    chrome.storage.local.set({ settings: next }, () => {
-      setStatus("Saved");
-      setTimeout(() => setStatus(""), 900);
-    });
+    chrome.storage.local.set(
+      {
+        settings: {
+          sourceLang: next.sourceLang,
+          targetLang: next.targetLang,
+          netflixOverlayEnabled: next.netflixOverlayEnabled,
+        },
+      },
+      () => {
+        setStatus("Saved");
+        setTimeout(() => setStatus(""), 900);
+      },
+    );
   };
 
   const clearBites = () => {
-    chrome.storage.local.set({ bites: [] }, () => {
-      setBites([]);
-      setStatus("Library cleared");
-      setTimeout(() => setStatus(""), 900);
+    chrome.storage.local.get(["lexibitesMeta"], (metaData) => {
+      const m = metaData.lexibitesMeta as
+        | {
+            bitesSavedToday?: number;
+            savesToday?: number;
+            savesTodayKey?: string;
+          }
+        | undefined;
+      const today = m?.bitesSavedToday ?? m?.savesToday;
+      chrome.storage.local.set(
+        {
+          bites: [],
+          lexibitesMeta: {
+            saveCount: 0,
+            milestonesSeen: {},
+            lastGuidanceSaveCount: 0,
+            bitesSavedToday: today,
+            savesTodayKey: m?.savesTodayKey,
+          },
+        },
+        () => {
+          setBites([]);
+          setStatus("Library cleared");
+          setTimeout(() => setStatus(""), 900);
+        },
+      );
     });
   };
 
@@ -446,7 +473,10 @@ export default function App() {
   return (
     <div ref={popupRef} className="lb-app">
       <header className="lb-header">
-        <span className="lb-wordmark">LexiBites</span>
+        <span className="lb-wordmark" lang="en">
+          <span className="lb-wordmark-main">Lexi</span>
+          <span className="lb-wordmark-accent">Bites</span>
+        </span>
         <div className="lb-header-actions">
           <button
             type="button"
@@ -535,11 +565,11 @@ export default function App() {
             <div className="lb-empty">
               <div className="lb-empty-title">No bites yet.</div>
               <div className="lb-empty-body">
-                Find a phrase you like on YouTube or Netflix and save your first
-                bite.
+                Find something interesting and save your first bite.
               </div>
+              <div className="lb-empty-lexi">Hungry for more?</div>
               <div className="lb-empty-hint">
-                Your saved bites will show up here. Hungry for more?
+                You&apos;ll start recognizing patterns fast.
               </div>
             </div>
           ) : (
@@ -696,7 +726,9 @@ export default function App() {
 
       {tab === "settings" && (
         <div className="lb-settings">
-          <div className="lb-field-label">Translation languages</div>
+          <div className="lb-settings-section-title">Translation</div>
+
+          <div className="lb-field-label">Languages</div>
           <div className="lb-field-row">
             <select
               value={settings.sourceLang}
@@ -704,7 +736,7 @@ export default function App() {
                 saveSettings({ ...settings, sourceLang: e.target.value })
               }
               className="lb-select lb-grow"
-              title="Subtitle / source language"
+              title="Subtitle language"
             >
               {LANGS.map((l) => (
                 <option key={l.code} value={l.code}>
@@ -721,7 +753,7 @@ export default function App() {
                 saveSettings({ ...settings, targetLang: e.target.value })
               }
               className="lb-select lb-grow"
-              title="Translate to"
+              title="Translate into"
             >
               {LANGS.filter((l) => l.code !== "auto").map((l) => (
                 <option key={l.code} value={l.code}>
@@ -731,75 +763,15 @@ export default function App() {
             </select>
           </div>
 
-          <div className="lb-settings-section-title">DeepL</div>
-          <div className="lb-field-row" style={{ alignItems: "flex-end" }}>
-            <div style={{ width: 120 }}>
-              <div className="lb-field-label" style={{ textTransform: "none", letterSpacing: "normal" }}>
-                Plan
-              </div>
-              <select
-                value={settings.deeplPlan}
-                onChange={(e) =>
-                  saveSettings({
-                    ...settings,
-                    deeplPlan: e.target.value as "free" | "pro",
-                  })
-                }
-                className="lb-select"
-                style={{ width: "100%" }}
-              >
-                <option value="free">Free</option>
-                <option value="pro">Pro</option>
-              </select>
-            </div>
-            <div className="lb-grow">
-              <div className="lb-field-label" style={{ textTransform: "none", letterSpacing: "normal" }}>
-                API key
-              </div>
-              <input
-                value={settings.deeplKey}
-                onChange={(e) =>
-                  saveSettings({ ...settings, deeplKey: e.target.value })
-                }
-                placeholder={
-                  DEEPL_KEY_FROM_ENV
-                    ? "Optional — uses .env key if left blank"
-                    : "Paste DeepL API key"
-                }
-                className="lb-input"
-                style={{ width: "100%" }}
-                autoComplete="off"
-                spellCheck={false}
-              />
-            </div>
-          </div>
-
-          <p className="lb-help">
-            {DEEPL_KEY_FROM_ENV ? (
-              <>
-                Key is baked in from{" "}
-                <code className="lb-code">VITE_DEEPL_API_KEY</code> in{" "}
-                <code className="lb-code">.env</code> at build time. Leave the
-                field empty to use it, or paste another key to override.
-              </>
-            ) : (
-              <>
-                Add <code className="lb-code">VITE_DEEPL_API_KEY</code> to a{" "}
-                <code className="lb-code">.env</code> file in the project root,
-                run <code className="lb-code">npm run build</code>, and reload the
-                extension — or paste a key above.
-              </>
-            )}
-          </p>
-
-          <p className="lb-help">
-            If Subtitle language is Auto, DeepL detects the source.
+          <p className="lb-help" style={{ marginTop: "var(--space-3)" }}>
+            Not sure of the subtitle language? Choose Auto in the first menu —
+            detection runs automatically.
           </p>
 
           <div className="lb-divider">
             <div className="lb-settings-section-title">Netflix</div>
             <label className="lb-checkbox-row">
-              <span>Layered subtitles</span>
+              <span>Clickable subtitle overlay</span>
               <input
                 type="checkbox"
                 checked={settings.netflixOverlayEnabled}
@@ -812,8 +784,8 @@ export default function App() {
               />
             </label>
             <p className="lb-help">
-              Clickable overlay subtitles on Netflix (refresh the tab after
-              toggling).
+              Lets you tap words on Netflix captions. Refresh the Netflix tab
+              after changing this.
             </p>
           </div>
         </div>

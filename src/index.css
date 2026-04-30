@@ -1,28 +1,34 @@
-/* LexiBites design system — fonts linked from index.html */
+/* LexiBites design system — Plus Jakarta + DM Sans (see index.html). Accent vibe: Nibble-like bold violet + clean type (not retail red). */
 
 :root {
-  --color-bg: #fafaf9;
+  /* Base — bright, app-like (cf. nibble-app.com landing: lots of white, strong hierarchy) */
+  --color-bg: #fafafa;
   --color-surface: #ffffff;
   --color-border: #e5e7eb;
 
   --color-text-primary: #111111;
   --color-text-secondary: #6b7280;
 
+  /* Brand — orange CTAs */
   --color-accent: #f97316;
   --color-accent-soft: #fed7aa;
   --color-accent-hover: #ea580c;
 
+  /* Secondary accent — electric violet (Nibble-style marketing purple), not red */
+  --color-violet: #7c3aed;
+  --color-violet-soft: #ede9fe;
+  --color-accent-secondary: #7c3aed;
+  --color-purple-soft: #ede9fe;
+
   --color-success: #22c55e;
+  --color-success-soft: #dcfce7;
   --color-danger: #ef4444;
 
   --color-highlight: #fef3c7;
+  --color-lexi-toast-bg: #fff7ed;
 
-  --color-purple-soft: #e9d5ff;
-  --color-blue-soft: #dbeafe;
-  --color-green-soft: #dcfce7;
-
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "DM Serif Display", Georgia, serif;
+  --font-ui: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-voice: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
 
   --space-1: 4px;
   --space-2: 8px;
@@ -31,7 +37,7 @@
   --space-5: 24px;
   --space-6: 32px;
 
-  --radius-card: 12px;
+  --radius-card: 14px;
   --radius-pill: 999px;
 
   --shadow-sm: 0 1px 2px rgba(17, 17, 17, 0.04);
@@ -54,7 +60,7 @@ body,
   color: var(--color-text-primary);
   border-radius: 16px;
   overflow: hidden;
-  font-family: var(--font-sans);
+  font-family: var(--font-ui);
   font-size: 14px;
   line-height: 22px;
   font-weight: 400;
@@ -69,19 +75,20 @@ body {
   overflow: hidden;
 }
 
-/* Typography scale */
+/* Typography scale — voice (Plus Jakarta) vs UI (DM Sans) */
 .lb-h1 {
   margin: 0;
-  font-family: var(--font-serif);
+  font-family: var(--font-voice);
   font-size: 32px;
   line-height: 40px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--color-text-primary);
   letter-spacing: -0.02em;
 }
 
 .lb-h2 {
   margin: 0;
+  font-family: var(--font-voice);
   font-size: 24px;
   line-height: 32px;
   font-weight: 600;
@@ -90,9 +97,10 @@ body {
 
 .lb-h3 {
   margin: 0;
+  font-family: var(--font-voice);
   font-size: 18px;
   line-height: 26px;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--color-text-primary);
 }
 
@@ -122,12 +130,19 @@ body {
 }
 
 .lb-wordmark {
-  font-family: var(--font-serif);
+  font-family: var(--font-voice);
   font-size: 22px;
   line-height: 28px;
-  font-weight: 400;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.lb-wordmark-main {
   color: var(--color-text-primary);
-  letter-spacing: -0.02em;
+}
+
+.lb-wordmark-accent {
+  color: var(--color-violet);
 }
 
 .lb-header-actions {
@@ -150,7 +165,7 @@ body {
   align-items: center;
   justify-content: center;
   outline: none;
-  transition: background 0.12s ease, border-color 0.12s ease;
+  transition: background 0.18s ease, border-color 0.18s ease;
 }
 
 .lb-icon-btn:hover {
@@ -159,9 +174,9 @@ body {
 }
 
 .lb-icon-btn--active {
-  background: var(--color-accent-soft);
-  border-color: var(--color-accent);
-  color: var(--color-accent-hover);
+  background: var(--color-violet-soft);
+  border-color: rgba(124, 58, 237, 0.35);
+  color: var(--color-violet);
 }
 
 .lb-status {
@@ -172,7 +187,7 @@ body {
 }
 
 .lb-status--accent {
-  color: var(--color-accent-hover);
+  color: var(--color-violet);
 }
 
 .lb-status--success {
@@ -193,13 +208,13 @@ body {
   border: 1px solid var(--color-border);
   background: var(--color-surface);
   color: var(--color-text-secondary);
-  font-family: var(--font-sans);
+  font-family: var(--font-ui);
   font-size: 13px;
   font-weight: 500;
   line-height: 20px;
   cursor: pointer;
   outline: none;
-  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
 }
 
 .lb-tab:hover {
@@ -209,10 +224,12 @@ body {
 
 .lb-tab--active {
   background: var(--color-surface);
-  border-color: var(--color-accent);
+  border-color: var(--color-border);
   color: var(--color-text-primary);
   font-weight: 600;
-  box-shadow: 0 0 0 1px rgba(249, 115, 22, 0.15);
+  box-shadow:
+    inset 0 -3px 0 var(--color-violet),
+    0 0 0 1px rgba(124, 58, 237, 0.1);
 }
 
 /* Section toolbar */
@@ -225,12 +242,13 @@ body {
 }
 
 .lb-toolbar-label {
-  font-size: 12px;
-  line-height: 18px;
-  font-weight: 500;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
   color: var(--color-text-secondary);
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.1em;
 }
 
 .lb-toolbar-actions {
@@ -242,7 +260,7 @@ body {
 
 /* Buttons */
 .lb-btn {
-  font-family: var(--font-sans);
+  font-family: var(--font-ui);
   font-size: 12px;
   font-weight: 500;
   line-height: 18px;
@@ -251,7 +269,7 @@ body {
   cursor: pointer;
   border: 1px solid transparent;
   outline: none;
-  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
 }
 
 .lb-btn--primary {
@@ -324,12 +342,13 @@ body {
   background: var(--color-surface);
   padding: var(--space-3) var(--space-4);
   box-shadow: var(--shadow-sm);
-  transition: background 0.12s ease, border-color 0.12s ease;
+  transition: background 0.18s ease, border-color 0.18s ease;
 }
 
 .lb-card:hover {
-  background: #fefefe;
-  border-color: #d1d5db;
+  background: #ffffff;
+  border-color: rgba(124, 58, 237, 0.2);
+  box-shadow: 0 2px 10px rgba(124, 58, 237, 0.06);
 }
 
 .lb-card-body {
@@ -341,6 +360,7 @@ body {
 }
 
 .lb-card-sentence {
+  font-family: var(--font-ui);
   font-size: 15px;
   line-height: 24px;
   font-weight: 500;
@@ -355,8 +375,10 @@ body {
 }
 
 .lb-card-translation {
+  font-family: var(--font-ui);
   font-size: 13px;
   line-height: 20px;
+  font-weight: 400;
   color: var(--color-text-secondary);
   margin-top: var(--space-2);
 }
@@ -386,19 +408,23 @@ body {
 }
 
 .lb-replay {
-  font-family: var(--font-sans);
+  font-family: var(--font-ui);
   font-size: 13px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   border: none;
   background: none;
-  padding: 0;
+  padding: 4px 8px;
+  margin: -4px -8px;
+  border-radius: var(--radius-pill);
   cursor: pointer;
-  color: var(--color-accent);
+  color: var(--color-accent-secondary);
+  transition: background 0.18s ease, color 0.18s ease;
 }
 
 .lb-replay:hover {
-  color: var(--color-accent-hover);
+  background: var(--color-purple-soft);
+  color: var(--color-accent-secondary);
 }
 
 .lb-replay--disabled {
@@ -485,24 +511,37 @@ body {
 }
 
 .lb-empty-title {
-  font-size: 15px;
+  font-family: var(--font-voice);
+  font-size: 16px;
   font-weight: 600;
-  line-height: 22px;
+  line-height: 24px;
   color: var(--color-text-primary);
   margin-bottom: var(--space-2);
 }
 
 .lb-empty-body {
+  font-family: var(--font-ui);
   font-size: 14px;
   line-height: 22px;
   color: var(--color-text-secondary);
-  margin-bottom: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.lb-empty-lexi {
+  font-family: var(--font-voice);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 22px;
+  color: var(--color-violet);
+  margin-bottom: var(--space-1);
+  letter-spacing: -0.02em;
 }
 
 .lb-empty-hint {
+  font-family: var(--font-ui);
   font-size: 12px;
   line-height: 18px;
-  color: #9ca3af;
+  color: var(--color-text-secondary);
 }
 
 /* Settings */
@@ -529,23 +568,23 @@ body {
 
 .lb-select,
 .lb-input {
-  font-family: var(--font-sans);
+  font-family: var(--font-ui);
   font-size: 13px;
   line-height: 20px;
   padding: var(--space-2) var(--space-3);
-  border-radius: 10px;
+  border-radius: 12px;
   border: 1px solid var(--color-border);
   background: var(--color-surface);
   color: var(--color-text-primary);
   flex: 1;
   outline: none;
-  transition: border-color 0.12s ease;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
 .lb-select:focus,
 .lb-input:focus {
-  border-color: var(--color-accent);
-  box-shadow: 0 0 0 3px var(--color-accent-soft);
+  border-color: var(--color-accent-secondary);
+  box-shadow: 0 0 0 3px var(--color-purple-soft);
 }
 
 .lb-settings-section-title {
@@ -560,6 +599,16 @@ body {
   font-size: 12px;
   line-height: 18px;
   color: var(--color-text-secondary);
+}
+
+.lb-help a {
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.lb-help a:hover {
+  color: var(--color-accent-hover);
 }
 
 .lb-code {

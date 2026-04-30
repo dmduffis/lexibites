@@ -1,6 +1,6 @@
 /**
- * Service worker — bundled so `import.meta.env.VITE_DEEPL_API_KEY` is injected at build time.
- * Stored settings override .env when `deeplKey` is non-empty.
+ * Service worker — translation provider credentials come only from the build (`import.meta.env`).
+ * Languages / Netflix prefs come from `chrome.storage` (user-facing popup).
  */
 console.log("[LexiBites] background service worker loaded");
 
@@ -12,6 +12,10 @@ const DEEPL_KEY_FROM_ENV = (
     ? import.meta.env.VITE_DEEPL_API_KEY
     : ""
 ).trim();
+
+/** Publisher configures plan at build time (`VITE_DEEPL_PLAN`); not user-facing. */
+const PLAN_FROM_ENV: "free" | "pro" =
+  import.meta.env.VITE_DEEPL_PLAN === "pro" ? "pro" : "free";
 
 function normalizeSpaces(s: string) {
   return (s || "").replace(/\s+/g, " ").trim();
@@ -44,12 +48,11 @@ function cacheSet(key: string, translated: string) {
 async function getSettings() {
   const data = await chrome.storage.local.get(["settings"]);
   const s = (data.settings || {}) as Record<string, unknown>;
-  const stored = String(s.deeplKey ?? "").trim();
   return {
     sourceLang: String(s.sourceLang || "auto").toLowerCase(),
     targetLang: String(s.targetLang || "en").toLowerCase(),
-    deeplPlan: s.deeplPlan === "pro" ? ("pro" as const) : ("free" as const),
-    deeplKey: stored || DEEPL_KEY_FROM_ENV,
+    deeplPlan: PLAN_FROM_ENV,
+    deeplKey: DEEPL_KEY_FROM_ENV,
   };
 }
 
@@ -81,7 +84,7 @@ async function deeplTranslate({
   if (!deeplKey) {
     return {
       ok: false as const,
-      error: "Missing DeepL API key. Add VITE_DEEPL_API_KEY to .env or Settings.",
+      error: "Translation isn’t available right now. Try again later.",
     };
   }
 
@@ -115,13 +118,13 @@ async function deeplTranslate({
   if (!res.ok) {
     const msg =
       data?.message ||
-      `DeepL error ${res.status}. Check your plan (free/pro), endpoint, and API key.`;
+      `Translation failed (${res.status}). Try again later.`;
     return { ok: false as const, error: msg, status: res.status };
   }
 
   const translated = data?.translations?.[0]?.text;
   if (!translated) {
-    return { ok: false as const, error: "DeepL returned no translation." };
+    return { ok: false as const, error: "No translation returned. Try again." };
   }
 
   return { ok: true as const, translated };
@@ -164,13 +167,16 @@ async function deeplTranslateContextWord({
 }) {
   const markedText = markFocusWord(sentence, word);
   if (!markedText) {
-    return { ok: false as const, error: "Could not map word into sentence context." };
+    return {
+      ok: false as const,
+      error: "Couldn't match that word in the subtitle line.",
+    };
   }
 
   if (!deeplKey) {
     return {
       ok: false as const,
-      error: "Missing DeepL API key. Add VITE_DEEPL_API_KEY to .env or Settings.",
+      error: "Translation isn’t available right now. Try again later.",
     };
   }
 
@@ -204,7 +210,7 @@ async function deeplTranslateContextWord({
   if (!res.ok) {
     const msg =
       data?.message ||
-      `DeepL error ${res.status}. Check your plan (free/pro), endpoint, and API key.`;
+      `Translation failed (${res.status}). Try again later.`;
     return { ok: false as const, error: msg, status: res.status };
   }
 
@@ -212,7 +218,7 @@ async function deeplTranslateContextWord({
   if (!translated) {
     return {
       ok: false as const,
-      error: "DeepL returned no contextual translation.",
+      error: "No translation returned. Try again.",
     };
   }
 
@@ -221,7 +227,7 @@ async function deeplTranslateContextWord({
   if (!contextual) {
     return {
       ok: false as const,
-      error: "Could not extract contextual word translation.",
+      error: "Couldn't finish translation. Try again.",
     };
   }
 
