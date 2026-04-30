@@ -17,7 +17,7 @@ npm run build
 
 Load the `dist` folder as an unpacked extension in Chrome (`chrome://extensions` → Developer mode → Load unpacked).
 
-Configure your DeepL API key under **Settings** in the popup.
+**DeepL API key:** copy `.env.example` to `.env`, set `VITE_DEEPL_API_KEY`, then run `npm run build` again. The key is embedded at build time (keep `.env` out of git). You can still paste a different key in **Settings** to override what was built in.
 
 ## Tech
 

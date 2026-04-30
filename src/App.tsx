@@ -58,6 +58,9 @@ type Tab = "bites" | "settings";
 const REPLAY_LEAD_IN = 1.0;
 const MAX_BITES = 500;
 
+/** Injected at build from `.env` (`VITE_DEEPL_API_KEY`). Stored Settings key overrides when non-empty. */
+const DEEPL_KEY_FROM_ENV = (import.meta.env.VITE_DEEPL_API_KEY ?? "").trim();
+
 function genId(): string {
   if (typeof crypto !== "undefined" && crypto.randomUUID) {
     return crypto.randomUUID();
@@ -758,12 +761,36 @@ export default function App() {
                 onChange={(e) =>
                   saveSettings({ ...settings, deeplKey: e.target.value })
                 }
-                placeholder="Paste DeepL API key"
+                placeholder={
+                  DEEPL_KEY_FROM_ENV
+                    ? "Optional — uses .env key if left blank"
+                    : "Paste DeepL API key"
+                }
                 className="lb-input"
                 style={{ width: "100%" }}
+                autoComplete="off"
+                spellCheck={false}
               />
             </div>
           </div>
+
+          <p className="lb-help">
+            {DEEPL_KEY_FROM_ENV ? (
+              <>
+                Key is baked in from{" "}
+                <code className="lb-code">VITE_DEEPL_API_KEY</code> in{" "}
+                <code className="lb-code">.env</code> at build time. Leave the
+                field empty to use it, or paste another key to override.
+              </>
+            ) : (
+              <>
+                Add <code className="lb-code">VITE_DEEPL_API_KEY</code> to a{" "}
+                <code className="lb-code">.env</code> file in the project root,
+                run <code className="lb-code">npm run build</code>, and reload the
+                extension — or paste a key above.
+              </>
+            )}
+          </p>
 
           <p className="lb-help">
             If Subtitle language is Auto, DeepL detects the source.

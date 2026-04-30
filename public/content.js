@@ -347,16 +347,18 @@ function ensureStyles() {
         position: fixed;
         z-index: 999999;
         font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
-        background: #ffffff;
+        background: rgba(255, 255, 255, 0.78);
         color: #111111;
-        border: 1px solid #e5e7eb;
+        border: 1px solid rgba(229, 231, 235, 0.85);
         border-radius: 12px;
         padding: 12px;
         min-width: 220px;
         max-width: min(340px, calc(100vw - 24px));
         font-size: 13px;
         line-height: 20px;
-        box-shadow: 0 4px 24px rgba(17, 17, 17, 0.06);
+        box-shadow: 0 4px 24px rgba(17, 17, 17, 0.08);
+        backdrop-filter: blur(14px) saturate(1.15);
+        -webkit-backdrop-filter: blur(14px) saturate(1.15);
       }
   
       .sniplex-topbar {

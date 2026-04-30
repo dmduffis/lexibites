@@ -1,59 +1,65 @@
-// public/background.js
+/**
+ * Service worker — bundled so `import.meta.env.VITE_DEEPL_API_KEY` is injected at build time.
+ * Stored settings override .env when `deeplKey` is non-empty.
+ */
 console.log("[LexiBites] background service worker loaded");
 
-const CACHE_MAX = 500; // small LRU-ish cache
-const cache = new Map(); // key -> { translated, at }
+const CACHE_MAX = 500;
+const cache = new Map<string, { translated: string; at: number }>();
 
-// --- utils ---
-function normalizeSpaces(s) {
+const DEEPL_KEY_FROM_ENV = (
+  typeof import.meta.env.VITE_DEEPL_API_KEY === "string"
+    ? import.meta.env.VITE_DEEPL_API_KEY
+    : ""
+).trim();
+
+function normalizeSpaces(s: string) {
   return (s || "").replace(/\s+/g, " ").trim();
 }
 
-function escapeRegExp(s) {
+function escapeRegExp(s: string) {
   return String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-function makeCacheKey(text, sourceLang, targetLang) {
+function makeCacheKey(text: string, sourceLang: string, targetLang: string) {
   return `${sourceLang || "auto"}|${targetLang || "en"}|${text}`;
 }
 
-function cacheGet(key) {
+function cacheGet(key: string) {
   const v = cache.get(key);
   if (!v) return null;
-  // refresh recency
   cache.delete(key);
   cache.set(key, v);
   return v.translated;
 }
 
-function cacheSet(key, translated) {
+function cacheSet(key: string, translated: string) {
   cache.set(key, { translated, at: Date.now() });
   if (cache.size > CACHE_MAX) {
-    const oldestKey = cache.keys().next().value;
+    const oldestKey = cache.keys().next().value as string;
     cache.delete(oldestKey);
   }
 }
 
 async function getSettings() {
   const data = await chrome.storage.local.get(["settings"]);
-  const s = data.settings || {};
+  const s = (data.settings || {}) as Record<string, unknown>;
+  const stored = String(s.deeplKey ?? "").trim();
   return {
-    sourceLang: (s.sourceLang || "auto").toLowerCase(),
-    targetLang: (s.targetLang || "en").toLowerCase(),
-    deeplPlan: s.deeplPlan === "pro" ? "pro" : "free",
-    deeplKey: (s.deeplKey || "").trim(),
+    sourceLang: String(s.sourceLang || "auto").toLowerCase(),
+    targetLang: String(s.targetLang || "en").toLowerCase(),
+    deeplPlan: s.deeplPlan === "pro" ? ("pro" as const) : ("free" as const),
+    deeplKey: stored || DEEPL_KEY_FROM_ENV,
   };
 }
 
-function deeplEndpoint(plan) {
+function deeplEndpoint(plan: "free" | "pro") {
   return plan === "pro"
     ? "https://api.deepl.com/v2/translate"
     : "https://api-free.deepl.com/v2/translate";
 }
 
-function toDeepLLang(code) {
-  // DeepL wants uppercase codes like EN, ES, DE, FR, etc.
-  // (Some languages also allow regional variants; we keep it simple for now.)
+function toDeepLLang(code: string) {
   return String(code || "")
     .trim()
     .toUpperCase();
@@ -65,9 +71,18 @@ async function deeplTranslate({
   targetLang,
   deeplPlan,
   deeplKey,
+}: {
+  text: string;
+  sourceLang: string;
+  targetLang: string;
+  deeplPlan: "free" | "pro";
+  deeplKey: string;
 }) {
   if (!deeplKey) {
-    return { ok: false, error: "Missing DeepL API key. Add it in Settings." };
+    return {
+      ok: false as const,
+      error: "Missing DeepL API key. Add VITE_DEEPL_API_KEY to .env or Settings.",
+    };
   }
 
   const endpoint = deeplEndpoint(deeplPlan);
@@ -89,7 +104,8 @@ async function deeplTranslate({
     body: params.toString(),
   });
 
-  let data = null;
+  let data: { message?: string; translations?: Array<{ text?: string }> } | null =
+    null;
   try {
     data = await res.json();
   } catch {
@@ -100,18 +116,18 @@ async function deeplTranslate({
     const msg =
       data?.message ||
       `DeepL error ${res.status}. Check your plan (free/pro), endpoint, and API key.`;
-    return { ok: false, error: msg, status: res.status };
+    return { ok: false as const, error: msg, status: res.status };
   }
 
   const translated = data?.translations?.[0]?.text;
   if (!translated) {
-    return { ok: false, error: "DeepL returned no translation." };
+    return { ok: false as const, error: "DeepL returned no translation." };
   }
 
-  return { ok: true, translated };
+  return { ok: true as const, translated };
 }
 
-function markFocusWord(sentence, word) {
+function markFocusWord(sentence: string, word: string) {
   const cleanSentence = normalizeSpaces(sentence);
   const cleanWord = normalizeSpaces(word);
   if (!cleanSentence || !cleanWord) return "";
@@ -126,7 +142,8 @@ function markFocusWord(sentence, word) {
 
   return cleanSentence.replace(
     boundaryRe,
-    (_, prefix, matched) => `${prefix}<${tag}>${matched}</${tag}>`,
+    (_m, prefix: string, matched: string) =>
+      `${prefix}<${tag}>${matched}</${tag}>`,
   );
 }
 
@@ -137,14 +154,24 @@ async function deeplTranslateContextWord({
   targetLang,
   deeplPlan,
   deeplKey,
+}: {
+  sentence: string;
+  word: string;
+  sourceLang: string;
+  targetLang: string;
+  deeplPlan: "free" | "pro";
+  deeplKey: string;
 }) {
   const markedText = markFocusWord(sentence, word);
   if (!markedText) {
-    return { ok: false, error: "Could not map word into sentence context." };
+    return { ok: false as const, error: "Could not map word into sentence context." };
   }
 
   if (!deeplKey) {
-    return { ok: false, error: "Missing DeepL API key. Add it in Settings." };
+    return {
+      ok: false as const,
+      error: "Missing DeepL API key. Add VITE_DEEPL_API_KEY to .env or Settings.",
+    };
   }
 
   const endpoint = deeplEndpoint(deeplPlan);
@@ -166,7 +193,8 @@ async function deeplTranslateContextWord({
     body: params.toString(),
   });
 
-  let data = null;
+  let data: { message?: string; translations?: Array<{ text?: string }> } | null =
+    null;
   try {
     data = await res.json();
   } catch {
@@ -177,32 +205,37 @@ async function deeplTranslateContextWord({
     const msg =
       data?.message ||
       `DeepL error ${res.status}. Check your plan (free/pro), endpoint, and API key.`;
-    return { ok: false, error: msg, status: res.status };
+    return { ok: false as const, error: msg, status: res.status };
   }
 
   const translated = data?.translations?.[0]?.text;
   if (!translated) {
-    return { ok: false, error: "DeepL returned no contextual translation." };
+    return {
+      ok: false as const,
+      error: "DeepL returned no contextual translation.",
+    };
   }
 
   const match = translated.match(/<sniplex_focus>([\s\S]*?)<\/sniplex_focus>/i);
   const contextual = normalizeSpaces(match?.[1] || "");
   if (!contextual) {
-    return { ok: false, error: "Could not extract contextual word translation." };
+    return {
+      ok: false as const,
+      error: "Could not extract contextual word translation.",
+    };
   }
 
-  return { ok: true, translated: contextual };
+  return { ok: true as const, translated: contextual };
 }
 
-// --- message handler ---
-chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-  (async () => {
+chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+  void (async () => {
     try {
       const settings = await getSettings();
       const { sourceLang, targetLang } = settings;
 
       if (msg?.type === "TRANSLATE_REQUEST") {
-        const rawText = normalizeSpaces(msg.text);
+        const rawText = normalizeSpaces(msg.text as string);
         if (!rawText) {
           sendResponse({ ok: false, error: "No text to translate." });
           return;
@@ -227,8 +260,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       }
 
       if (msg?.type === "CONTEXT_WORD_TRANSLATE_REQUEST") {
-        const rawSentence = normalizeSpaces(msg.sentence);
-        const rawWord = normalizeSpaces(msg.word);
+        const rawSentence = normalizeSpaces(msg.sentence as string);
+        const rawWord = normalizeSpaces(msg.word as string);
         if (!rawSentence || !rawWord) {
           sendResponse({ ok: false, error: "Need word and sentence context." });
           return;
@@ -264,6 +297,5 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     }
   })();
 
-  // keep channel open for async sendResponse
   return true;
 });
