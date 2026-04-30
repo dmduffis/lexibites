@@ -571,26 +571,26 @@ function randomLexiLine(pool) {
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
-/** Lifetime totals — calm, under 8 words, no emojis */
+/** Lifetime totals — calm, under ~8 words; one light emoji */
 const LIFETIME_MILESTONE_LEVELS = [3, 5, 10, 20, 50];
 const LIFETIME_MILESTONE_COPY = {
-  3: "Nice start.",
-  5: "You're getting into it.",
-  10: "That's building.",
-  20: "You're starting to notice patterns.",
-  50: "Fifty bites. That's a real library.",
+  3: "Nice start. ✨",
+  5: "You're getting into it. 🌱",
+  10: "That's building. 📚",
+  20: "You're starting to notice patterns. 🔍",
+  50: "Fifty bites. That's a real library. 📖",
 };
 
-/** Soft guidance when many saves today — never blocking, throttled */
+/** Soft guidance when many saves today — light emoji, never blocking */
 const GUIDANCE_MESSAGES = [
-  "That's a lot of good bites.",
-  "Want to revisit a few?",
-  "Saving is step one.",
-  "Coming back is where it sticks.",
-  "Your library is filling up nicely.",
-  "Replaying beats stacking forever.",
-  "When you can, peek at your list.",
-  "Review is where it really lands.",
+  "That's a lot of good bites. 🍯",
+  "Want to revisit a few? 🔁",
+  "Saving is step one. 📝",
+  "Coming back is where it sticks. 🎯",
+  "Your library is filling up nicely. 📚",
+  "Replaying beats stacking forever. 🔂",
+  "When you can, peek at your list. 👀",
+  "Review is where it really lands. 🌿",
 ];
 
 /** After this many saves today, guidance may appear (soft, probabilistic) */
@@ -614,40 +614,40 @@ function applyMilestoneBackfill(seen, saveCount) {
   return s;
 }
 
-/** First few saves — gentle */
+/** First few saves — gentle, one emoji each */
 const LEXI_SAVE_EARLY = [
-  "Nice catch.",
-  "That's a good one.",
-  "Good start.",
+  "Nice catch. ✨",
+  "That's a good one. 🎯",
+  "Good start. 🌱",
 ];
 
 /** Steady usage — light variety */
 const LEXI_SAVE_FREQUENT = [
-  "You're picking these up faster.",
-  "That instinct again.",
-  "Sharp eye for lines.",
+  "You're picking these up faster. ⚡",
+  "That instinct again. 🔁",
+  "Sharp eye for lines. 👀",
 ];
 
-/** Main rotating pool — no emojis, calm Lexi */
+/** Main rotating pool — calm Lexi, one emoji per line */
 const LEXI_SAVE_GENERAL = [
-  "That's a good one.",
-  "Nice catch.",
-  "You'll hear this again.",
-  "That one's worth remembering.",
-  "Good instinct.",
-  "That phrase will stick.",
-  "Keep going.",
-  "You're building your ear.",
-  "That's how it clicks.",
-  "Small bite, big meaning.",
-  "Saved. Come back to it.",
-  "This one has flavor.",
-  "Noted for replay.",
-  "That line will echo.",
-  "Worth another listen.",
-  "Your library grows.",
-  "Pattern by pattern.",
-  "Quiet progress counts.",
+  "That's a good one. ✨",
+  "Nice catch. 🎯",
+  "You'll hear this again. 🎧",
+  "That one's worth remembering. 📝",
+  "Good instinct. 💡",
+  "That phrase will stick. 🧠",
+  "Keep going. 🚶",
+  "You're building your ear. 👂",
+  "That's how it clicks. 💡",
+  "Small bite, big meaning. 🍪",
+  "Saved. Come back to it. 🔁",
+  "This one has flavor. 🌶️",
+  "Noted for replay. 📌",
+  "That line will echo. 🔊",
+  "Worth another listen. 🎵",
+  "Your library grows. 📚",
+  "Pattern by pattern. 🧩",
+  "Quiet progress counts. 🤫",
 ];
 
 /** Local calendar date YYYY-MM-DD (user’s timezone) */
