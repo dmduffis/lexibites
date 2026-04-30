@@ -330,7 +330,15 @@ function ensureLexiBitesFonts() {
     link.id = "lexibites-fonts-heading";
     link.rel = "stylesheet";
     link.href =
-      "https://api.fontshare.com/v2/css?f[]=clash-display@400,500,600,700&display=swap";
+      "https://api.fontshare.com/v2/css?f[]=satoshi@400,500,600,700,800&display=swap";
+    head.appendChild(link);
+  }
+  if (!document.getElementById("lexibites-fonts-logo")) {
+    const link = document.createElement("link");
+    link.id = "lexibites-fonts-logo";
+    link.rel = "stylesheet";
+    link.href =
+      "https://api.fontshare.com/v2/css?f[]=excon@700&display=swap";
     head.appendChild(link);
   }
 }
@@ -404,7 +412,7 @@ function ensureStyles() {
       }
   
       .sniplex-brand {
-        font-family: 'Clash Display', 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+        font-family: 'Excon', 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
         font-size: 14px;
         font-weight: 700;
         letter-spacing: -0.02em;
@@ -458,7 +466,7 @@ function ensureStyles() {
       }
   
       .sniplex-wordtitle {
-        font-family: 'Clash Display', 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+        font-family: 'Satoshi', 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
         font-size: 17px;
         font-weight: 600;
         margin: 0 0 8px 0;

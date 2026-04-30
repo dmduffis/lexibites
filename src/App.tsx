@@ -594,6 +594,14 @@ export default function App() {
     );
   };
 
+  const exportBitesJson = () => {
+    downloadTextFile(
+      "lexibites_export.json",
+      JSON.stringify(bites, null, 2),
+      "application/json",
+    );
+  };
+
   const statusClassName = (s: string) => {
     if (!s) return "lb-status";
     if (s === "Replay moment") return "lb-status lb-status--accent";
@@ -656,19 +664,54 @@ export default function App() {
             tab === "bites" ? "lb-tab lb-tab--active" : "lb-tab"
           }
         >
+          <span className="lb-tab-icon" aria-hidden>
+            <svg viewBox="0 0 24 24" focusable="false">
+              <path
+                d="M12 2a10 10 0 1 0 10 10 4 4 0 0 1-5-5 4 4 0 0 1-5-5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M8.5 8.5v.01"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
+              <path
+                d="M16 15.5v.01"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
+              <path
+                d="M12 12v.01"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
+              <path
+                d="M11 17v.01"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
+              <path
+                d="M7 14v.01"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
+            </svg>
+          </span>{" "}
           Bites ({bites.length})
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setAdjustingBiteId(null);
-            setTab("settings");
-          }}
-          className={
-            tab === "settings" ? "lb-tab lb-tab--active" : "lb-tab"
-          }
-        >
-          Settings
         </button>
       </div>
 
@@ -679,13 +722,31 @@ export default function App() {
             <div className="lb-toolbar-actions">
               {bites.length > 0 && (
                 <>
-                  <button
-                    type="button"
-                    onClick={exportBitesCsv}
-                    className="lb-btn lb-btn--primary lb-btn--toolbar"
-                  >
-                    Export CSV
-                  </button>
+                  <details className="lb-export-menu">
+                    <summary
+                      className="lb-toolbar-icon-btn"
+                      title="Export options"
+                      aria-label="Export options"
+                    >
+                      <span aria-hidden>⤓</span>
+                    </summary>
+                    <div className="lb-export-menu-panel">
+                      <button
+                        type="button"
+                        onClick={exportBitesCsv}
+                        className="lb-export-option"
+                      >
+                        Export CSV
+                      </button>
+                      <button
+                        type="button"
+                        onClick={exportBitesJson}
+                        className="lb-export-option"
+                      >
+                        Export JSON
+                      </button>
+                    </div>
+                  </details>
                   <button
                     type="button"
                     onClick={clearBites}
@@ -717,141 +778,143 @@ export default function App() {
                 return (
                   <li key={b.id}>
                     <div className="lb-card">
-                      <div
-                        className={
-                          netflix
-                            ? "lb-card-body lb-card-body--static"
-                            : "lb-card-body"
-                        }
-                        onClick={
-                          netflix
-                            ? undefined
-                            : () => jumpToTime(b.timestamp, b.sourceUrl)
-                        }
-                        onKeyDown={
-                          netflix
-                            ? undefined
-                            : (e) => {
-                                if (e.key === "Enter" || e.key === " ") {
-                                  e.preventDefault();
-                                  jumpToTime(b.timestamp, b.sourceUrl);
-                                }
-                              }
-                        }
-                        role={netflix ? undefined : "button"}
-                        tabIndex={netflix ? undefined : 0}
-                      >
-                        <BiteContextLine
-                          sentenceContext={b.sentenceContext}
-                          focusWord={b.focusWord}
-                        />
-                        {b.contextTranslation ? (
-                          <div className="lb-card-translation">
-                            {b.contextTranslation}
-                          </div>
-                        ) : null}
-                        {b.wordTranslation ? (
-                          <div className="lb-card-word-line">
-                            <span>{b.focusWord}</span>
-                            {" → "}
-                            {b.wordTranslation}
-                          </div>
-                        ) : null}
-                      </div>
-
-                      <div className="lb-card-footer">
-                        {netflix ? (
-                          <span
-                            className="lb-replay lb-replay--disabled"
-                            title="Replay isn't available on Netflix — open the video and find this moment manually."
-                          >
-                            {typeof b.timestamp === "number"
-                              ? formatTime(b.timestamp)
-                              : "—"}
-                          </span>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              jumpToTime(b.timestamp, b.sourceUrl);
-                            }}
-                            className="lb-replay"
-                            title="Replay moment"
-                          >
-                            {typeof b.timestamp === "number"
-                              ? `▶ ${formatTime(b.timestamp)}`
-                              : "▶ —"}
-                          </button>
-                        )}
-                        <div className="lb-card-meta">
-                          {src ? (
-                            <span
-                              className="lb-source"
-                              title={b.sourceTitle || b.sourceUrl}
-                            >
-                              {src}
-                            </span>
-                          ) : null}
-                          {!netflix && (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setAdjustingBiteId((id) =>
-                                id === b.id ? null : b.id,
-                              );
-                            }}
-                            className="lb-btn lb-btn--ghost"
-                          >
-                            {adjustingBiteId === b.id ? "Done" : "Adjust"}
-                          </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              deleteBite(b.id);
-                            }}
-                            className="lb-btn lb-btn--danger-ghost"
-                            title="Delete bite"
-                          >
-                            Delete
-                          </button>
-                        </div>
-                      </div>
-
-                      {!netflix &&
-                        adjustingBiteId === b.id &&
-                        typeof b.timestamp === "number" && (
+                      <div className="lb-card-stack">
                           <div
-                            className="lb-adjust-panel"
-                            onClick={(e) => e.stopPropagation()}
+                            className={
+                              netflix
+                                ? "lb-card-body lb-card-body--static"
+                                : "lb-card-body"
+                            }
+                            onClick={
+                              netflix
+                                ? undefined
+                                : () => jumpToTime(b.timestamp, b.sourceUrl)
+                            }
+                            onKeyDown={
+                              netflix
+                                ? undefined
+                                : (e) => {
+                                    if (e.key === "Enter" || e.key === " ") {
+                                      e.preventDefault();
+                                      jumpToTime(b.timestamp, b.sourceUrl);
+                                    }
+                                  }
+                            }
+                            role={netflix ? undefined : "button"}
+                            tabIndex={netflix ? undefined : 0}
                           >
-                            <div className="lb-adjust-row">
-                              <span className="lb-small">Timestamp</span>
-                              <div className="lb-adjust-controls">
-                                <button
-                                  type="button"
-                                  onClick={() => adjustBiteTime(b.id, -0.5)}
-                                  className="lb-micro-btn"
-                                >
-                                  −0.5s
-                                </button>
-                                <div className="lb-time-readout">
-                                  {formatPreciseTime(b.timestamp)}
-                                </div>
-                                <button
-                                  type="button"
-                                  onClick={() => adjustBiteTime(b.id, 0.5)}
-                                  className="lb-micro-btn"
-                                >
-                                  +0.5s
-                                </button>
+                            <BiteContextLine
+                              sentenceContext={b.sentenceContext}
+                              focusWord={b.focusWord}
+                            />
+                            {b.contextTranslation ? (
+                              <div className="lb-card-translation">
+                                {b.contextTranslation}
                               </div>
+                            ) : null}
+                            {b.wordTranslation ? (
+                              <div className="lb-card-word-line">
+                                <span>{b.focusWord}</span>
+                                {" → "}
+                                {b.wordTranslation}
+                              </div>
+                            ) : null}
+                          </div>
+
+                          <div className="lb-card-footer">
+                            {netflix ? (
+                              <span
+                                className="lb-replay lb-replay--disabled"
+                                title="Replay isn't available on Netflix — open the video and find this moment manually."
+                              >
+                                {typeof b.timestamp === "number"
+                                  ? formatTime(b.timestamp)
+                                  : "—"}
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  jumpToTime(b.timestamp, b.sourceUrl);
+                                }}
+                                className="lb-replay"
+                                title="Replay moment"
+                              >
+                                {typeof b.timestamp === "number"
+                                  ? `▶ ${formatTime(b.timestamp)}`
+                                  : "▶ —"}
+                              </button>
+                            )}
+                            <div className="lb-card-meta">
+                              {src ? (
+                                <span
+                                  className="lb-source"
+                                  title={b.sourceTitle || b.sourceUrl}
+                                >
+                                  {src}
+                                </span>
+                              ) : null}
+                              {!netflix && (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setAdjustingBiteId((id) =>
+                                      id === b.id ? null : b.id,
+                                    );
+                                  }}
+                                  className="lb-btn lb-btn--ghost"
+                                >
+                                  {adjustingBiteId === b.id ? "Done" : "Adjust"}
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  deleteBite(b.id);
+                                }}
+                                className="lb-btn lb-btn--danger-ghost"
+                                title="Delete bite"
+                              >
+                                Delete
+                              </button>
                             </div>
                           </div>
-                        )}
+
+                          {!netflix &&
+                            adjustingBiteId === b.id &&
+                            typeof b.timestamp === "number" && (
+                              <div
+                                className="lb-adjust-panel"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                <div className="lb-adjust-row">
+                                  <span className="lb-small">Timestamp</span>
+                                  <div className="lb-adjust-controls">
+                                    <button
+                                      type="button"
+                                      onClick={() => adjustBiteTime(b.id, -0.5)}
+                                      className="lb-micro-btn"
+                                    >
+                                      −0.5s
+                                    </button>
+                                    <div className="lb-time-readout">
+                                      {formatPreciseTime(b.timestamp)}
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => adjustBiteTime(b.id, 0.5)}
+                                      className="lb-micro-btn"
+                                    >
+                                      +0.5s
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                            )}
+                      </div>
                     </div>
                   </li>
                 );
