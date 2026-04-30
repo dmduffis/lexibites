@@ -261,19 +261,29 @@ function seekVideoScript(time: number) {
 function BiteContextLine({
   sentenceContext,
   focusWord,
+  alignRight,
 }: {
   sentenceContext: string;
   focusWord: string;
+  alignRight: boolean;
 }) {
   const ctx = sentenceContext || "";
   const w = (focusWord || "").trim();
+  const lineStyle = alignRight
+    ? ({
+        textAlign: "start",
+        direction: "rtl",
+        whiteSpace: "normal",
+        display: "block",
+      } as const)
+    : ({ whiteSpace: "normal", display: "block" } as const);
   if (!ctx) return null;
-  if (!w) return <span className="lb-card-sentence">{ctx}</span>;
+  if (!w) return <span className="lb-card-sentence" style={lineStyle}>{ctx}</span>;
 
   const re = new RegExp(`(${escapeRegExp(w)})`, "i");
   const parts = ctx.split(re);
   return (
-    <span className="lb-card-sentence" style={{ whiteSpace: "normal" }}>
+    <span className="lb-card-sentence" style={lineStyle}>
       {parts.map((part, i) =>
         part.toLowerCase() === w.toLowerCase() ? (
           <mark key={i} className="lb-bite-highlight">
@@ -306,6 +316,19 @@ const LANGS: Array<{ code: string; label: string }> = [
   { code: "ko", label: "Korean" },
   { code: "zh", label: "Chinese" },
 ];
+
+const RTL_LANGS = new Set(["ar", "fa", "he", "ur", "yi", "ps", "dv", "ku"]);
+
+function isRtlLanguage(code: string): boolean {
+  const normalized = (code || "").trim().toLowerCase();
+  if (!normalized || normalized === "auto") return false;
+  const base = normalized.split("-")[0];
+  return RTL_LANGS.has(base);
+}
+
+function hasRtlText(text: string): boolean {
+  return /[\u0590-\u08ff\ufb1d-\ufdfd\ufe70-\ufefc]/i.test(text || "");
+}
 
 function toCsvRow(fields: Array<string | number | null | undefined>) {
   return fields
@@ -352,6 +375,9 @@ export default function App() {
   const [adjustingBiteId, setAdjustingBiteId] = useState<string | null>(null);
   const popupRef = useRef<HTMLDivElement | null>(null);
   const bitesListRef = useRef<HTMLUListElement | null>(null);
+  const sourceIsRtl =
+    isRtlLanguage(settings.sourceLang) || settings.sourceLang === "auto";
+  const targetIsRtl = isRtlLanguage(settings.targetLang);
 
   useEffect(() => {
     chrome.storage.local.get(
@@ -602,6 +628,34 @@ export default function App() {
     );
   };
 
+  const exportBitesAnkiCsv = () => {
+    const header = toCsvRow([
+      "Front",
+      "Back",
+      "Sentence",
+      "SentenceTranslation",
+      "Source",
+      "Timestamp",
+      "SavedAt",
+    ]);
+    const rows = bites.map((b) =>
+      toCsvRow([
+        b.focusWord,
+        b.wordTranslation || b.contextTranslation || "",
+        b.sentenceContext,
+        b.contextTranslation ?? "",
+        sourceLabel(b) || b.sourceUrl || "",
+        typeof b.timestamp === "number" ? formatPreciseTime(b.timestamp) : "",
+        b.createdAt,
+      ]),
+    );
+    downloadTextFile(
+      "lexibites_anki_export.csv",
+      [header, ...rows].join("\n"),
+      "text/csv",
+    );
+  };
+
   const statusClassName = (s: string) => {
     if (!s) return "lb-status";
     if (s === "Replay moment") return "lb-status lb-status--accent";
@@ -745,6 +799,13 @@ export default function App() {
                       >
                         Export JSON
                       </button>
+                      <button
+                        type="button"
+                        onClick={exportBitesAnkiCsv}
+                        className="lb-export-option"
+                      >
+                        Export Anki CSV
+                      </button>
                     </div>
                   </details>
                   <button
@@ -775,6 +836,9 @@ export default function App() {
               {bites.slice(0, 80).map((b) => {
                 const src = sourceLabel(b);
                 const netflix = isNetflixSource(b.sourceUrl);
+                const biteSourceIsRtl =
+                  sourceIsRtl &&
+                  hasRtlText(`${b.sentenceContext || ""} ${b.focusWord || ""}`);
                 return (
                   <li key={b.id}>
                     <div className="lb-card">
@@ -806,9 +870,17 @@ export default function App() {
                             <BiteContextLine
                               sentenceContext={b.sentenceContext}
                               focusWord={b.focusWord}
+                              alignRight={biteSourceIsRtl}
                             />
                             {b.contextTranslation ? (
-                              <div className="lb-card-translation">
+                              <div
+                                className="lb-card-translation"
+                                style={
+                                  targetIsRtl
+                                    ? { textAlign: "start", direction: "rtl" }
+                                    : undefined
+                                }
+                              >
                                 {b.contextTranslation}
                               </div>
                             ) : null}

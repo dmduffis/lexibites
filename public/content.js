@@ -117,7 +117,21 @@ let currentSettings = {
   targetLang: "en",
   netflixOverlayEnabled: false,
 };
+const RTL_LANGS = new Set(["ar", "fa", "he", "ur", "yi", "ps", "dv", "ku"]);
 const NETFLIX_OVERLAY_HOST_ID = "lexibites-netflix-overlay";
+const YOUTUBE_TOGGLE_KEY = "lexibitesYoutubeOverlayEnabled";
+let youtubeOverlayEnabled = true;
+
+function isRtlLanguage(code) {
+  const normalized = String(code || "").trim().toLowerCase();
+  if (!normalized || normalized === "auto") return false;
+  const base = normalized.split("-")[0];
+  return RTL_LANGS.has(base);
+}
+
+function hasRtlText(text) {
+  return /[\u0590-\u08ff\ufb1d-\ufdfd\ufe70-\ufefc]/i.test(String(text || ""));
+}
 
 function updateSitePlaybackTime(seconds) {
   if (typeof seconds !== "number" || Number.isNaN(seconds)) return;
@@ -160,11 +174,15 @@ function readSettings(data) {
     targetLang: (s.targetLang || "en").toLowerCase(),
     netflixOverlayEnabled: !!s.netflixOverlayEnabled,
   };
+  if (typeof data?.[YOUTUBE_TOGGLE_KEY] === "boolean") {
+    youtubeOverlayEnabled = data[YOUTUBE_TOGGLE_KEY];
+  }
   return currentSettings;
 }
 
-storageGet(["settings"], (data) => {
+storageGet(["settings", YOUTUBE_TOGGLE_KEY], (data) => {
   readSettings(data);
+  ensureYouTubeToggle();
   if (activeSiteAdapter?.name === "netflix") {
     const container = getCaptionContainer();
     if (container) processCaptions(container);
@@ -174,12 +192,21 @@ storageGet(["settings"], (data) => {
 
 if (hasChromeStorage()) {
   chrome.storage.onChanged.addListener((changes, areaName) => {
-    if (areaName !== "local" || !changes.settings) return;
-    readSettings({ settings: changes.settings.newValue });
+    if (areaName !== "local") return;
+    if (changes.settings) {
+      readSettings({ settings: changes.settings.newValue });
+    }
+    if (changes[YOUTUBE_TOGGLE_KEY]) {
+      youtubeOverlayEnabled = !!changes[YOUTUBE_TOGGLE_KEY].newValue;
+    }
+    refreshYouTubeToggleUi();
     if (activeSiteAdapter?.name === "netflix") {
       const container = getCaptionContainer();
       if (container) processCaptions(container);
       else clearNetflixOverlay();
+    } else if (activeSiteAdapter?.name === "youtube") {
+      const container = getCaptionContainer();
+      if (container) processCaptions(container);
     }
   });
 }
@@ -661,6 +688,72 @@ function ensureStyles() {
       .lexi-toast-text {
         text-align: center;
       }
+      .sniplex-yt-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin-left: 0;
+        margin-right: 6px;
+        flex: 0 0 auto;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        background: rgba(35, 35, 35, 0.62);
+        -webkit-backdrop-filter: blur(16px);
+        backdrop-filter: blur(16px);
+        color: #ffffff;
+        font-family: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        padding: 4px 10px 4px 6px;
+        cursor: pointer;
+        user-select: none;
+      }
+      .sniplex-yt-toggle--floating {
+        position: fixed;
+        left: 14px;
+        bottom: 72px;
+        z-index: 999997;
+      }
+      /* Pull toward the seek-bar / control junction; YouTube leaves flex gap before first right-control */
+      .sniplex-yt-toggle--docked {
+        margin-inline-start: -10px;
+      }
+      .sniplex-yt-toggle-badge {
+        width: 24px;
+        height: 24px;
+        border-radius: 999px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: #ffffff;
+        color: #f97316;
+        border: 1px solid rgba(255, 255, 255, 0.7);
+      }
+      .sniplex-yt-toggle-label {
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+      }
+      .sniplex-yt-toggle-badge .lexi-toast-icon {
+        width: 14px;
+        height: 14px;
+        color: #f97316;
+      }
+      .sniplex-yt-toggle[data-enabled="true"] {
+        background: rgba(249, 115, 22, 0.38);
+        border-color: rgba(251, 191, 36, 0.45);
+      }
+      .sniplex-yt-toggle[data-enabled="false"] {
+        background: rgba(35, 35, 35, 0.52);
+        border-color: rgba(255, 255, 255, 0.16);
+        color: rgba(255, 255, 255, 0.84);
+      }
+      .sniplex-yt-toggle[data-enabled="false"] .sniplex-yt-toggle-badge {
+        color: #64748b;
+      }
+      .sniplex-yt-toggle[data-enabled="false"] .sniplex-yt-toggle-badge .lexi-toast-icon {
+        color: #64748b;
+      }
     `;
   document.documentElement.appendChild(style);
 }
@@ -677,7 +770,7 @@ const LEXI_ICON_BODIES = {
   bookOpen: "<path d=\"M12 7v14\" /> <path d=\"M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z\" />",
   search: "<circle cx=\"11\" cy=\"11\" r=\"8\" /> <path d=\"m21 21-4.3-4.3\" />",
   star: "<path d=\"M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873l-6.158 -3.245\" />",
-  aiStar: "<path d=\"M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873l-6.158 -3.245\" /> <path d=\"M20 4v3\" /> <path d=\"M21.5 5.5h-3\" /> <path d=\"M4 18v2\" /> <path d=\"M5 19H3\" />",
+  aiStar: "<path d=\"M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z\" /> <path d=\"M5 3v3\" /> <path d=\"M6.5 4.5h-3\" /> <path d=\"M19 16v3\" /> <path d=\"M20.5 17.5h-3\" />",
   library: "<path d=\"m16 6 4 14\" /> <path d=\"M12 6v14\" /> <path d=\"M8 8v12\" /> <path d=\"M4 4v16\" />",
   sparkles: "<path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\" /> <path d=\"M20 3v4\" /> <path d=\"M22 5h-4\" /> <path d=\"M4 17v2\" /> <path d=\"M5 18H3\" />",
   wandSparkles: "<path d=\"m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72\" /> <path d=\"m14 7 3 3\" /> <path d=\"M5 6v4\" /> <path d=\"M19 14v4\" /> <path d=\"M10 2v2\" /> <path d=\"M7 8H3\" /> <path d=\"M21 16h-4\" /> <path d=\"M11 3H9\" />",
@@ -913,6 +1006,13 @@ let menuAnchorEl = null;
 let activeCaptionContainer = null;
 let captionObserver = null;
 let startScheduled = false;
+let youtubeToggleEl = null;
+let youtubeTogglePositionRaf = 0;
+let youtubeTogglePlayerEl = null;
+let youtubeTogglePlayerObserver = null;
+let captionProcessRaf = 0;
+let pendingCaptionContainer = null;
+let processingCaptions = false;
 
 function closeMenu() {
   if (menuResizeObserver) {
@@ -924,6 +1024,105 @@ function closeMenu() {
     menuEl.remove();
     menuEl = null;
   }
+}
+
+function shouldEnableInteractiveCaptions() {
+  if (activeSiteAdapter?.name === "youtube") return youtubeOverlayEnabled;
+  if (activeSiteAdapter?.name === "netflix") return !currentSettings.netflixOverlayEnabled;
+  return true;
+}
+
+function unwrapSegmentWords(seg) {
+  if (!(seg instanceof HTMLElement)) return;
+  const raw = seg.dataset.sniplexLastText || seg.textContent || "";
+  seg.textContent = raw;
+  delete seg.dataset.sniplexLastText;
+}
+
+function refreshYouTubeToggleUi() {
+  if (!youtubeToggleEl) return;
+  youtubeToggleEl.dataset.enabled = youtubeOverlayEnabled ? "true" : "false";
+  const label = youtubeToggleEl.querySelector(".sniplex-yt-toggle-label");
+  if (label) label.textContent = youtubeOverlayEnabled ? "ON" : "OFF";
+}
+
+function queueYouTubeTogglePosition() {
+  if (youtubeTogglePositionRaf) return;
+  youtubeTogglePositionRaf = requestAnimationFrame(() => {
+    youtubeTogglePositionRaf = 0;
+    positionYouTubeToggle();
+  });
+}
+
+function positionYouTubeToggle() {
+  if (!youtubeToggleEl) return;
+  const host = document.querySelector(".ytp-right-controls");
+  if (host instanceof HTMLElement) {
+    if (youtubeToggleEl.parentElement !== host) host.prepend(youtubeToggleEl);
+    youtubeToggleEl.classList.remove("sniplex-yt-toggle--floating");
+    youtubeToggleEl.classList.add("sniplex-yt-toggle--docked");
+    youtubeToggleEl.style.left = "";
+    youtubeToggleEl.style.top = "";
+    youtubeToggleEl.style.bottom = "";
+    return;
+  }
+  if (youtubeToggleEl.parentElement !== (document.body || document.documentElement)) {
+    (document.body || document.documentElement).appendChild(youtubeToggleEl);
+  }
+  youtubeToggleEl.classList.add("sniplex-yt-toggle--floating");
+  youtubeToggleEl.classList.remove("sniplex-yt-toggle--docked");
+}
+
+function bindYouTubeTogglePositioning() {
+  const player =
+    document.querySelector(".html5-video-player") ||
+    document.querySelector("#movie_player");
+  if (player instanceof HTMLElement && youtubeTogglePlayerEl !== player) {
+    if (youtubeTogglePlayerObserver) youtubeTogglePlayerObserver.disconnect();
+    youtubeTogglePlayerEl = player;
+    youtubeTogglePlayerObserver = new MutationObserver(() => queueYouTubeTogglePosition());
+    youtubeTogglePlayerObserver.observe(player, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+  }
+  queueYouTubeTogglePosition();
+}
+
+function setYoutubeOverlayEnabled(nextEnabled) {
+  youtubeOverlayEnabled = !!nextEnabled;
+  refreshYouTubeToggleUi();
+  storageSet({ [YOUTUBE_TOGGLE_KEY]: youtubeOverlayEnabled });
+  const container = getCaptionContainer();
+  if (container) processCaptions(container);
+}
+
+function ensureYouTubeToggle() {
+  if (activeSiteAdapter?.name !== "youtube") return;
+  ensureStyles();
+  if (youtubeToggleEl && youtubeToggleEl.isConnected) {
+    refreshYouTubeToggleUi();
+    bindYouTubeTogglePositioning();
+    return;
+  }
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "sniplex-yt-toggle";
+  btn.setAttribute("aria-label", "Toggle LexiBites captions");
+  btn.innerHTML = `
+    <span class="sniplex-yt-toggle-badge">${lexiIconSvg("cookie")}</span>
+    <span class="sniplex-yt-toggle-label">ON</span>
+  `;
+  btn.addEventListener("click", () => {
+    setYoutubeOverlayEnabled(!youtubeOverlayEnabled);
+  });
+  youtubeToggleEl = btn;
+  (document.body || document.documentElement).appendChild(btn);
+  refreshYouTubeToggleUi();
+  bindYouTubeTogglePositioning();
+  queueYouTubeTogglePosition();
 }
 
 function disconnectCaptionObserver() {
@@ -940,6 +1139,17 @@ function scheduleStart() {
   requestAnimationFrame(() => {
     startScheduled = false;
     start();
+  });
+}
+
+function scheduleProcessCaptions(container) {
+  pendingCaptionContainer = container;
+  if (captionProcessRaf) return;
+  captionProcessRaf = requestAnimationFrame(() => {
+    captionProcessRaf = 0;
+    const next = pendingCaptionContainer;
+    pendingCaptionContainer = null;
+    if (next && next.isConnected) processCaptions(next);
   });
 }
 
@@ -1425,6 +1635,10 @@ function openMenu(anchorEl, word, captionText) {
   const tEnd = typeof nowT === "number" ? nowT : null;
 
   loadSettings(() => {
+    const sourceIsRtl =
+      isRtlLanguage(currentSettings.sourceLang) ||
+      (currentSettings.sourceLang === "auto" &&
+        hasRtlText(`${word} ${lineContext}`));
     const menu = document.createElement("div");
     menu.className = "sniplex-menu";
     menu.innerHTML = `
@@ -1462,6 +1676,25 @@ function openMenu(anchorEl, word, captionText) {
     const translationTextEl = menu.querySelector("#sniplex-translation-text");
     const wordTranslationEl = menu.querySelector("#sniplex-word-translation");
     const contextNoteEl = menu.querySelector("#sniplex-context-note");
+    const wordTitleEl = menu.querySelector(".sniplex-wordtitle");
+    const menuContextEl = menu.querySelector(".sniplex-menu-context");
+
+    if (wordTitleEl) {
+      wordTitleEl.style.direction = sourceIsRtl ? "rtl" : "ltr";
+      wordTitleEl.style.textAlign = sourceIsRtl ? "right" : "left";
+    }
+    if (menuContextEl) {
+      menuContextEl.style.direction = sourceIsRtl ? "rtl" : "ltr";
+      menuContextEl.style.textAlign = sourceIsRtl ? "right" : "left";
+    }
+    if (wordTranslationEl) {
+      wordTranslationEl.style.direction = "ltr";
+      wordTranslationEl.style.textAlign = "left";
+    }
+    if (translationTextEl) {
+      translationTextEl.style.direction = "ltr";
+      translationTextEl.style.textAlign = "left";
+    }
 
     const translateBase = cleanSentence || lineContext;
 
@@ -1576,9 +1809,10 @@ function openMenu(anchorEl, word, captionText) {
       }
 
       if (action === "save-bite") {
+        const sentenceToSave = translatingFor || lineContext || cleanCaption;
         saveBite({
           focusWord: word,
-          sentenceContext: lineContext || cleanCaption,
+          sentenceContext: sentenceToSave,
           wordTranslation: latestWordTranslation || "",
           contextTranslation: latestTranslation
             ? stripCaptionMeta(latestTranslation)
@@ -1611,33 +1845,46 @@ document.addEventListener("keydown", (e) => {
 
 // -------------------- Observe captions --------------------
 function processCaptions(container) {
-  ensureStyles();
+  if (processingCaptions) return;
+  processingCaptions = true;
+  try {
+    ensureStyles();
+    ensureYouTubeToggle();
 
-  const segs = getCaptionSegments(container);
-  if (activeSiteAdapter?.name === "netflix" && currentSettings.netflixOverlayEnabled) {
-    renderNetflixOverlay(container, segs);
-  } else {
-    if (activeSiteAdapter?.name === "netflix") clearNetflixOverlay();
-    segs.forEach(wrapSegmentWords);
-  }
-
-  const latest = getCaptionText(container);
-  const t = getVideoTimeSeconds();
-
-  if (latest && typeof t === "number") {
-    pushCaptionHistory(latest, t);
-    storageSet({
-      latestCaption: latest,
-      latestCaptionMeta: {
-        url: location.href,
-        t,
-        at: new Date().toISOString(),
-      },
-    });
+    const segs = getCaptionSegments(container);
+    if (activeSiteAdapter?.name === "netflix" && currentSettings.netflixOverlayEnabled) {
+      renderNetflixOverlay(container, segs);
+    } else {
+      if (activeSiteAdapter?.name === "netflix") clearNetflixOverlay();
+      if (shouldEnableInteractiveCaptions()) {
+        segs.forEach(wrapSegmentWords);
+      } else {
+        segs.forEach(unwrapSegmentWords);
+        closeMenu();
+      }
+    }
+  
+    const latest = getCaptionText(container);
+    const t = getVideoTimeSeconds();
+  
+    if (latest && typeof t === "number") {
+      pushCaptionHistory(latest, t);
+      storageSet({
+        latestCaption: latest,
+        latestCaptionMeta: {
+          url: location.href,
+          t,
+          at: new Date().toISOString(),
+        },
+      });
+    }
+  } finally {
+    processingCaptions = false;
   }
 }
 
 function start() {
+  ensureYouTubeToggle();
   const container = getCaptionContainer();
   if (!container) {
     if (activeCaptionContainer && !activeCaptionContainer.isConnected) {
@@ -1647,14 +1894,14 @@ function start() {
   }
 
   if (container === activeCaptionContainer && captionObserver) {
-    processCaptions(container);
+    scheduleProcessCaptions(container);
     return true;
   }
 
   disconnectCaptionObserver();
   activeCaptionContainer = container;
 
-  processCaptions(container);
+  scheduleProcessCaptions(container);
 
   if (container.dataset.sniplexClick !== "1") {
     container.addEventListener("click", (e) => {
@@ -1680,7 +1927,7 @@ function start() {
       scheduleStart();
       return;
     }
-    processCaptions(container);
+    scheduleProcessCaptions(container);
   });
   captionObserver.observe(container, {
     subtree: true,
@@ -1709,6 +1956,12 @@ if (document.documentElement) {
 }
 
 window.addEventListener("pageshow", scheduleStart);
+window.addEventListener("resize", queueYouTubeTogglePosition, { passive: true });
+window.addEventListener("scroll", queueYouTubeTogglePosition, { passive: true });
+document.addEventListener("fullscreenchange", queueYouTubeTogglePosition);
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) scheduleStart();
+  if (!document.hidden) {
+    scheduleStart();
+    queueYouTubeTogglePosition();
+  }
 });

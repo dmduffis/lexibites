@@ -547,7 +547,7 @@ body {
 /* Bite cards — raised “app tile” look (rounded + solid base shadow) */
 .lb-list {
   margin: var(--space-3) 0 0;
-  padding: 0;
+  padding: 0 0 6px 0;
   max-height: 320px;
   overflow: auto;
   display: flex;
