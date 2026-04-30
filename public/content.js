@@ -508,6 +508,23 @@ function ensureStyles() {
         margin-bottom: 8px;
         font-weight: 400;
       }
+      .sniplex-context-note {
+        display: flex;
+        align-items: flex-start;
+        gap: 6px;
+        font-size: 12px;
+        line-height: 17px;
+        color: #6d28d9;
+        margin: -4px 0 8px 0;
+        font-weight: 500;
+      }
+      .sniplex-context-note-icon {
+        width: 14px;
+        height: 14px;
+        color: #7c3aed;
+        flex-shrink: 0;
+        margin-top: 1px;
+      }
       .sniplex-word-highlight {
         background: #fef3c7;
         color: #111111;
@@ -659,8 +676,11 @@ const LEXI_ICON_BODIES = {
   sprout: "<path d=\"M7 20h10\" /> <path d=\"M10 20c5.5-2.5.8-6.4 3-10\" /> <path d=\"M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z\" /> <path d=\"M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z\" />",
   bookOpen: "<path d=\"M12 7v14\" /> <path d=\"M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z\" />",
   search: "<circle cx=\"11\" cy=\"11\" r=\"8\" /> <path d=\"m21 21-4.3-4.3\" />",
+  star: "<path d=\"M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873l-6.158 -3.245\" />",
+  aiStar: "<path d=\"M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873l-6.158 -3.245\" /> <path d=\"M20 4v3\" /> <path d=\"M21.5 5.5h-3\" /> <path d=\"M4 18v2\" /> <path d=\"M5 19H3\" />",
   library: "<path d=\"m16 6 4 14\" /> <path d=\"M12 6v14\" /> <path d=\"M8 8v12\" /> <path d=\"M4 4v16\" />",
   sparkles: "<path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\" /> <path d=\"M20 3v4\" /> <path d=\"M22 5h-4\" /> <path d=\"M4 17v2\" /> <path d=\"M5 18H3\" />",
+  wandSparkles: "<path d=\"m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72\" /> <path d=\"m14 7 3 3\" /> <path d=\"M5 6v4\" /> <path d=\"M19 14v4\" /> <path d=\"M10 2v2\" /> <path d=\"M7 8H3\" /> <path d=\"M21 16h-4\" /> <path d=\"M11 3H9\" />",
   refreshCw: "<path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\" /> <path d=\"M21 3v5h-5\" /> <path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\" /> <path d=\"M8 16H3v5\" />",
   penLine: "<path d=\"M12 20h9\" /> <path d=\"M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z\" />",
   target: "<circle cx=\"12\" cy=\"12\" r=\"10\" /> <circle cx=\"12\" cy=\"12\" r=\"6\" /> <circle cx=\"12\" cy=\"12\" r=\"2\" />",
@@ -1416,6 +1436,7 @@ function openMenu(anchorEl, word, captionText) {
         <div class="sniplex-menu-context">${escapeHtml(lineContext)}</div>
         <div class="sniplex-translation">
           <div class="sniplex-word-translation" id="sniplex-word-translation"></div>
+          <div class="sniplex-context-note" id="sniplex-context-note"></div>
           <div class="sniplex-line-translation" id="sniplex-translation-text"></div>
         </div>
         <div class="sniplex-row sniplex-row-single">
@@ -1440,11 +1461,13 @@ function openMenu(anchorEl, word, captionText) {
 
     const translationTextEl = menu.querySelector("#sniplex-translation-text");
     const wordTranslationEl = menu.querySelector("#sniplex-word-translation");
+    const contextNoteEl = menu.querySelector("#sniplex-context-note");
 
-    const translateBase = lineContext || cleanSentence;
+    const translateBase = cleanSentence || lineContext;
 
     let latestTranslation = "";
     let latestWordTranslation = "";
+    let latestContextNote = "";
     let translatingFor = translateBase;
 
     function setTranslation(text, wordTranslated) {
@@ -1476,18 +1499,48 @@ function openMenu(anchorEl, word, captionText) {
       }
     }
 
+    function setContextNote(note) {
+      latestContextNote = normalizeSpaces(note || "")
+        .replace(/^context:\s*/i, "")
+        .replace(/\bphrase:\s*none\.?\s*/i, "")
+        .trim();
+      if (contextNoteEl) {
+        if (!latestContextNote) {
+          contextNoteEl.textContent = "";
+          return;
+        }
+        contextNoteEl.innerHTML =
+          lexiIconSvg("aiStar").replace(
+            "class=\"lexi-toast-icon\"",
+            "class=\"sniplex-context-note-icon\"",
+          ) + `<span>${escapeHtml(latestContextNote)}</span>`;
+      }
+    }
+
     function doTranslate(text) {
       const clean = normalizeSpaces(text);
       translatingFor = clean;
       setWordLine("");
+      setContextNote("");
       setTranslation("Translating…", null);
       if (!clean) {
         setTranslation("No text to translate.", null);
         return;
       }
-      requestContextWordTranslation(normalizeSpaces(word), clean, (wordResp) => {
+      const contextSentence = cleanSentence || clean;
+      requestContextWordTranslation(normalizeSpaces(word), contextSentence, (wordResp) => {
         if (wordResp?.ok && wordResp.translated) {
           setWordLine(wordResp.translated);
+          if (wordResp.contextNote) {
+            setContextNote(wordResp.contextNote);
+          }
+          if (wordResp.translatedSentence) {
+            setTranslation(
+              stripCaptionMeta(wordResp.translatedSentence) || "(empty)",
+              wordResp.translated,
+            );
+            return;
+          }
         } else {
           requestTranslation(normalizeSpaces(word), (fallbackResp) => {
             if (fallbackResp?.ok && fallbackResp.translated) {
@@ -1496,7 +1549,7 @@ function openMenu(anchorEl, word, captionText) {
           });
         }
 
-        requestTranslation(clean, (resp) => {
+        requestTranslation(contextSentence, (resp) => {
           if (!resp?.ok) {
             setTranslation(resp?.error || "Translation failed.", null);
             return;

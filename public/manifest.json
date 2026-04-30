@@ -15,7 +15,10 @@
     "https://youtu.be/*",
     "https://www.netflix.com/*",
     "https://api.deepl.com/*",
-    "https://api-free.deepl.com/*"
+    "https://api-free.deepl.com/*",
+    "https://translate-api.taia.io/*",
+    "https://translation.googleapis.com/*",
+    "https://api.openai.com/*"
   ],
   "background": {
     "service_worker": "background.js",
