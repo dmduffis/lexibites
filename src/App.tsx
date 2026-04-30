@@ -164,6 +164,100 @@ function isNetflixSource(sourceUrl: string | undefined): boolean {
   }
 }
 
+/** Extract YouTube video id from watch, shorts, live, or youtu.be URLs */
+function youtubeVideoId(urlStr: string): string | null {
+  try {
+    const u = new URL(urlStr);
+    const host = u.hostname.replace(/^www\./, "");
+    if (host === "youtu.be") {
+      const id = u.pathname.replace(/^\//, "").split("/")[0];
+      return id || null;
+    }
+    if (
+      host === "youtube.com" ||
+      host === "m.youtube.com" ||
+      host.endsWith(".youtube.com")
+    ) {
+      if (u.pathname === "/watch") {
+        return u.searchParams.get("v");
+      }
+      if (u.pathname.startsWith("/shorts/")) {
+        return u.pathname.split("/")[2] || null;
+      }
+      if (u.pathname.startsWith("/live/")) {
+        return u.pathname.split("/")[2] || null;
+      }
+    }
+  } catch {
+    /* ignore */
+  }
+  return null;
+}
+
+/** Watch URL with `t=` (seconds) for opening the right moment in a new tab */
+function withYouTubeTimeParam(urlStr: string, tSec: number): string {
+  const t = String(Math.max(0, Math.floor(tSec)));
+  try {
+    const u = new URL(urlStr);
+    const host = u.hostname.replace(/^www\./, "");
+    if (host === "youtu.be") {
+      u.searchParams.set("t", t);
+      return u.toString();
+    }
+    if (
+      host === "youtube.com" ||
+      host === "m.youtube.com" ||
+      host.endsWith(".youtube.com")
+    ) {
+      if (u.pathname === "/watch") {
+        u.searchParams.set("t", t);
+        return u.toString();
+      }
+      if (u.pathname.startsWith("/shorts/")) {
+        const id = u.pathname.split("/")[2];
+        if (id) {
+          const w = new URL(`https://www.youtube.com/watch?v=${id}`);
+          w.searchParams.set("t", t);
+          return w.toString();
+        }
+      }
+    }
+  } catch {
+    /* ignore */
+  }
+  return urlStr;
+}
+
+async function findYouTubeTabByVideoId(
+  videoId: string,
+): Promise<number | undefined> {
+  const patterns = [
+    "https://www.youtube.com/*",
+    "https://youtube.com/*",
+    "https://m.youtube.com/*",
+    "https://youtu.be/*",
+  ];
+  const tabs = await chrome.tabs.query({ url: patterns });
+  for (const tab of tabs) {
+    if (tab.id == null || !tab.url) continue;
+    if (youtubeVideoId(tab.url) === videoId) {
+      return tab.id;
+    }
+  }
+  return undefined;
+}
+
+function seekVideoScript(time: number) {
+  const v = document.querySelector("video") as HTMLVideoElement | null;
+  if (!v) return;
+  const onSeeked = () => {
+    v.removeEventListener("seeked", onSeeked);
+    v.play?.();
+  };
+  v.addEventListener("seeked", onSeeked, { once: true });
+  v.currentTime = time;
+}
+
 function BiteContextLine({
   sentenceContext,
   focusWord,
@@ -399,28 +493,71 @@ export default function App() {
     }
 
     const target = Math.max(0, t - REPLAY_LEAD_IN);
+    const saved = (sourceUrl || "").trim();
 
+    /** YouTube: seek the tab that has this video, or open it at `t=` */
+    const vid = saved ? youtubeVideoId(saved) : null;
+    if (vid) {
+      const tabId = await findYouTubeTabByVideoId(vid);
+      if (tabId != null) {
+        await chrome.tabs.update(tabId, { active: true });
+        await new Promise((r) => setTimeout(r, 120));
+        await chrome.scripting.executeScript({
+          target: { tabId },
+          args: [target],
+          func: seekVideoScript as (time: number) => void,
+        });
+        setStatus("Replay moment");
+        setTimeout(() => setStatus(""), 1200);
+        return;
+      }
+      const openUrl = withYouTubeTimeParam(saved, target);
+      await chrome.tabs.create({ url: openUrl });
+      setStatus("Opening that video…");
+      setTimeout(() => setStatus(""), 1600);
+      return;
+    }
+
+    /** Other URLs: try same-page tab, else open saved URL (best effort) */
+    if (saved) {
+      try {
+        const origin = new URL(saved).origin;
+        const loose = await chrome.tabs.query({ url: `${origin}/*` });
+        for (const tab of loose) {
+          if (tab.id == null || !tab.url) continue;
+          if (tab.url.split(/[?#]/)[0] === saved.split(/[?#]/)[0]) {
+            await chrome.tabs.update(tab.id, { active: true });
+            await new Promise((r) => setTimeout(r, 120));
+            await chrome.scripting.executeScript({
+              target: { tabId: tab.id },
+              args: [target],
+              func: seekVideoScript as (time: number) => void,
+            });
+            setStatus("Replay moment");
+            setTimeout(() => setStatus(""), 1200);
+            return;
+          }
+        }
+      } catch {
+        /* fall through */
+      }
+      await chrome.tabs.create({ url: saved });
+      setStatus("Opening saved page…");
+      setTimeout(() => setStatus(""), 1600);
+      return;
+    }
+
+    /** Legacy bite with no URL — seek whatever video is in the active tab */
     const [activeTab] = await chrome.tabs.query({
       active: true,
       currentWindow: true,
     });
     if (!activeTab?.id) return;
 
-    chrome.scripting.executeScript({
+    await chrome.scripting.executeScript({
       target: { tabId: activeTab.id },
       args: [target],
-      func: (time: number) => {
-        const v = document.querySelector("video") as HTMLVideoElement | null;
-        if (!v) return;
-
-        const onSeeked = () => {
-          v.removeEventListener("seeked", onSeeked);
-          v.play?.();
-        };
-
-        v.addEventListener("seeked", onSeeked, { once: true });
-        v.currentTime = time;
-      },
+      func: seekVideoScript as (time: number) => void,
     });
 
     setStatus("Replay moment");
@@ -545,14 +682,14 @@ export default function App() {
                   <button
                     type="button"
                     onClick={exportBitesCsv}
-                    className="lb-btn lb-btn--secondary"
+                    className="lb-btn lb-btn--primary lb-btn--toolbar"
                   >
                     Export CSV
                   </button>
                   <button
                     type="button"
                     onClick={clearBites}
-                    className="lb-btn lb-btn--secondary"
+                    className="lb-btn lb-btn--secondary lb-btn--toolbar"
                   >
                     Clear all
                   </button>

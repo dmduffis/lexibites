@@ -316,13 +316,23 @@ function saveSettings(partial, cb) {
 
 // -------------------- Styles + UI --------------------
 function ensureLexiBitesFonts() {
-  if (document.getElementById("lexibites-fonts")) return;
-  const link = document.createElement("link");
-  link.id = "lexibites-fonts";
-  link.rel = "stylesheet";
-  link.href =
-    "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap";
-  (document.head || document.documentElement).appendChild(link);
+  const head = document.head || document.documentElement;
+  if (!document.getElementById("lexibites-fonts-ui")) {
+    const link = document.createElement("link");
+    link.id = "lexibites-fonts-ui";
+    link.rel = "stylesheet";
+    link.href =
+      "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap";
+    head.appendChild(link);
+  }
+  if (!document.getElementById("lexibites-fonts-heading")) {
+    const link = document.createElement("link");
+    link.id = "lexibites-fonts-heading";
+    link.rel = "stylesheet";
+    link.href =
+      "https://api.fontshare.com/v2/css?f[]=clash-display@400,500,600,700&display=swap";
+    head.appendChild(link);
+  }
 }
 
 function ensureStyles() {
@@ -354,7 +364,7 @@ function ensureStyles() {
         color: #111111 !important;
         text-shadow: none !important;
         -webkit-text-fill-color: #111111 !important;
-        outline: 2px solid #f97316;
+        outline: 2px solid #4f46e5;
         outline-offset: 1px;
       }
   
@@ -362,18 +372,16 @@ function ensureStyles() {
         position: fixed;
         z-index: 999999;
         font-family: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
-        background: rgba(255, 255, 255, 0.95);
+        background: #ffffff;
         color: #111111;
-        border: 1px solid #e8e7e4;
-        border-radius: 14px;
+        border: 1px solid #ebebeb;
+        border-radius: 16px;
         padding: 14px;
         min-width: 240px;
         max-width: min(300px, calc(100vw - 24px));
         font-size: 13px;
         line-height: 20px;
-        box-shadow: 0 2px 16px rgba(17, 17, 17, 0.07);
-        backdrop-filter: blur(12px) saturate(1.1);
-        -webkit-backdrop-filter: blur(12px) saturate(1.1);
+        box-shadow: 0 2px 16px rgba(17, 17, 17, 0.06);
         overflow: hidden;
       }
       .sniplex-menu::before {
@@ -383,8 +391,8 @@ function ensureStyles() {
         left: 0;
         right: 0;
         height: 3px;
-        background: linear-gradient(90deg, #7c3aed 0%, #f97316 100%);
-        border-radius: 14px 14px 0 0;
+        background: #6d28d9;
+        border-radius: 16px 16px 0 0;
       }
   
       .sniplex-menu-head {
@@ -396,21 +404,21 @@ function ensureStyles() {
       }
   
       .sniplex-brand {
-        font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+        font-family: 'Clash Display', 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
         font-size: 14px;
-        font-weight: 600;
+        font-weight: 700;
         letter-spacing: -0.02em;
         color: #111111;
       }
       .sniplex-brand-a { color: #111111; }
-      .sniplex-brand-b { color: #7c3aed; }
+      .sniplex-brand-b { color: #6d28d9; }
   
       .sniplex-close {
-        border: 1px solid #e5e7eb;
-        background: #fafaf9;
-        color: #6b7280;
-        width: 30px;
-        height: 30px;
+        border: 1px solid #e2e8f0;
+        background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+        color: #111111;
+        width: 32px;
+        height: 32px;
         border-radius: 999px;
         cursor: pointer;
         display: inline-flex;
@@ -418,18 +426,39 @@ function ensureStyles() {
         justify-content: center;
         line-height: 1;
         font-size: 18px;
+        font-weight: 600;
         padding: 0;
         flex: 0 0 auto;
-        transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.95),
+          0 2px 0 #e2e8f0,
+          0 4px 10px rgba(15, 23, 42, 0.07);
+        transition:
+          background 0.15s ease,
+          border-color 0.15s ease,
+          color 0.15s ease,
+          box-shadow 0.15s ease,
+          transform 0.12s ease;
       }
       .sniplex-close:hover {
-        background: #ffffff;
-        border-color: #d1d5db;
-        color: #111111;
+        background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+        border-color: #cbd5e1;
+        box-shadow:
+          inset 0 1px 0 #ffffff,
+          0 3px 0 #cbd5e1,
+          0 6px 14px rgba(15, 23, 42, 0.09);
+        transform: translateY(-1px);
+      }
+      .sniplex-close:active {
+        transform: translateY(1px);
+        box-shadow:
+          inset 0 2px 4px rgba(148, 163, 184, 0.25),
+          0 1px 0 #e2e8f0,
+          0 2px 6px rgba(15, 23, 42, 0.06);
       }
   
       .sniplex-wordtitle {
-        font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+        font-family: 'Clash Display', 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
         font-size: 17px;
         font-weight: 600;
         margin: 0 0 8px 0;
@@ -514,24 +543,55 @@ function ensureStyles() {
       .sniplex-row-single .sniplex-btn { flex: 1; min-width: 0; }
       .sniplex-btn {
         flex: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
         font-family: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
         font-size: 13px;
-        font-weight: 600;
-        border: none;
-        background: #f97316;
+        font-weight: 700;
+        letter-spacing: 0.01em;
+        border: 1px solid #c2410c;
+        background: linear-gradient(180deg, #fb923c 0%, #f97316 48%, #ea580c 100%);
         color: #ffffff;
-        padding: 10px 16px;
-        border-radius: 999px;
+        padding: 14px 20px;
+        min-height: 48px;
+        border-radius: 26px;
         cursor: pointer;
         user-select: none;
         min-width: 0;
-        transition: background 0.18s ease, transform 0.18s ease;
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.28),
+          0 2px 0 #c2410c,
+          0 7px 18px rgba(249, 115, 22, 0.38);
+        transition:
+          background 0.15s ease,
+          border-color 0.15s ease,
+          box-shadow 0.15s ease,
+          transform 0.12s ease,
+          filter 0.15s ease;
       }
       .sniplex-btn:hover {
-        background: #ea580c;
+        background: linear-gradient(180deg, #fdba74 0%, #fb923c 50%, #f97316 100%);
+        border-color: #ea580c;
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.35),
+          0 3px 0 #9a3412,
+          0 10px 22px rgba(249, 115, 22, 0.42);
+        transform: translateY(-1px);
+        filter: saturate(1.05);
       }
       .sniplex-btn:active {
-        background: #c2410c;
+        transform: translateY(1px);
+        background: linear-gradient(180deg, #f97316 0%, #ea580c 55%, #c2410c 100%);
+        box-shadow:
+          inset 0 2px 5px rgba(0, 0, 0, 0.12),
+          0 1px 0 #c2410c,
+          0 2px 8px rgba(194, 65, 12, 0.28);
+        filter: saturate(0.98);
+      }
+      .sniplex-btn .lexi-toast-icon {
+        color: #ffffff;
       }
   
       .sniplex-toast {
@@ -545,17 +605,36 @@ function ensureStyles() {
         transition: opacity 0.18s ease, transform 0.18s ease;
       }
       .sniplex-toast.lexi-toast {
-        background: #fff7ed;
-        color: #422006;
-        border: 1px solid rgba(251, 191, 36, 0.4);
+        /* Pale yellow speech bubble + Lucide icon (no emoji font) */
+        background: #fffbeb;
+        color: #1c1917;
+        border: 1px solid #fde68a;
         padding: 10px 18px;
         border-radius: 999px;
-        font: 500 13px/1.45 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+        font: 500 13px/1.5 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
         max-width: min(92vw, 380px);
         white-space: normal;
         text-align: center;
-        box-shadow: none;
+        box-shadow: 0 2px 10px rgba(17, 17, 17, 0.06);
         -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+      }
+      .lexi-toast-inner {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        vertical-align: middle;
+      }
+      .lexi-toast-icon {
+        flex-shrink: 0;
+        width: 18px;
+        height: 18px;
+        color: #6d28d9;
+      }
+      .lexi-toast-text {
+        text-align: center;
       }
     `;
   document.documentElement.appendChild(style);
@@ -567,43 +646,81 @@ let toastTimer = null;
 /** Lexi toast duration (ms) — non-blocking, ~1.8s */
 const LEXI_TOAST_MS = 1800;
 
-function randomLexiLine(pool) {
+const LEXI_ICON_BODIES = {
+  thumbsUp: "<path d=\"M7 10v12\" /> <path d=\"M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z\" />",
+  sprout: "<path d=\"M7 20h10\" /> <path d=\"M10 20c5.5-2.5.8-6.4 3-10\" /> <path d=\"M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z\" /> <path d=\"M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z\" />",
+  bookOpen: "<path d=\"M12 7v14\" /> <path d=\"M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z\" />",
+  search: "<circle cx=\"11\" cy=\"11\" r=\"8\" /> <path d=\"m21 21-4.3-4.3\" />",
+  library: "<path d=\"m16 6 4 14\" /> <path d=\"M12 6v14\" /> <path d=\"M8 8v12\" /> <path d=\"M4 4v16\" />",
+  sparkles: "<path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\" /> <path d=\"M20 3v4\" /> <path d=\"M22 5h-4\" /> <path d=\"M4 17v2\" /> <path d=\"M5 18H3\" />",
+  refreshCw: "<path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\" /> <path d=\"M21 3v5h-5\" /> <path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\" /> <path d=\"M8 16H3v5\" />",
+  penLine: "<path d=\"M12 20h9\" /> <path d=\"M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z\" />",
+  target: "<circle cx=\"12\" cy=\"12\" r=\"10\" /> <circle cx=\"12\" cy=\"12\" r=\"6\" /> <circle cx=\"12\" cy=\"12\" r=\"2\" />",
+  listMusic: "<path d=\"M21 15V6\" /> <path d=\"M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z\" /> <path d=\"M12 12H3\" /> <path d=\"M16 6H3\" /> <path d=\"M12 18H3\" />",
+  repeat2: "<path d=\"m2 9 3-3 3 3\" /> <path d=\"M13 18H7a2 2 0 0 1-2-2V6\" /> <path d=\"m22 15-3 3-3-3\" /> <path d=\"M11 6h6a2 2 0 0 1 2 2v10\" />",
+  eye: "<path d=\"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0\" /> <circle cx=\"12\" cy=\"12\" r=\"3\" />",
+  leaf: "<path d=\"M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z\" /> <path d=\"M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12\" />",
+  zap: "<path d=\"M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z\" />",
+  headphones: "<path d=\"M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3\" />",
+  brain: "<path d=\"M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z\" /> <path d=\"M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z\" /> <path d=\"M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4\" /> <path d=\"M17.599 6.5a3 3 0 0 0 .399-1.375\" /> <path d=\"M6.003 5.125A3 3 0 0 0 6.401 6.5\" /> <path d=\"M3.477 10.896a4 4 0 0 1 .585-.396\" /> <path d=\"M19.938 10.5a4 4 0 0 1 .585.396\" /> <path d=\"M6 18a4 4 0 0 1-1.967-.516\" /> <path d=\"M19.967 17.484A4 4 0 0 1 18 18\" />",
+  footprints: "<path d=\"M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z\" /> <path d=\"M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z\" /> <path d=\"M16 17h4\" /> <path d=\"M4 13h4\" />",
+  ear: "<path d=\"M6 8.5a6.5 6.5 0 1 1 13 0c0 6-6 6-6 10a3.5 3.5 0 1 1-7 0\" /> <path d=\"M15 8.5a2.5 2.5 0 0 0-5 0v1a2 2 0 1 1 0 4\" />",
+  check: "<path d=\"M20 6 9 17l-5-5\" />",
+  cookie: "<path d=\"M12 2a10 10 0 1 0 10 10 4 4 0 0 1-5-5 4 4 0 0 1-5-5\" /> <path d=\"M8.5 8.5v.01\" /> <path d=\"M16 15.5v.01\" /> <path d=\"M12 12v.01\" /> <path d=\"M11 17v.01\" /> <path d=\"M7 14v.01\" />",
+  flame: "<path d=\"M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z\" />",
+  pin: "<path d=\"M12 17v5\" /> <path d=\"M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z\" />",
+  volume2: "<path d=\"M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z\" /> <path d=\"M16 9a5 5 0 0 1 0 6\" /> <path d=\"M19.364 18.364a9 9 0 0 0 0-12.728\" />",
+  music: "<path d=\"M9 18V5l12-2v13\" /> <circle cx=\"6\" cy=\"18\" r=\"3\" /> <circle cx=\"18\" cy=\"16\" r=\"3\" />",
+  puzzle: "<path d=\"M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z\" />",
+  moon: "<path d=\"M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z\" />"
+};
+
+/** Inline SVG for toast — Lucide stroke icons */
+function lexiIconSvg(iconKey) {
+  const body = LEXI_ICON_BODIES[iconKey] || LEXI_ICON_BODIES.sparkles;
+  return (
+    '<svg class="lexi-toast-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    body +
+    "</svg>"
+  );
+}
+
+function lexiToastEscapeHtml(s) {
+  return String(s)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function randomLexiEntry(pool) {
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
-/** Lifetime totals — calm, under ~8 words; one light emoji */
 const LIFETIME_MILESTONE_LEVELS = [3, 5, 10, 20, 50];
 const LIFETIME_MILESTONE_COPY = {
-  3: "Nice start. ✨",
-  5: "You're getting into it. 🌱",
-  10: "That's building. 📚",
-  20: "You're starting to notice patterns. 🔍",
-  50: "Fifty bites. That's a real library. 📖",
+  3: { text: "Nice start.", icon: "thumbsUp" },
+  5: { text: "You're getting into it.", icon: "sprout" },
+  10: { text: "That's building.", icon: "bookOpen" },
+  20: { text: "You're starting to notice patterns.", icon: "search" },
+  50: { text: "Fifty bites. That's a real library.", icon: "library" },
 };
 
-/** Soft guidance when many saves today — light emoji, never blocking */
 const GUIDANCE_MESSAGES = [
-  "That's a lot of good bites. 🍯",
-  "Want to revisit a few? 🔁",
-  "Saving is step one. 📝",
-  "Coming back is where it sticks. 🎯",
-  "Your library is filling up nicely. 📚",
-  "Hearing it again is half the lesson. 🔂",
-  "When you can, peek at your list. 👀",
-  "Review is where it really lands. 🌿",
+  { text: "That's a lot of good bites.", icon: "sparkles" },
+  { text: "Want to revisit a few?", icon: "refreshCw" },
+  { text: "Saving is step one.", icon: "penLine" },
+  { text: "Coming back is where it sticks.", icon: "target" },
+  { text: "Your library is filling up nicely.", icon: "bookOpen" },
+  { text: "Hearing it again is half the lesson.", icon: "listMusic" },
+  { text: "When you can, peek at your list.", icon: "eye" },
+  { text: "Review is where it really lands.", icon: "leaf" },
 ];
 
-/** After this many saves today, guidance may appear (soft, probabilistic) */
 const GUIDANCE_MIN_SAVES_TODAY = 13;
-/** Min lifetime saves since last guidance toast */
 const GUIDANCE_SAVE_GAP = 6;
-/** Chance to show guidance when eligible (keeps it rare) */
 const GUIDANCE_CHANCE = 0.18;
 
-/**
- * Mark milestones already passed so we don't toast old tiers on upgrade.
- * Current exact total still toasts if not yet recorded.
- */
 function applyMilestoneBackfill(seen, saveCount) {
   const s = { ...(seen || {}) };
   for (const m of LIFETIME_MILESTONE_LEVELS) {
@@ -614,49 +731,44 @@ function applyMilestoneBackfill(seen, saveCount) {
   return s;
 }
 
-/** First few saves — gentle, one emoji each */
 const LEXI_SAVE_EARLY = [
-  "Nice catch. ✨",
-  "That's a good word. 🎯",
-  "Good start. 🌱",
+  { text: "Nice catch.", icon: "thumbsUp" },
+  { text: "That's a good word.", icon: "target" },
+  { text: "Good start.", icon: "sprout" },
 ];
 
-/** Steady usage — light variety */
 const LEXI_SAVE_FREQUENT = [
-  "You're picking these up faster. ⚡",
-  "That instinct again. 🔁",
-  "You spot interesting words fast. 👀",
+  { text: "You're picking these up faster.", icon: "zap" },
+  { text: "That instinct again.", icon: "repeat2" },
+  { text: "You spot interesting words fast.", icon: "eye" },
 ];
 
-/** Main rotating pool — word-first (you tap a word); one emoji per toast */
 const LEXI_SAVE_GENERAL = [
-  "That's a good word. ✨",
-  "Nice catch. 🎯",
-  "You'll hear this word again. 🎧",
-  "That word's worth remembering. 📝",
-  "Good instinct. 💡",
-  "That word will stick. 🧠",
-  "Keep going. 🚶",
-  "You're building your ear. 👂",
-  "That's how it clicks. 💡",
-  "Small bite, big meaning. 🍪",
-  "Saved. Come back to it. 🔁",
-  "Love that word. 🌶️",
-  "Noted for replay. 📌",
-  "You'll recognize that word later. 🔊",
-  "Worth hearing that word again. 🎵",
-  "Your word collection grows. 📚",
-  "Word by word. 🧩",
-  "Quiet progress counts. 🤫",
+  { text: "That's a good word.", icon: "thumbsUp" },
+  { text: "Nice catch.", icon: "target" },
+  { text: "You'll hear this word again.", icon: "headphones" },
+  { text: "That word's worth remembering.", icon: "penLine" },
+  { text: "Good instinct.", icon: "check" },
+  { text: "That word will stick.", icon: "brain" },
+  { text: "Keep going.", icon: "footprints" },
+  { text: "You're building your ear.", icon: "ear" },
+  { text: "That's how it clicks.", icon: "check" },
+  { text: "Small bite, big meaning.", icon: "cookie" },
+  { text: "Saved. Come back to it.", icon: "refreshCw" },
+  { text: "Love that word.", icon: "flame" },
+  { text: "Noted for replay.", icon: "pin" },
+  { text: "You'll recognize that word later.", icon: "volume2" },
+  { text: "Worth hearing that word again.", icon: "music" },
+  { text: "Your word collection grows.", icon: "bookOpen" },
+  { text: "Word by word.", icon: "puzzle" },
+  { text: "Quiet progress counts.", icon: "moon" },
 ];
 
-/** Local calendar date YYYY-MM-DD (user’s timezone) */
 function lexibitesTodayKey() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-/** Rolls `bitesSavedToday`; resets when the date changes */
 function nextDailySaveCount(meta) {
   const key = lexibitesTodayKey();
   let today = Number(meta.bitesSavedToday ?? meta.savesToday) || 0;
@@ -670,18 +782,14 @@ function nextDailySaveCount(meta) {
 
 function pickLexiSaveMessage(saveCount) {
   if (saveCount <= 3) {
-    return randomLexiLine(LEXI_SAVE_EARLY);
+    return randomLexiEntry(LEXI_SAVE_EARLY);
   }
   if (saveCount > 12 && Math.random() < 0.28) {
-    return randomLexiLine(LEXI_SAVE_FREQUENT);
+    return randomLexiEntry(LEXI_SAVE_FREQUENT);
   }
-  return randomLexiLine(LEXI_SAVE_GENERAL);
+  return randomLexiEntry(LEXI_SAVE_GENERAL);
 }
 
-/**
- * Priority: lifetime milestone (once each) → soft daily guidance (throttled) → normal save line.
- * Does not block saving; caller persists milestonesSeen / lastGuidanceSaveCount.
- */
 function pickSaveToastMessage(meta, saveCount, bitesSavedToday) {
   const milestonesSeen = applyMilestoneBackfill(
     meta.milestonesSeen || {},
@@ -693,8 +801,10 @@ function pickSaveToastMessage(meta, saveCount, bitesSavedToday) {
     !milestonesSeen[String(saveCount)]
   ) {
     milestonesSeen[String(saveCount)] = true;
+    const line = LIFETIME_MILESTONE_COPY[saveCount];
     return {
-      text: LIFETIME_MILESTONE_COPY[saveCount],
+      text: line.text,
+      icon: line.icon,
       milestonesSeen,
       lastGuidanceSaveCount: Number(meta.lastGuidanceSaveCount) || 0,
     };
@@ -706,21 +816,25 @@ function pickSaveToastMessage(meta, saveCount, bitesSavedToday) {
     saveCount - lastG >= GUIDANCE_SAVE_GAP &&
     Math.random() < GUIDANCE_CHANCE
   ) {
+    const line = randomLexiEntry(GUIDANCE_MESSAGES);
     return {
-      text: randomLexiLine(GUIDANCE_MESSAGES),
+      text: line.text,
+      icon: line.icon,
       milestonesSeen,
       lastGuidanceSaveCount: saveCount,
     };
   }
 
+  const line = pickLexiSaveMessage(saveCount);
   return {
-    text: pickLexiSaveMessage(saveCount),
+    text: line.text,
+    icon: line.icon,
     milestonesSeen,
     lastGuidanceSaveCount: lastG,
   };
 }
 
-function lexiToast(msg) {
+function lexiToast(payload) {
   ensureStyles();
   if (!toastEl) {
     toastEl = document.createElement("div");
@@ -729,7 +843,25 @@ function lexiToast(msg) {
     toastEl.setAttribute("aria-live", "polite");
     document.documentElement.appendChild(toastEl);
   }
-  toastEl.textContent = msg;
+
+  if (typeof payload === "string") {
+    toastEl.textContent = payload;
+    toastEl.removeAttribute("aria-label");
+  } else {
+    const iconKey =
+      payload.icon && LEXI_ICON_BODIES[payload.icon]
+        ? payload.icon
+        : "sparkles";
+    const label = payload.text;
+    toastEl.setAttribute("aria-label", label);
+    toastEl.innerHTML =
+      '<span class="lexi-toast-inner">' +
+      lexiIconSvg(iconKey) +
+      '<span class="lexi-toast-text">' +
+      lexiToastEscapeHtml(label) +
+      "</span></span>";
+  }
+
   toastEl.style.opacity = "0";
   toastEl.style.transform = "translateX(-50%) translateY(10px)";
   if (toastTimer) clearTimeout(toastTimer);
@@ -1227,7 +1359,7 @@ function saveBite({
     storageSet(
       { bites: [payload, ...bites].slice(0, 500), lexibitesMeta: nextMeta },
       () => {
-        lexiToast(toast.text);
+        lexiToast(toast);
         safeSendMessage({ type: "BITE_SAVED", item: payload });
       },
     );
@@ -1279,7 +1411,7 @@ function openMenu(anchorEl, word, captionText) {
           <div class="sniplex-line-translation" id="sniplex-translation-text"></div>
         </div>
         <div class="sniplex-row sniplex-row-single">
-          <button class="sniplex-btn" data-action="save-bite" type="button">Save Bite</button>
+          <button class="sniplex-btn" data-action="save-bite" type="button">${lexiIconSvg("cookie")}<span>Save Bite</span></button>
         </div>
       `;
 
