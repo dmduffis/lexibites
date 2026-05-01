@@ -2,6 +2,19 @@
  * Service worker — translation provider credentials come only from the build (`import.meta.env`).
  * Languages / Netflix prefs come from `chrome.storage` (user-facing popup).
  */
+import {
+  enqueueCloudSyncRetry,
+  flushCloudSyncQueue,
+  isCloudSyncRetryableError,
+  type QueuedCloudBite,
+} from "./lib/cloudSyncQueue";
+import {
+  extractYoutubeVideoId,
+  getPersistedAccessTokenForRpc,
+  isSupabaseConfigured,
+  saveBiteToBackend,
+} from "./lib/supabase";
+
 console.log("[LexiBites] background service worker loaded");
 
 const CACHE_MAX = 500;
@@ -49,6 +62,13 @@ async function getSettings() {
     sourceLang: String(s.sourceLang || "auto").toLowerCase(),
     targetLang: String(s.targetLang || "en").toLowerCase(),
     translateApiKey: OPENAI_KEY_FROM_ENV,
+    cloudSyncEnabled: s.cloudSyncEnabled === true,
+    cloudSyncAccountOnly: s.cloudSyncAccountOnly === true,
+    shareAnonymousData: s.shareAnonymousData === true,
+    learningLevel:
+      typeof s.learningLevel === "string" && s.learningLevel.trim()
+        ? String(s.learningLevel).trim()
+        : null,
   };
 }
 
@@ -336,11 +356,277 @@ async function openAiTranslateContextWord({
   }
 }
 
+/** Optional learner tip — only when user taps “Ask Lexi” in the subtitle menu. */
+async function openAiLexiContextExplain({
+  sentenceSource,
+  word,
+  sentenceTranslation,
+  wordTranslation,
+  sourceLang,
+  targetLang,
+  translateApiKey,
+}: {
+  sentenceSource: string;
+  word: string;
+  sentenceTranslation: string;
+  wordTranslation: string;
+  sourceLang: string;
+  targetLang: string;
+  translateApiKey: string;
+}): Promise<
+  | { ok: true; contextNote: string }
+  | { ok: false; error: string; status?: number }
+> {
+  if (!translateApiKey) {
+    return {
+      ok: false,
+      error: "Add VITE_OPENAI_API_KEY to your build to use Ask Lexi.",
+    };
+  }
+
+  const source = sourceLang && sourceLang !== "auto" ? toLang(sourceLang) : "auto";
+  const target = toLang(targetLang);
+
+  try {
+    const res = await fetch(OPENAI_RESPONSES_ENDPOINT, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${translateApiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: "gpt-4o-mini",
+        input: [
+          {
+            role: "system",
+            content:
+              `You help language learners reading ${source === "auto" ? "unknown-source" : source} subtitles translated into ${target}. ` +
+              "The user already sees machine translations of the full line and the tapped word. " +
+              "Return strict JSON only: {\"context_note\": string}. " +
+              `context_note must be written in ${target} (the learner's language). ` +
+              "If an extra tip helps—idiom, tone, polysemy, grammar, or why the word gloss fits this line—write 1–3 short natural sentences. " +
+              "If the translations already suffice and there is nothing meaningful to add, return {\"context_note\":\"\"}. " +
+              "No labels like 'Note:' or 'Here'. No repetition of the full sentence translation.",
+          },
+          {
+            role: "user",
+            content: JSON.stringify({
+              source_sentence: sentenceSource,
+              focus_word: word,
+              sentence_translation: sentenceTranslation,
+              word_translation: wordTranslation,
+            }),
+          },
+        ],
+        temperature: 0.2,
+      }),
+    });
+
+    let data: unknown = null;
+    try {
+      data = await res.json();
+    } catch {
+      /* ignore */
+    }
+
+    if (!res.ok) {
+      const providerMessage =
+        ((data as { error?: { message?: string } } | null)?.error?.message as
+          | string
+          | undefined) || "";
+      return {
+        ok: false,
+        error: providerMessage || `Ask Lexi failed (${res.status}).`,
+        status: res.status,
+      };
+    }
+
+    const raw = extractResponseText(data);
+    const cleaned = raw.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
+    let parsed: { context_note?: string } | null = null;
+    try {
+      parsed = JSON.parse(cleaned) as { context_note?: string };
+    } catch {
+      return { ok: false, error: "Couldn’t read Lexi’s reply. Try again." };
+    }
+
+    const contextNote = normalizeSpaces(String(parsed?.context_note ?? ""));
+    return { ok: true, contextNote };
+  } catch (error) {
+    console.warn("[LexiBites] Lexi context explain failed", error);
+    return { ok: false, error: "Ask Lexi failed. Try again." };
+  }
+}
+
+function queuedPayloadFromBiteItem(
+  item: {
+    id?: string;
+    focusWord: string;
+    sentenceContext?: string;
+    wordTranslation?: string;
+    contextTranslation?: string;
+    timestamp?: number | null;
+    sourceUrl?: string;
+    sourceTitle?: string;
+  },
+  settings: Awaited<ReturnType<typeof getSettings>>,
+): QueuedCloudBite {
+  return {
+    biteId: String(item.id || `q-${Date.now()}`),
+    bite: {
+      focusWord: item.focusWord,
+      sentenceContext: item.sentenceContext,
+      wordTranslation: item.wordTranslation,
+      contextTranslation: item.contextTranslation,
+      timestamp: item.timestamp,
+      sourceUrl: item.sourceUrl,
+      sourceTitle: item.sourceTitle,
+    },
+    nativeLanguage: settings.targetLang,
+    targetLanguage: settings.sourceLang,
+    level: settings.learningLevel,
+    shareAnonymousData: settings.shareAnonymousData,
+    enqueuedAt: new Date().toISOString(),
+  };
+}
+
+async function flushPendingCloudSyncFromQueue() {
+  return flushCloudSyncQueue(async (entry) => {
+    const sync = await saveBiteToBackend({
+      bite: entry.bite,
+      nativeLanguage: entry.nativeLanguage,
+      targetLanguage: entry.targetLanguage,
+      level: entry.level,
+      shareAnonymousData: entry.shareAnonymousData,
+    });
+    return { ok: sync.ok };
+  });
+}
+
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   void (async () => {
     try {
       const settings = await getSettings();
       const { sourceLang, targetLang } = settings;
+
+      if (msg?.type === "FLUSH_PENDING_CLOUD_SYNC") {
+        const out = await flushPendingCloudSyncFromQueue();
+        sendResponse({ ok: true, flushed: out.flushed, remaining: out.remaining });
+        return;
+      }
+
+      if (msg?.type === "BITE_SAVED" && msg.item) {
+        if (!settings.cloudSyncEnabled || !isSupabaseConfigured()) {
+          sendResponse({ ok: true, synced: false });
+          return;
+        }
+        const item = msg.item as {
+          id?: string;
+          focusWord: string;
+          sentenceContext?: string;
+          wordTranslation?: string;
+          contextTranslation?: string;
+          timestamp?: number | null;
+          sourceUrl?: string;
+          sourceTitle?: string;
+        };
+
+        const sourceUrl = (item.sourceUrl || "").trim();
+        const canCloudYoutube = Boolean(extractYoutubeVideoId(sourceUrl));
+
+        const token = await getPersistedAccessTokenForRpc();
+        if (settings.cloudSyncAccountOnly && !token) {
+          if (!canCloudYoutube) {
+            sendResponse({ ok: true, synced: false });
+            return;
+          }
+          await enqueueCloudSyncRetry(queuedPayloadFromBiteItem(item, settings));
+          sendResponse({
+            ok: true,
+            synced: false,
+            syncQueued: true,
+            focusWord: item.focusWord,
+          });
+          return;
+        }
+
+        const sync = await saveBiteToBackend({
+          bite: item,
+          nativeLanguage: settings.targetLang,
+          targetLanguage: settings.sourceLang,
+          level: settings.learningLevel,
+          shareAnonymousData: settings.shareAnonymousData,
+        });
+
+        if (sync.ok) {
+          await flushPendingCloudSyncFromQueue();
+          sendResponse({
+            ok: true,
+            synced: true,
+            syncError: undefined,
+          });
+          return;
+        }
+
+        const errMsg = sync.error || "";
+        const queueIt =
+          canCloudYoutube && isCloudSyncRetryableError(errMsg);
+        if (queueIt) {
+          await enqueueCloudSyncRetry(queuedPayloadFromBiteItem(item, settings));
+        }
+
+        sendResponse({
+          ok: true,
+          synced: false,
+          syncError: errMsg,
+          syncQueued: queueIt,
+          focusWord: queueIt ? item.focusWord : undefined,
+        });
+        return;
+      }
+
+      if (msg?.type === "LEXI_CONTEXT_EXPLAIN_REQUEST") {
+        const rawSentence = normalizeSpaces((msg as { sentence?: string }).sentence || "");
+        const rawWord = normalizeSpaces((msg as { word?: string }).word || "");
+        const sentenceTranslation = normalizeSpaces(
+          (msg as { sentenceTranslation?: string }).sentenceTranslation || "",
+        );
+        const wordTranslation = normalizeSpaces(
+          (msg as { wordTranslation?: string }).wordTranslation || "",
+        );
+        if (!rawSentence || !rawWord) {
+          sendResponse({ ok: false, error: "Need the subtitle line and word." });
+          return;
+        }
+
+        const cacheKey = makeCacheKey(
+          `lexiExplain|${rawWord}|${rawSentence}|${sentenceTranslation}|${wordTranslation}`,
+          sourceLang,
+          targetLang,
+        );
+        const cachedNote = cacheGet(cacheKey);
+        if (cachedNote !== null) {
+          sendResponse({ ok: true, contextNote: cachedNote, cached: true });
+          return;
+        }
+
+        const result = await openAiLexiContextExplain({
+          sentenceSource: rawSentence,
+          word: rawWord,
+          sentenceTranslation,
+          wordTranslation,
+          sourceLang,
+          targetLang,
+          translateApiKey: settings.translateApiKey,
+        });
+
+        if (result.ok) {
+          cacheSet(cacheKey, result.contextNote);
+        }
+
+        sendResponse(result);
+        return;
+      }
 
       if (msg?.type === "TRANSLATE_REQUEST") {
         const rawText = normalizeSpaces(msg.text as string);
@@ -395,6 +681,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
         if (result.ok) cacheSet(cacheKey, result.translated);
 
         sendResponse(result);
+        return;
       }
     } catch (err) {
       console.warn("[LexiBites] translate failed", err);

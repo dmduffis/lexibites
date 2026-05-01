@@ -243,6 +243,36 @@ body {
   color: var(--color-success);
 }
 
+.lb-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--color-text);
+}
+
+.lb-banner--info {
+  background: color-mix(in srgb, var(--color-violet) 12%, var(--color-surface));
+  border: 1px solid color-mix(in srgb, var(--color-violet) 35%, var(--color-border));
+}
+
+.lb-banner-text {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.lb-banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
 /* Tabs */
 .lb-tabs {
   display: flex;
