@@ -327,6 +327,44 @@ function escapeRegExp(s) {
   return String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+/** Wrap focus word in context sentence with .sniplex-word-highlight (safe HTML). */
+function highlightFocusWordInContext(sentence, focusWord) {
+  const s = sentence || "";
+  const w = normalizeSpaces(focusWord || "").trim();
+  if (!s) return "";
+  if (!w) return escapeHtml(s);
+
+  function applyHighlight(str, token) {
+    if (!token) return null;
+    try {
+      const re = new RegExp("(" + escapeRegExp(token) + ")", "gi");
+      const parts = str.split(re);
+      if (parts.length === 1) return null;
+      return parts
+        .map((part, i) => {
+          const e = escapeHtml(part);
+          return i % 2 === 1
+            ? `<span class="sniplex-word-highlight">${e}</span>`
+            : e;
+        })
+        .join("");
+    } catch {
+      return null;
+    }
+  }
+
+  let html = applyHighlight(s, w);
+  if (html !== null) return html;
+
+  const stripped = w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
+  if (stripped && stripped !== w) {
+    html = applyHighlight(s, stripped);
+    if (html !== null) return html;
+  }
+
+  return escapeHtml(s);
+}
+
 function loadSettings(cb) {
   storageGet(["settings"], (data) => {
     cb(readSettings(data));
@@ -592,6 +630,7 @@ function ensureStyles() {
   
       .sniplex-row { display: flex; gap: 8px; flex-wrap: wrap; }
       .sniplex-row-single { flex-wrap: nowrap; }
+      .sniplex-row-save { justify-content: center; }
       .sniplex-row-single .sniplex-btn { flex: 1; min-width: 0; }
       .sniplex-btn {
         flex: 1;
@@ -646,6 +685,65 @@ function ensureStyles() {
         color: #ffffff;
       }
   
+      .lexi-flaticon-ai-icon {
+        display: block;
+        flex-shrink: 0;
+        object-fit: contain;
+      }
+      .sniplex-ask-lexi-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        margin: 0;
+        padding: 0;
+        border: none;
+        background: none;
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 600;
+        color: #6d28d9;
+        cursor: pointer;
+        user-select: none;
+        -webkit-appearance: none;
+        appearance: none;
+        text-decoration: none;
+        line-height: inherit;
+        transition: color 0.12s ease;
+      }
+      .sniplex-ask-lexi-link .lexi-flaticon-ai-icon {
+        width: 14px;
+        height: 14px;
+        flex-shrink: 0;
+      }
+      .sniplex-ask-lexi-label {
+        text-decoration: underline;
+        text-decoration-style: dotted;
+        text-underline-offset: 3px;
+      }
+      .sniplex-ask-lexi-link:hover:not(:disabled) {
+        color: #5b21b6;
+      }
+      .sniplex-ask-lexi-link:active:not(:disabled) {
+        color: #4c1d95;
+      }
+      .sniplex-ask-lexi-link:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      .sniplex-ask-lexi-link:disabled .sniplex-ask-lexi-label {
+        text-decoration: none;
+      }
+      .sniplex-context-note .lexi-flaticon-ai-icon.sniplex-context-note-icon {
+        width: 15px;
+        height: 15px;
+        margin-top: 1px;
+      }
+      .sniplex-row-lexi {
+        margin-top: 8px;
+        margin-bottom: 0;
+        justify-content: center;
+      }
+  
       .sniplex-toast {
         position: fixed;
         left: 50%;
@@ -688,25 +786,28 @@ function ensureStyles() {
       .lexi-toast-text {
         text-align: center;
       }
+      /* No backdrop-filter — Chrome composites it a frame late (visible “blur popping in”). Fake frost with gradients + inset shine instead (single paint). */
       .sniplex-yt-toggle {
         display: inline-flex;
         align-items: center;
-        gap: 8px;
+        justify-content: center;
         margin-left: 0;
         margin-right: 6px;
         flex: 0 0 auto;
         border-radius: 999px;
-        border: 1px solid rgba(255, 255, 255, 0.2);
-        background: rgba(35, 35, 35, 0.62);
-        -webkit-backdrop-filter: blur(16px);
-        backdrop-filter: blur(16px);
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        background:
+          linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 52%),
+          linear-gradient(180deg, rgba(0, 0, 0, 0.18) 100%, rgba(0, 0, 0, 0) 48%),
+          rgba(28, 28, 30, 0.72);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 1px 3px rgba(0, 0, 0, 0.35);
         color: #ffffff;
         font-family: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
         font-size: 12px;
         font-weight: 700;
         letter-spacing: 0.04em;
         text-transform: uppercase;
-        padding: 4px 10px 4px 6px;
+        padding: 2px 2px;
         cursor: pointer;
         user-select: none;
       }
@@ -720,9 +821,20 @@ function ensureStyles() {
       .sniplex-yt-toggle--docked {
         margin-inline-start: -10px;
       }
+      /* Single chrome on .sniplex-yt-toggle only — track is layout (no second fill/border). */
+      .sniplex-yt-toggle-track {
+        position: relative;
+        width: 72px;
+        height: 34px;
+        flex-shrink: 0;
+      }
       .sniplex-yt-toggle-badge {
-        width: 24px;
-        height: 24px;
+        position: absolute;
+        left: 2px;
+        top: 50%;
+        width: 30px;
+        height: 30px;
+        margin-top: 0;
         border-radius: 999px;
         display: inline-flex;
         align-items: center;
@@ -730,29 +842,69 @@ function ensureStyles() {
         background: #ffffff;
         color: #f97316;
         border: 1px solid rgba(255, 255, 255, 0.7);
+        flex-shrink: 0;
+        z-index: 2;
+        transform: translate(0, -50%);
+        transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+      /* ON ends 2px earlier than max travel so knob clears right edge (+2px inset vs OFF-side mirror) */
+      .sniplex-yt-toggle[data-enabled="true"] .sniplex-yt-toggle-badge {
+        transform: translate(36px, -50%);
       }
       .sniplex-yt-toggle-label {
+        position: absolute;
+        top: 0;
+        height: 100%;
+        width: 38px;
+        margin: 0;
+        padding: 0;
+        font-size: 11px;
+        line-height: 1;
+        letter-spacing: 0.06em;
+        font-weight: 700;
+        white-space: nowrap;
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
         text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+        box-sizing: border-box;
+        transition: left 0.2s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.18s ease;
       }
-      .sniplex-yt-toggle-badge .lexi-toast-icon {
-        width: 14px;
-        height: 14px;
-        color: #f97316;
+      .sniplex-yt-toggle[data-enabled="false"] .sniplex-yt-toggle-label {
+        left: 36px;
+        width: 34px;
+      }
+      .sniplex-yt-toggle[data-enabled="true"] .sniplex-yt-toggle-label {
+        left: 2px;
+        width: 38px;
+      }
+      .sniplex-yt-toggle-badge .sniplex-yt-toggle-logo-img {
+        width: 18px;
+        height: 18px;
+        object-fit: contain;
+        display: block;
+        transition: opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1);
       }
       .sniplex-yt-toggle[data-enabled="true"] {
-        background: rgba(249, 115, 22, 0.38);
-        border-color: rgba(251, 191, 36, 0.45);
+        background:
+          linear-gradient(180deg, rgba(255, 240, 220, 0.22) 0%, rgba(255, 255, 255, 0) 42%),
+          rgba(168, 68, 18, 0.94);
+        border-color: rgba(253, 211, 140, 0.52);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26), 0 1px 3px rgba(0, 0, 0, 0.26);
       }
       .sniplex-yt-toggle[data-enabled="false"] {
-        background: rgba(35, 35, 35, 0.52);
-        border-color: rgba(255, 255, 255, 0.16);
-        color: rgba(255, 255, 255, 0.84);
+        background:
+          linear-gradient(180deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0) 50%),
+          linear-gradient(180deg, rgba(0, 0, 0, 0.22) 100%, rgba(0, 0, 0, 0) 45%),
+          rgba(26, 26, 28, 0.76);
+        border-color: rgba(255, 255, 255, 0.24);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 1px 3px rgba(0, 0, 0, 0.38);
+        color: rgba(255, 255, 255, 0.88);
       }
-      .sniplex-yt-toggle[data-enabled="false"] .sniplex-yt-toggle-badge {
-        color: #64748b;
-      }
-      .sniplex-yt-toggle[data-enabled="false"] .sniplex-yt-toggle-badge .lexi-toast-icon {
-        color: #64748b;
+      .sniplex-yt-toggle[data-enabled="false"] .sniplex-yt-toggle-badge .sniplex-yt-toggle-logo-img {
+        opacity: 0.55;
       }
     `;
   document.documentElement.appendChild(style);
@@ -770,7 +922,8 @@ const LEXI_ICON_BODIES = {
   bookOpen: "<path d=\"M12 7v14\" /> <path d=\"M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z\" />",
   search: "<circle cx=\"11\" cy=\"11\" r=\"8\" /> <path d=\"m21 21-4.3-4.3\" />",
   star: "<path d=\"M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873l-6.158 -3.245\" />",
-  aiStar: "<path d=\"M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z\" /> <path d=\"M5 3v3\" /> <path d=\"M6.5 4.5h-3\" /> <path d=\"M19 16v3\" /> <path d=\"M20.5 17.5h-3\" />",
+  aiStar:
+    "<path d=\"M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z\" /> <path d=\"M5 3v3\" /> <path d=\"M6.5 4.5h-3\" /> <path d=\"M19 16v3\" /> <path d=\"M20.5 17.5h-3\" />",
   library: "<path d=\"m16 6 4 14\" /> <path d=\"M12 6v14\" /> <path d=\"M8 8v12\" /> <path d=\"M4 4v16\" />",
   sparkles: "<path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\" /> <path d=\"M20 3v4\" /> <path d=\"M22 5h-4\" /> <path d=\"M4 17v2\" /> <path d=\"M5 18H3\" />",
   wandSparkles: "<path d=\"m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72\" /> <path d=\"m14 7 3 3\" /> <path d=\"M5 6v4\" /> <path d=\"M19 14v4\" /> <path d=\"M10 2v2\" /> <path d=\"M7 8H3\" /> <path d=\"M21 16h-4\" /> <path d=\"M11 3H9\" />",
@@ -804,6 +957,33 @@ function lexiIconSvg(iconKey) {
     body +
     "</svg>"
   );
+}
+
+/** LexiBites mark for YouTube overlay toggle badge (replaces cookie SVG). */
+function lexiYoutubeToggleBadgeImg() {
+  if (!hasChromeRuntime()) return lexiIconSvg("cookie");
+  try {
+    const url = chrome.runtime.getURL("icons/lexibites-youtube-toggle-icon.png");
+    return (
+      '<img src="' +
+      escapeHtml(url) +
+      '" alt="" class="sniplex-yt-toggle-logo-img" width="18" height="18" decoding="async" draggable="false" />'
+    );
+  } catch {
+    return lexiIconSvg("cookie");
+  }
+}
+
+/** Flaticon “Ai” icon (id 17653338) — packaged PNG; requires web_accessible_resources + license. */
+function lexiFlaticonAiIconImg(extraClass = "") {
+  if (!hasChromeRuntime()) return lexiIconSvg("aiStar");
+  try {
+    const url = chrome.runtime.getURL("icons/ai-flaticon-17653338.png");
+    const cls = `lexi-flaticon-ai-icon${extraClass ? ` ${extraClass}` : ""}`;
+    return `<img src="${escapeHtml(url)}" alt="" class="${cls}" width="20" height="20" decoding="async" />`;
+  } catch {
+    return lexiIconSvg("aiStar");
+  }
 }
 
 function lexiToastEscapeHtml(s) {
@@ -1024,6 +1204,33 @@ function closeMenu() {
     menuEl.remove();
     menuEl = null;
   }
+  clearLexiMenuPause();
+}
+
+// Pause main video while the Lexi popup is open; resume when the menu closes (Save, Close, Escape, outside click).
+let lexibitesMenuPauseApplied = false;
+let lexibitesWasPlayingBeforeMenu = false;
+
+function getLexiMenuPauseVideo() {
+  return document.querySelector("video");
+}
+
+function applyLexiMenuPause() {
+  const v = getLexiMenuPauseVideo();
+  if (!v) return;
+  if (lexibitesMenuPauseApplied) return;
+  lexibitesMenuPauseApplied = true;
+  lexibitesWasPlayingBeforeMenu = !v.paused;
+  if (lexibitesWasPlayingBeforeMenu) v.pause();
+}
+
+function clearLexiMenuPause() {
+  if (!lexibitesMenuPauseApplied) return;
+  const v = getLexiMenuPauseVideo();
+  lexibitesMenuPauseApplied = false;
+  const shouldPlay = lexibitesWasPlayingBeforeMenu;
+  lexibitesWasPlayingBeforeMenu = false;
+  if (v && shouldPlay) void v.play().catch(() => {});
 }
 
 function shouldEnableInteractiveCaptions() {
@@ -1059,18 +1266,23 @@ function positionYouTubeToggle() {
   const host = document.querySelector(".ytp-right-controls");
   if (host instanceof HTMLElement) {
     if (youtubeToggleEl.parentElement !== host) host.prepend(youtubeToggleEl);
-    youtubeToggleEl.classList.remove("sniplex-yt-toggle--floating");
-    youtubeToggleEl.classList.add("sniplex-yt-toggle--docked");
-    youtubeToggleEl.style.left = "";
-    youtubeToggleEl.style.top = "";
-    youtubeToggleEl.style.bottom = "";
+    if (!youtubeToggleEl.classList.contains("sniplex-yt-toggle--docked")) {
+      youtubeToggleEl.classList.remove("sniplex-yt-toggle--floating");
+      youtubeToggleEl.classList.add("sniplex-yt-toggle--docked");
+      youtubeToggleEl.style.left = "";
+      youtubeToggleEl.style.top = "";
+      youtubeToggleEl.style.bottom = "";
+    }
     return;
   }
-  if (youtubeToggleEl.parentElement !== (document.body || document.documentElement)) {
-    (document.body || document.documentElement).appendChild(youtubeToggleEl);
+  const fallbackParent = document.body || document.documentElement;
+  if (youtubeToggleEl.parentElement !== fallbackParent) {
+    fallbackParent.appendChild(youtubeToggleEl);
   }
-  youtubeToggleEl.classList.add("sniplex-yt-toggle--floating");
-  youtubeToggleEl.classList.remove("sniplex-yt-toggle--docked");
+  if (!youtubeToggleEl.classList.contains("sniplex-yt-toggle--floating")) {
+    youtubeToggleEl.classList.add("sniplex-yt-toggle--floating");
+    youtubeToggleEl.classList.remove("sniplex-yt-toggle--docked");
+  }
 }
 
 function bindYouTubeTogglePositioning() {
@@ -1080,12 +1292,11 @@ function bindYouTubeTogglePositioning() {
   if (player instanceof HTMLElement && youtubeTogglePlayerEl !== player) {
     if (youtubeTogglePlayerObserver) youtubeTogglePlayerObserver.disconnect();
     youtubeTogglePlayerEl = player;
+    /* childList only — YouTube toggles classes constantly under the player; attribute observation caused rAF + class churn on the toggle and reflow of .ytp-right-controls (whole bar repainting). */
     youtubeTogglePlayerObserver = new MutationObserver(() => queueYouTubeTogglePosition());
     youtubeTogglePlayerObserver.observe(player, {
       subtree: true,
       childList: true,
-      attributes: true,
-      attributeFilter: ["class"],
     });
   }
   queueYouTubeTogglePosition();
@@ -1112,8 +1323,10 @@ function ensureYouTubeToggle() {
   btn.className = "sniplex-yt-toggle";
   btn.setAttribute("aria-label", "Toggle LexiBites captions");
   btn.innerHTML = `
-    <span class="sniplex-yt-toggle-badge">${lexiIconSvg("cookie")}</span>
-    <span class="sniplex-yt-toggle-label">ON</span>
+    <span class="sniplex-yt-toggle-track">
+      <span class="sniplex-yt-toggle-badge">${lexiYoutubeToggleBadgeImg()}</span>
+      <span class="sniplex-yt-toggle-label">ON</span>
+    </span>
   `;
   btn.addEventListener("click", () => {
     setYoutubeOverlayEnabled(!youtubeOverlayEnabled);
@@ -1209,6 +1422,7 @@ function setNetflixNativeSubtitleVisibility(container, hidden) {
 function clearNetflixOverlay() {
   const host = document.getElementById(NETFLIX_OVERLAY_HOST_ID);
   if (host) {
+    if (menuEl && menuAnchorEl && host.contains(menuAnchorEl)) closeMenu();
     host.innerHTML = "";
     host.style.display = "none";
     host.style.alignItems = "";
@@ -1242,6 +1456,7 @@ function appendWordTokens(line, raw) {
 
 function renderNetflixOverlay(container, segs) {
   const host = getNetflixOverlayHost();
+  if (menuEl && menuAnchorEl && host.contains(menuAnchorEl)) closeMenu();
   host.innerHTML = "";
   const verticalOffset = Math.max(16, Math.round(window.innerHeight * 0.025));
 
@@ -1529,7 +1744,10 @@ function requestTranslation(text, cb) {
   );
 }
 
-function requestContextWordTranslation(word, sentence, cb) {
+function requestLexiContextExplain(
+  { sentence, word, sentenceTranslation, wordTranslation },
+  cb,
+) {
   const cleanWord = normalizeSpaces(word);
   const cleanSentence = normalizeSpaces(sentence);
   if (!cleanWord || !cleanSentence) {
@@ -1538,9 +1756,11 @@ function requestContextWordTranslation(word, sentence, cb) {
 
   safeSendMessage(
     {
-      type: "CONTEXT_WORD_TRANSLATE_REQUEST",
+      type: "LEXI_CONTEXT_EXPLAIN_REQUEST",
       word: cleanWord,
       sentence: cleanSentence,
+      sentenceTranslation: normalizeSpaces(sentenceTranslation || ""),
+      wordTranslation: normalizeSpaces(wordTranslation || ""),
     },
     (resp) => cb?.(resp),
   );
@@ -1598,7 +1818,16 @@ function saveBite({
       { bites: [payload, ...bites].slice(0, 500), lexibitesMeta: nextMeta },
       () => {
         lexiToast(toast);
-        safeSendMessage({ type: "BITE_SAVED", item: payload });
+        safeSendMessage({ type: "BITE_SAVED", item: payload }, (resp) => {
+          if (resp && resp.syncQueued) {
+            setTimeout(() => {
+              lexiToast({
+                text: "Saved locally — sign in via LexiBites.",
+                icon: "cookie",
+              });
+            }, LEXI_TOAST_MS + 350);
+          }
+        });
       },
     );
   });
@@ -1608,6 +1837,7 @@ function saveBite({
 function openMenu(anchorEl, word, captionText) {
   ensureStyles();
   closeMenu();
+  applyLexiMenuPause();
 
   const segmentText = getSegmentTextForAnchor(anchorEl);
   const sentence = sentenceForWord(captionText, word);
@@ -1647,14 +1877,19 @@ function openMenu(anchorEl, word, captionText) {
           <button class="sniplex-close" data-action="close" aria-label="Close">×</button>
         </div>
         <div class="sniplex-wordtitle">${escapeHtml(word)}</div>
-        <div class="sniplex-menu-context">${escapeHtml(lineContext)}</div>
+        <div class="sniplex-menu-context"></div>
         <div class="sniplex-translation">
           <div class="sniplex-word-translation" id="sniplex-word-translation"></div>
           <div class="sniplex-context-note" id="sniplex-context-note"></div>
           <div class="sniplex-line-translation" id="sniplex-translation-text"></div>
         </div>
-        <div class="sniplex-row sniplex-row-single">
+        <div class="sniplex-row sniplex-row-single sniplex-row-save">
           <button class="sniplex-btn" data-action="save-bite" type="button">${lexiIconSvg("cookie")}<span>Save Bite</span></button>
+        </div>
+        <div class="sniplex-row sniplex-row-lexi">
+          <button class="sniplex-ask-lexi-link" type="button" data-action="ask-lexi" aria-label="Ask Lexi to explain context">
+            ${lexiFlaticonAiIconImg()}<span class="sniplex-ask-lexi-label">Ask Lexi</span>
+          </button>
         </div>
       `;
 
@@ -1676,6 +1911,7 @@ function openMenu(anchorEl, word, captionText) {
     const translationTextEl = menu.querySelector("#sniplex-translation-text");
     const wordTranslationEl = menu.querySelector("#sniplex-word-translation");
     const contextNoteEl = menu.querySelector("#sniplex-context-note");
+    const askLexiBtn = menu.querySelector("[data-action=\"ask-lexi\"]");
     const wordTitleEl = menu.querySelector(".sniplex-wordtitle");
     const menuContextEl = menu.querySelector(".sniplex-menu-context");
 
@@ -1684,6 +1920,7 @@ function openMenu(anchorEl, word, captionText) {
       wordTitleEl.style.textAlign = sourceIsRtl ? "right" : "left";
     }
     if (menuContextEl) {
+      menuContextEl.innerHTML = highlightFocusWordInContext(lineContext, word);
       menuContextEl.style.direction = sourceIsRtl ? "rtl" : "ltr";
       menuContextEl.style.textAlign = sourceIsRtl ? "right" : "left";
     }
@@ -1743,10 +1980,8 @@ function openMenu(anchorEl, word, captionText) {
           return;
         }
         contextNoteEl.innerHTML =
-          lexiIconSvg("aiStar").replace(
-            "class=\"lexi-toast-icon\"",
-            "class=\"sniplex-context-note-icon\"",
-          ) + `<span>${escapeHtml(latestContextNote)}</span>`;
+          lexiFlaticonAiIconImg("sniplex-context-note-icon") +
+          `<span>${escapeHtml(latestContextNote)}</span>`;
       }
     }
 
@@ -1761,37 +1996,41 @@ function openMenu(anchorEl, word, captionText) {
         return;
       }
       const contextSentence = cleanSentence || clean;
-      requestContextWordTranslation(normalizeSpaces(word), contextSentence, (wordResp) => {
-        if (wordResp?.ok && wordResp.translated) {
-          setWordLine(wordResp.translated);
-          if (wordResp.contextNote) {
-            setContextNote(wordResp.contextNote);
-          }
-          if (wordResp.translatedSentence) {
-            setTranslation(
-              stripCaptionMeta(wordResp.translatedSentence) || "(empty)",
-              wordResp.translated,
-            );
-            return;
-          }
-        } else {
-          requestTranslation(normalizeSpaces(word), (fallbackResp) => {
-            if (fallbackResp?.ok && fallbackResp.translated) {
-              setWordLine(fallbackResp.translated);
-            }
-          });
-        }
+      let sentenceTl = "";
+      let wordTl = "";
 
-        requestTranslation(contextSentence, (resp) => {
-          if (!resp?.ok) {
-            setTranslation(resp?.error || "Translation failed.", null);
-            return;
-          }
-          setTranslation(
-            stripCaptionMeta(resp.translated) || "(empty)",
-            latestWordTranslation,
-          );
-        });
+      function refreshLineWithHighlight() {
+        if (!sentenceTl) return;
+        const errLike =
+          sentenceTl.length > 2 &&
+          (sentenceTl.toLowerCase().includes("translation failed") ||
+            sentenceTl.toLowerCase().includes("isn’t available"));
+        if (errLike) {
+          setTranslation(sentenceTl, null);
+          return;
+        }
+        setTranslation(
+          stripCaptionMeta(sentenceTl) || "(empty)",
+          wordTl || null,
+        );
+      }
+
+      requestTranslation(normalizeSpaces(word), (wr) => {
+        if (wr?.ok && wr.translated) {
+          wordTl = wr.translated;
+          setWordLine(wordTl);
+        }
+        refreshLineWithHighlight();
+      });
+
+      requestTranslation(contextSentence, (resp) => {
+        if (!resp?.ok) {
+          sentenceTl = resp?.error || "Translation failed.";
+          setTranslation(sentenceTl, null);
+          return;
+        }
+        sentenceTl = stripCaptionMeta(resp.translated) || "";
+        refreshLineWithHighlight();
       });
     }
 
@@ -1805,6 +2044,62 @@ function openMenu(anchorEl, word, captionText) {
 
       if (action === "close") {
         closeMenu();
+        return;
+      }
+
+      if (action === "ask-lexi") {
+        const contextSentence = cleanSentence || normalizeSpaces(translateBase);
+        const sentenceTl = stripCaptionMeta(latestTranslation || "").trim();
+        const wordTl = (latestWordTranslation || "").trim();
+        if (!sentenceTl || sentenceTl === "(empty)" || sentenceTl === "Translating…") {
+          lexiToast({
+            text: "Wait for the line to finish translating, then tap Ask Lexi.",
+            icon: "sparkles",
+          });
+          return;
+        }
+        if (askLexiBtn instanceof HTMLButtonElement) {
+          askLexiBtn.disabled = true;
+        }
+        if (contextNoteEl) {
+          contextNoteEl.textContent = "Lexi is thinking…";
+          contextNoteEl.style.color = "#6b7280";
+        }
+        requestLexiContextExplain(
+          {
+            sentence: contextSentence,
+            word: normalizeSpaces(word),
+            sentenceTranslation: sentenceTl,
+            wordTranslation: wordTl,
+          },
+          (resp) => {
+            if (askLexiBtn instanceof HTMLButtonElement) {
+              askLexiBtn.disabled = false;
+            }
+            if (contextNoteEl) contextNoteEl.style.color = "";
+            if (!resp?.ok) {
+              setContextNote("");
+              if (contextNoteEl) {
+                contextNoteEl.textContent = "";
+              }
+              lexiToast({
+                text: resp?.error || "Ask Lexi couldn’t run.",
+                icon: "sparkles",
+              });
+              return;
+            }
+            const note = normalizeSpaces(resp.contextNote || "").trim();
+            if (note) {
+              setContextNote(note);
+            } else {
+              setContextNote("");
+              lexiToast({
+                text: "Lexi didn’t add anything beyond your translations.",
+                icon: "sparkles",
+              });
+            }
+          },
+        );
         return;
       }
 

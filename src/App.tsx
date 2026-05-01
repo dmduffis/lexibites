@@ -1,5 +1,14 @@
 // src/App.tsx
 import { useEffect, useRef, useState } from "react";
+import {
+  CLOUD_SYNC_NEEDS_ATTENTION_KEY,
+  CLOUD_SYNC_QUEUE_KEY,
+} from "./lib/cloudSyncQueue";
+import {
+  getAuthEmailRedirectTo,
+  getSupabaseClient,
+  isSupabaseConfigured,
+} from "./lib/supabase";
 
 /** Legacy shapes (pre–LexiBites) */
 type LegacySnip = {
@@ -40,6 +49,13 @@ type Settings = {
   sourceLang: string;
   targetLang: string;
   netflixOverlayEnabled: boolean;
+  /** When true, extension may POST bites to Supabase after local save (if env configured). */
+  cloudSyncEnabled: boolean;
+  /** When true, shared bites contribute to anonymous aggregates only. */
+  shareAnonymousData: boolean;
+  /** When true with cloud sync, YouTube bites wait in a queue until you sign in (local save always kept). */
+  cloudSyncAccountOnly: boolean;
+  learningLevel?: string;
 };
 
 type StorageData = {
@@ -369,10 +385,24 @@ export default function App() {
     sourceLang: "auto",
     targetLang: "en",
     netflixOverlayEnabled: false,
+    cloudSyncEnabled: false,
+    shareAnonymousData: false,
+    cloudSyncAccountOnly: false,
   });
   const [status, setStatus] = useState("");
   const [tab, setTab] = useState<Tab>("bites");
   const [adjustingBiteId, setAdjustingBiteId] = useState<string | null>(null);
+  const [authEmail, setAuthEmail] = useState<string | null>(null);
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authMessage, setAuthMessage] = useState("");
+  const [accountEmail, setAccountEmail] = useState("");
+  const [accountPassword, setAccountPassword] = useState("");
+  const [cloudSyncBanner, setCloudSyncBanner] = useState<{
+    focusWord: string;
+    pending: number;
+    /** When false, user is signed in (or banner is for sync retry) — don’t say “sign in below”. */
+    needsSignInHint: boolean;
+  } | null>(null);
   const popupRef = useRef<HTMLDivElement | null>(null);
   const bitesListRef = useRef<HTMLUListElement | null>(null);
   const sourceIsRtl =
@@ -404,6 +434,11 @@ export default function App() {
             targetLang:
               typeof s.targetLang === "string" ? s.targetLang : "en",
             netflixOverlayEnabled: !!s.netflixOverlayEnabled,
+            cloudSyncEnabled: !!s.cloudSyncEnabled,
+            shareAnonymousData: !!s.shareAnonymousData,
+            cloudSyncAccountOnly: !!s.cloudSyncAccountOnly,
+            learningLevel:
+              typeof s.learningLevel === "string" ? s.learningLevel : undefined,
           });
         }
       },
@@ -426,6 +461,148 @@ export default function App() {
     });
   }, [tab]);
 
+  useEffect(() => {
+    if (!isSupabaseConfigured()) return;
+    const sb = getSupabaseClient();
+    if (!sb) return;
+    void sb.auth.getSession().then(({ data }) => {
+      setAuthEmail(data.session?.user?.email ?? null);
+    });
+    const { data: sub } = sb.auth.onAuthStateChange((_event, session) => {
+      setAuthEmail(session?.user?.email ?? null);
+      if (session?.user) {
+        chrome.runtime.sendMessage({ type: "FLUSH_PENDING_CLOUD_SYNC" }, (resp) => {
+          void chrome.runtime.lastError;
+          const r = resp as { remaining?: number } | undefined;
+          const remaining =
+            r && typeof r.remaining === "number" ? r.remaining : null;
+          if (remaining === 0) {
+            setCloudSyncBanner(null);
+            return;
+          }
+          chrome.storage.local.get([CLOUD_SYNC_QUEUE_KEY], (d) => {
+            const arr = Array.isArray(d[CLOUD_SYNC_QUEUE_KEY])
+              ? (d[CLOUD_SYNC_QUEUE_KEY] as { bite?: { focusWord?: string } }[])
+              : [];
+            if (arr.length === 0) setCloudSyncBanner(null);
+            else {
+              const w = String(arr[0]?.bite?.focusWord || "").trim();
+              setCloudSyncBanner({
+                focusWord: w || "your word",
+                pending: arr.length,
+                needsSignInHint: false,
+              });
+            }
+          });
+        });
+      }
+    });
+    return () => {
+      sub.subscription.unsubscribe();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured()) return;
+    const sb = getSupabaseClient();
+    if (!sb) return;
+
+    let cancelled = false;
+    void sb.auth.getSession().then(({ data: sessionData }) => {
+      if (cancelled) return;
+      const signedIn = !!sessionData.session?.user;
+
+      chrome.storage.local.get(
+        [CLOUD_SYNC_NEEDS_ATTENTION_KEY, CLOUD_SYNC_QUEUE_KEY],
+        (storageData) => {
+          if (cancelled) return;
+          const need = storageData[CLOUD_SYNC_NEEDS_ATTENTION_KEY] === true;
+          const q = storageData[CLOUD_SYNC_QUEUE_KEY];
+          const arr = Array.isArray(q)
+            ? (q as { bite?: { focusWord?: string } }[])
+            : [];
+          if (!need || arr.length === 0) return;
+
+          const applyBannerFromQueue = () => {
+            chrome.storage.local.get([CLOUD_SYNC_QUEUE_KEY], (d) => {
+              if (cancelled) return;
+              const a = Array.isArray(d[CLOUD_SYNC_QUEUE_KEY])
+                ? (d[CLOUD_SYNC_QUEUE_KEY] as { bite?: { focusWord?: string } }[])
+                : [];
+              if (a.length === 0) {
+                setCloudSyncBanner(null);
+                return;
+              }
+              const w = String(a[0]?.bite?.focusWord || "").trim();
+              setCloudSyncBanner({
+                focusWord: w || "your word",
+                pending: a.length,
+                needsSignInHint: false,
+              });
+              if (!signedIn) setTab("settings");
+            });
+          };
+
+          if (signedIn) {
+            chrome.runtime.sendMessage({ type: "FLUSH_PENDING_CLOUD_SYNC" }, (resp) => {
+              void chrome.runtime.lastError;
+              if (cancelled) return;
+              const r = resp as { remaining?: number } | undefined;
+              const remaining =
+                r && typeof r.remaining === "number" ? r.remaining : null;
+              if (remaining === 0) {
+                setCloudSyncBanner(null);
+                return;
+              }
+              applyBannerFromQueue();
+            });
+            return;
+          }
+
+          const w = String(arr[0]?.bite?.focusWord || "").trim();
+          setCloudSyncBanner({
+            focusWord: w || "your word",
+            pending: arr.length,
+            needsSignInHint: true,
+          });
+          setTab("settings");
+        },
+      );
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured() || !authEmail) return;
+    chrome.runtime.sendMessage({ type: "FLUSH_PENDING_CLOUD_SYNC" }, (resp) => {
+      void chrome.runtime.lastError;
+      const r = resp as { remaining?: number } | undefined;
+      const remaining =
+        r && typeof r.remaining === "number" ? r.remaining : null;
+      if (remaining === 0) {
+        setCloudSyncBanner(null);
+        return;
+      }
+      chrome.storage.local.get([CLOUD_SYNC_QUEUE_KEY], (d) => {
+        const a = Array.isArray(d[CLOUD_SYNC_QUEUE_KEY])
+          ? (d[CLOUD_SYNC_QUEUE_KEY] as { bite?: { focusWord?: string } }[])
+          : [];
+        if (a.length === 0) setCloudSyncBanner(null);
+        else {
+          const w = String(a[0]?.bite?.focusWord || "").trim();
+          setCloudSyncBanner({
+            focusWord: w || "your word",
+            pending: a.length,
+            needsSignInHint: false,
+          });
+        }
+      });
+    });
+  }, [authEmail]);
+
   const saveSettings = (next: Settings) => {
     setSettings(next);
     chrome.storage.local.set(
@@ -434,6 +611,10 @@ export default function App() {
           sourceLang: next.sourceLang,
           targetLang: next.targetLang,
           netflixOverlayEnabled: next.netflixOverlayEnabled,
+          cloudSyncEnabled: next.cloudSyncEnabled,
+          shareAnonymousData: next.shareAnonymousData,
+          cloudSyncAccountOnly: next.cloudSyncAccountOnly,
+          learningLevel: next.learningLevel,
         },
       },
       () => {
@@ -705,6 +886,40 @@ export default function App() {
 
       {status ? (
         <div className={statusClassName(status)}>{status}</div>
+      ) : null}
+
+      {cloudSyncBanner && isSupabaseConfigured() ? (
+        <div className="lb-banner lb-banner--info" role="status">
+          <span className="lb-banner-text">
+            <strong>{cloudSyncBanner.focusWord}</strong>
+            {!cloudSyncBanner.needsSignInHint
+              ? cloudSyncBanner.pending > 1
+                ? ` and ${cloudSyncBanner.pending - 1} other bite(s) are queued for cloud sync — we’ll retry automatically.`
+                : " is queued for cloud sync — we’ll retry automatically."
+              : cloudSyncBanner.pending > 1
+                ? ` and ${cloudSyncBanner.pending - 1} other bite(s) are saved locally — sign in below and we sync them automatically.`
+                : " is saved locally — sign in below and we sync it automatically."}
+          </span>
+          <div className="lb-banner-actions">
+            <button
+              type="button"
+              className="lb-btn lb-btn--secondary lb-btn--toolbar"
+              onClick={() => {
+                setAdjustingBiteId(null);
+                setTab("settings");
+              }}
+            >
+              Account
+            </button>
+            <button
+              type="button"
+              className="lb-micro-btn"
+              onClick={() => setCloudSyncBanner(null)}
+            >
+              Dismiss
+            </button>
+          </div>
+        </div>
       ) : null}
 
       <div className="lb-tabs">
@@ -1058,6 +1273,202 @@ export default function App() {
             <p className="lb-help">
               Lets you tap words on Netflix captions. Refresh the Netflix tab
               after changing this.
+            </p>
+          </div>
+
+          <div className="lb-divider">
+            <div className="lb-settings-section-title">Account</div>
+            {!isSupabaseConfigured() ? (
+              <p className="lb-help">
+                Cloud backup and sign-in are not available in this build.
+              </p>
+            ) : authEmail ? (
+              <>
+                <p className="lb-help">
+                  Signed in as <strong>{authEmail}</strong>. Cloud saves use this
+                  account; when you sign out, sync falls back to the anonymous
+                  install id.
+                </p>
+                <button
+                  type="button"
+                  className="lb-btn lb-btn--secondary"
+                  disabled={authBusy}
+                  onClick={() => {
+                    const sb = getSupabaseClient();
+                    if (!sb) return;
+                    setAuthBusy(true);
+                    setAuthMessage("");
+                    void sb.auth
+                      .signOut()
+                      .then(({ error }) => {
+                        if (error) setAuthMessage(error.message);
+                      })
+                      .finally(() => setAuthBusy(false));
+                  }}
+                >
+                  Sign out
+                </button>
+              </>
+            ) : (
+              <>
+                <p className="lb-help">
+                  Sign in to attach cloud saves to your account, or use Sign up to
+                  create one. If we ask you to confirm your email, use the link we
+                  send you.
+                </p>
+                <div className="lb-field-label">Email</div>
+                <input
+                  type="email"
+                  className="lb-input lb-grow"
+                  autoComplete="username"
+                  value={accountEmail}
+                  onChange={(e) => setAccountEmail(e.target.value)}
+                  placeholder="you@example.com"
+                />
+                <div className="lb-field-label" style={{ marginTop: "var(--space-2)" }}>
+                  Password
+                </div>
+                <input
+                  type="password"
+                  className="lb-input lb-grow"
+                  autoComplete="current-password"
+                  value={accountPassword}
+                  onChange={(e) => setAccountPassword(e.target.value)}
+                  placeholder="••••••••"
+                />
+                <div
+                  className="lb-field-row"
+                  style={{ marginTop: "var(--space-3)", flexWrap: "wrap", gap: "8px" }}
+                >
+                  <button
+                    type="button"
+                    className="lb-btn lb-btn--secondary"
+                    disabled={authBusy}
+                    onClick={() => {
+                      const sb = getSupabaseClient();
+                      if (!sb) return;
+                      const email = accountEmail.trim();
+                      if (!email || !accountPassword) {
+                        setAuthMessage("Enter email and password.");
+                        return;
+                      }
+                      setAuthBusy(true);
+                      setAuthMessage("");
+                      void sb.auth
+                        .signInWithPassword({ email, password: accountPassword })
+                        .then(({ error }) => {
+                          if (error) setAuthMessage(error.message);
+                        })
+                        .finally(() => setAuthBusy(false));
+                    }}
+                  >
+                    Sign in
+                  </button>
+                  <button
+                    type="button"
+                    className="lb-btn"
+                    disabled={authBusy}
+                    onClick={() => {
+                      const sb = getSupabaseClient();
+                      if (!sb) return;
+                      const email = accountEmail.trim();
+                      if (!email || !accountPassword) {
+                        setAuthMessage("Enter email and password.");
+                        return;
+                      }
+                      setAuthBusy(true);
+                      setAuthMessage("");
+                      void sb.auth
+                        .signUp({
+                          email,
+                          password: accountPassword,
+                          options: {
+                            emailRedirectTo: getAuthEmailRedirectTo(),
+                          },
+                        })
+                        .then(({ data, error }) => {
+                          if (error) {
+                            setAuthMessage(error.message);
+                            return;
+                          }
+                          if (!data.session) {
+                            setAuthMessage(
+                              "Check your email for a link to finish creating your account.",
+                            );
+                          }
+                        })
+                        .finally(() => setAuthBusy(false));
+                    }}
+                  >
+                    Create account
+                  </button>
+                </div>
+              </>
+            )}
+            {authMessage ? (
+              <p className="lb-help" style={{ marginTop: "var(--space-2)" }}>
+                {authMessage}
+              </p>
+            ) : null}
+          </div>
+
+          <div className="lb-divider">
+            <div className="lb-settings-section-title">Cloud (optional)</div>
+            <label className="lb-checkbox-row">
+              <span>Sync bites to cloud backup</span>
+              <input
+                type="checkbox"
+                checked={settings.cloudSyncEnabled}
+                onChange={(e) =>
+                  saveSettings({
+                    ...settings,
+                    cloudSyncEnabled: e.target.checked,
+                  })
+                }
+              />
+            </label>
+            <p className="lb-help">
+              Also saves each bite to your cloud backup after it is stored on this
+              device (when you are signed in, if that option is on below).
+            </p>
+            <label className="lb-checkbox-row">
+              <span>Only sync to cloud when signed in</span>
+              <input
+                type="checkbox"
+                checked={settings.cloudSyncAccountOnly}
+                disabled={!settings.cloudSyncEnabled}
+                onChange={(e) =>
+                  saveSettings({
+                    ...settings,
+                    cloudSyncAccountOnly: e.target.checked,
+                  })
+                }
+              />
+            </label>
+            <p className="lb-help">
+              YouTube bites stay in your library right away; they wait in a short
+              queue until you open the extension and sign in, so you don’t lose the
+              word.
+            </p>
+            <label className="lb-checkbox-row">
+              <span>Share anonymous learning stats</span>
+              <input
+                type="checkbox"
+                checked={settings.shareAnonymousData}
+                disabled={!settings.cloudSyncEnabled}
+                onChange={(e) =>
+                  saveSettings({
+                    ...settings,
+                    shareAnonymousData: e.target.checked,
+                  })
+                }
+              />
+            </label>
+            <p className="lb-help">
+              When enabled, your saved bites can increment anonymous counts
+              (e.g. “popular in this video”). No email, name, or browsing history
+              is collected—only word, language, and video id tied to a random
+              anonymous id.
             </p>
           </div>
         </div>

@@ -1,15 +1,25 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const svgPath = join(root, "public/icons/icon-source.svg");
-const svg = readFileSync(svgPath);
 const outDir = join(root, "public/icons");
+const pngPath = join(outDir, "icon-source.png");
+const svgPath = join(outDir, "icon-source.svg");
 
 const sizes = [16, 32, 48, 128];
+
+let pipeline;
+if (existsSync(pngPath)) {
+  const buf = readFileSync(pngPath);
+  pipeline = () => sharp(buf);
+} else {
+  const svg = readFileSync(svgPath);
+  pipeline = () => sharp(svg);
+}
+
 for (const size of sizes) {
-  await sharp(svg).resize(size, size).png().toFile(join(outDir, `icon-${size}.png`));
+  await pipeline().resize(size, size).png().toFile(join(outDir, `icon-${size}.png`));
 }
 console.log("Wrote", sizes.map((s) => `icon-${s}.png`).join(", "));
