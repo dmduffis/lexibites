@@ -5,6 +5,11 @@ import {
   CLOUD_SYNC_QUEUE_KEY,
 } from "./lib/cloudSyncQueue";
 import {
+  ensureProfileDisplayNameFromAuth,
+  fetchLexiProfile,
+  upsertLexiProfile,
+} from "./lib/lexiApi";
+import {
   getAuthEmailRedirectTo,
   getSupabaseClient,
   isSupabaseConfigured,
@@ -68,7 +73,7 @@ type StorageData = {
 
 type RuntimeMessage = { type: "BITE_SAVED"; item?: Bite };
 
-type Tab = "bites" | "settings";
+type Tab = "bites" | "settings" | "profile";
 
 const REPLAY_LEAD_IN = 1.0;
 const MAX_BITES = 500;
@@ -397,6 +402,9 @@ export default function App() {
   const [authMessage, setAuthMessage] = useState("");
   const [accountEmail, setAccountEmail] = useState("");
   const [accountPassword, setAccountPassword] = useState("");
+  const [profileDisplayName, setProfileDisplayName] = useState("");
+  const [profileBusy, setProfileBusy] = useState(false);
+  const [profileMessage, setProfileMessage] = useState("");
   const [cloudSyncBanner, setCloudSyncBanner] = useState<{
     focusWord: string;
     pending: number;
@@ -467,10 +475,12 @@ export default function App() {
     if (!sb) return;
     void sb.auth.getSession().then(({ data }) => {
       setAuthEmail(data.session?.user?.email ?? null);
+      if (data.session?.user) void ensureProfileDisplayNameFromAuth();
     });
     const { data: sub } = sb.auth.onAuthStateChange((_event, session) => {
       setAuthEmail(session?.user?.email ?? null);
       if (session?.user) {
+        void ensureProfileDisplayNameFromAuth();
         chrome.runtime.sendMessage({ type: "FLUSH_PENDING_CLOUD_SYNC" }, (resp) => {
           void chrome.runtime.lastError;
           const r = resp as { remaining?: number } | undefined;
@@ -501,6 +511,19 @@ export default function App() {
       sub.subscription.unsubscribe();
     };
   }, []);
+
+  useEffect(() => {
+    if (tab !== "profile" || !isSupabaseConfigured()) return;
+    if (!authEmail) {
+      setProfileDisplayName("");
+      setProfileMessage("");
+      return;
+    }
+    setProfileMessage("");
+    void fetchLexiProfile().then((p) => {
+      setProfileDisplayName((p?.display_name ?? "").trim());
+    });
+  }, [tab, authEmail]);
 
   useEffect(() => {
     if (!isSupabaseConfigured()) return;
@@ -539,7 +562,7 @@ export default function App() {
                 pending: a.length,
                 needsSignInHint: false,
               });
-              if (!signedIn) setTab("settings");
+              if (!signedIn) setTab("profile");
             });
           };
 
@@ -565,7 +588,7 @@ export default function App() {
             pending: arr.length,
             needsSignInHint: true,
           });
-          setTab("settings");
+          setTab("profile");
         },
       );
     });
@@ -906,10 +929,10 @@ export default function App() {
               className="lb-btn lb-btn--secondary lb-btn--toolbar"
               onClick={() => {
                 setAdjustingBiteId(null);
-                setTab("settings");
+                setTab("profile");
               }}
             >
-              Account
+              Profile
             </button>
             <button
               type="button"
@@ -981,6 +1004,42 @@ export default function App() {
             </svg>
           </span>{" "}
           Bites ({bites.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setAdjustingBiteId(null);
+            setTab("settings");
+          }}
+          className={
+            tab === "settings" ? "lb-tab lb-tab--active" : "lb-tab"
+          }
+        >
+          <span className="lb-tab-icon" aria-hidden>
+            <svg viewBox="0 0 24 24" focusable="false" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
+            </svg>
+          </span>{" "}
+          Settings
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setAdjustingBiteId(null);
+            setTab("profile");
+          }}
+          className={
+            tab === "profile" ? "lb-tab lb-tab--active" : "lb-tab"
+          }
+        >
+          <span className="lb-tab-icon" aria-hidden>
+            <svg viewBox="0 0 24 24" focusable="false" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+              <circle cx="12" cy="7" r="4" />
+            </svg>
+          </span>{" "}
+          Profile
         </button>
       </div>
 
@@ -1277,142 +1336,6 @@ export default function App() {
           </div>
 
           <div className="lb-divider">
-            <div className="lb-settings-section-title">Account</div>
-            {!isSupabaseConfigured() ? (
-              <p className="lb-help">
-                Cloud backup and sign-in are not available in this build.
-              </p>
-            ) : authEmail ? (
-              <>
-                <p className="lb-help">
-                  Signed in as <strong>{authEmail}</strong>. Cloud saves use this
-                  account; when you sign out, sync falls back to the anonymous
-                  install id.
-                </p>
-                <button
-                  type="button"
-                  className="lb-btn lb-btn--secondary"
-                  disabled={authBusy}
-                  onClick={() => {
-                    const sb = getSupabaseClient();
-                    if (!sb) return;
-                    setAuthBusy(true);
-                    setAuthMessage("");
-                    void sb.auth
-                      .signOut()
-                      .then(({ error }) => {
-                        if (error) setAuthMessage(error.message);
-                      })
-                      .finally(() => setAuthBusy(false));
-                  }}
-                >
-                  Sign out
-                </button>
-              </>
-            ) : (
-              <>
-                <p className="lb-help">
-                  Sign in to attach cloud saves to your account, or use Sign up to
-                  create one. If we ask you to confirm your email, use the link we
-                  send you.
-                </p>
-                <div className="lb-field-label">Email</div>
-                <input
-                  type="email"
-                  className="lb-input lb-grow"
-                  autoComplete="username"
-                  value={accountEmail}
-                  onChange={(e) => setAccountEmail(e.target.value)}
-                  placeholder="you@example.com"
-                />
-                <div className="lb-field-label" style={{ marginTop: "var(--space-2)" }}>
-                  Password
-                </div>
-                <input
-                  type="password"
-                  className="lb-input lb-grow"
-                  autoComplete="current-password"
-                  value={accountPassword}
-                  onChange={(e) => setAccountPassword(e.target.value)}
-                  placeholder="••••••••"
-                />
-                <div
-                  className="lb-field-row"
-                  style={{ marginTop: "var(--space-3)", flexWrap: "wrap", gap: "8px" }}
-                >
-                  <button
-                    type="button"
-                    className="lb-btn lb-btn--secondary"
-                    disabled={authBusy}
-                    onClick={() => {
-                      const sb = getSupabaseClient();
-                      if (!sb) return;
-                      const email = accountEmail.trim();
-                      if (!email || !accountPassword) {
-                        setAuthMessage("Enter email and password.");
-                        return;
-                      }
-                      setAuthBusy(true);
-                      setAuthMessage("");
-                      void sb.auth
-                        .signInWithPassword({ email, password: accountPassword })
-                        .then(({ error }) => {
-                          if (error) setAuthMessage(error.message);
-                        })
-                        .finally(() => setAuthBusy(false));
-                    }}
-                  >
-                    Sign in
-                  </button>
-                  <button
-                    type="button"
-                    className="lb-btn"
-                    disabled={authBusy}
-                    onClick={() => {
-                      const sb = getSupabaseClient();
-                      if (!sb) return;
-                      const email = accountEmail.trim();
-                      if (!email || !accountPassword) {
-                        setAuthMessage("Enter email and password.");
-                        return;
-                      }
-                      setAuthBusy(true);
-                      setAuthMessage("");
-                      void sb.auth
-                        .signUp({
-                          email,
-                          password: accountPassword,
-                          options: {
-                            emailRedirectTo: getAuthEmailRedirectTo(),
-                          },
-                        })
-                        .then(({ data, error }) => {
-                          if (error) {
-                            setAuthMessage(error.message);
-                            return;
-                          }
-                          if (!data.session) {
-                            setAuthMessage(
-                              "Check your email for a link to finish creating your account.",
-                            );
-                          }
-                        })
-                        .finally(() => setAuthBusy(false));
-                    }}
-                  >
-                    Create account
-                  </button>
-                </div>
-              </>
-            )}
-            {authMessage ? (
-              <p className="lb-help" style={{ marginTop: "var(--space-2)" }}>
-                {authMessage}
-              </p>
-            ) : null}
-          </div>
-
-          <div className="lb-divider">
             <div className="lb-settings-section-title">Cloud (optional)</div>
             <label className="lb-checkbox-row">
               <span>Sync bites to cloud backup</span>
@@ -1471,6 +1394,195 @@ export default function App() {
               anonymous id.
             </p>
           </div>
+        </div>
+      )}
+
+      {tab === "profile" && (
+        <div className="lb-settings">
+          <div className="lb-settings-section-title">Account</div>
+          {!isSupabaseConfigured() ? (
+            <p className="lb-help">
+              Cloud backup and sign-in are not available in this build.
+            </p>
+          ) : authEmail ? (
+            <>
+              <p className="lb-help">
+                Signed in as <strong>{authEmail}</strong>. Cloud saves use this
+                account; when you sign out, sync falls back to the anonymous
+                install id.
+              </p>
+              <button
+                type="button"
+                className="lb-btn lb-btn--secondary"
+                disabled={authBusy}
+                onClick={() => {
+                  const sb = getSupabaseClient();
+                  if (!sb) return;
+                  setAuthBusy(true);
+                  setAuthMessage("");
+                  void sb.auth
+                    .signOut()
+                    .then(({ error }) => {
+                      if (error) setAuthMessage(error.message);
+                    })
+                    .finally(() => setAuthBusy(false));
+                }}
+              >
+                Sign out
+              </button>
+
+              <div className="lb-divider">
+                <div className="lb-settings-section-title">How Lexi greets you</div>
+                <p className="lb-help">
+                  Optional display name for Lexi chat (your first name is enough).
+                  OAuth sign-in may fill this automatically.
+                </p>
+                <div className="lb-field-label">Display name</div>
+                <input
+                  type="text"
+                  className="lb-input lb-grow"
+                  autoComplete="name"
+                  value={profileDisplayName}
+                  onChange={(e) => setProfileDisplayName(e.target.value)}
+                  placeholder="Alex"
+                  disabled={profileBusy}
+                />
+                <div
+                  className="lb-field-row"
+                  style={{ marginTop: "var(--space-3)", flexWrap: "wrap", gap: "8px" }}
+                >
+                  <button
+                    type="button"
+                    className="lb-btn"
+                    disabled={profileBusy}
+                    onClick={() => {
+                      setProfileBusy(true);
+                      setProfileMessage("");
+                      void upsertLexiProfile({
+                        display_name: profileDisplayName.trim() || null,
+                      })
+                        .then((r) => {
+                          if (r.ok) {
+                            setProfileMessage("Saved.");
+                            void ensureProfileDisplayNameFromAuth();
+                          } else {
+                            setProfileMessage(r.error);
+                          }
+                        })
+                        .finally(() => setProfileBusy(false));
+                    }}
+                  >
+                    Save name
+                  </button>
+                </div>
+                {profileMessage ? (
+                  <p className="lb-help" style={{ marginTop: "var(--space-2)" }}>
+                    {profileMessage}
+                  </p>
+                ) : null}
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="lb-help">
+                Sign in to attach cloud saves to your account, or use Sign up to
+                create one. If we ask you to confirm your email, use the link we
+                send you.
+              </p>
+              <div className="lb-field-label">Email</div>
+              <input
+                type="email"
+                className="lb-input lb-grow"
+                autoComplete="username"
+                value={accountEmail}
+                onChange={(e) => setAccountEmail(e.target.value)}
+                placeholder="you@example.com"
+              />
+              <div className="lb-field-label" style={{ marginTop: "var(--space-2)" }}>
+                Password
+              </div>
+              <input
+                type="password"
+                className="lb-input lb-grow"
+                autoComplete="current-password"
+                value={accountPassword}
+                onChange={(e) => setAccountPassword(e.target.value)}
+                placeholder="••••••••"
+              />
+              <div
+                className="lb-field-row"
+                style={{ marginTop: "var(--space-3)", flexWrap: "wrap", gap: "8px" }}
+              >
+                <button
+                  type="button"
+                  className="lb-btn lb-btn--secondary"
+                  disabled={authBusy}
+                  onClick={() => {
+                    const sb = getSupabaseClient();
+                    if (!sb) return;
+                    const email = accountEmail.trim();
+                    if (!email || !accountPassword) {
+                      setAuthMessage("Enter email and password.");
+                      return;
+                    }
+                    setAuthBusy(true);
+                    setAuthMessage("");
+                    void sb.auth
+                      .signInWithPassword({ email, password: accountPassword })
+                      .then(({ error }) => {
+                        if (error) setAuthMessage(error.message);
+                      })
+                      .finally(() => setAuthBusy(false));
+                  }}
+                >
+                  Sign in
+                </button>
+                <button
+                  type="button"
+                  className="lb-btn"
+                  disabled={authBusy}
+                  onClick={() => {
+                    const sb = getSupabaseClient();
+                    if (!sb) return;
+                    const email = accountEmail.trim();
+                    if (!email || !accountPassword) {
+                      setAuthMessage("Enter email and password.");
+                      return;
+                    }
+                    setAuthBusy(true);
+                    setAuthMessage("");
+                    void sb.auth
+                      .signUp({
+                        email,
+                        password: accountPassword,
+                        options: {
+                          emailRedirectTo: getAuthEmailRedirectTo(),
+                        },
+                      })
+                      .then(({ data, error }) => {
+                        if (error) {
+                          setAuthMessage(error.message);
+                          return;
+                        }
+                        if (!data.session) {
+                          setAuthMessage(
+                            "Check your email for a link to finish creating your account.",
+                          );
+                        }
+                      })
+                      .finally(() => setAuthBusy(false));
+                  }}
+                >
+                  Create account
+                </button>
+              </div>
+            </>
+          )}
+          {authMessage ? (
+            <p className="lb-help" style={{ marginTop: "var(--space-2)" }}>
+              {authMessage}
+            </p>
+          ) : null}
         </div>
       )}
     </div>
