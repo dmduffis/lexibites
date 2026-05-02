@@ -52,7 +52,6 @@ export default function LexiApp() {
   const openRef = useRef(false);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [wordLabel, setWordLabel] = useState("");
-  const [subtitle, setSubtitle] = useState<string | undefined>();
   const [messages, setMessages] = useState<Pick<ChatMessageRow, "role" | "content">[]>([]);
   const [input, setInput] = useState("");
   const [thinking, setThinking] = useState(false);
@@ -93,8 +92,6 @@ export default function LexiApp() {
     setPromptVariant(detail.fromFloatingButton ? "toolbar" : "word");
     const titleWord = detail.fromFloatingButton ? "Chat" : detail.word;
     setWordLabel(titleWord);
-    const sub = detail.contextSentence || "";
-    setSubtitle(sub.slice(0, 120) + (sub.length > 120 ? "…" : ""));
 
     try {
       const created = await createChatSession({
@@ -301,10 +298,6 @@ export default function LexiApp() {
             ? "Ask Lexi anything…"
             : undefined
       }
-      composerContext={
-        promptVariant === "word" && subtitle?.trim() ? subtitle : null
-      }
-      onClearComposerContext={() => setSubtitle(undefined)}
     />
   );
 }

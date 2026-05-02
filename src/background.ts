@@ -217,12 +217,15 @@ function markFocusWord(sentence: string, word: string) {
 async function openAiTranslateContextWord({
   sentence,
   word,
+  widerContext,
   sourceLang,
   targetLang,
   translateApiKey,
 }: {
   sentence: string;
   word: string;
+  /** Nearby subtitle text (e.g. rolling CC history) — model uses only for sense; `sentence` is what gets translated. */
+  widerContext?: string;
   sourceLang: string;
   targetLang: string;
   translateApiKey: string;
@@ -259,21 +262,18 @@ async function openAiTranslateContextWord({
             role: "system",
             content:
               `You are a translation engine. Translate with full sentence context from ${source} to ${target}. ` +
-              "Return strict JSON only with keys: translated_sentence, focus_word_translation, show_context_note, context_note. " +
-              "focus_word_translation must be the natural translation of the selected source word as used in this sentence, not a dictionary list. " +
-              "Set show_context_note to true only when the word meaning materially shifts in context (idiom/expression, figurative use, polysemy ambiguity, or grammar-driven nuance). " +
-              "Set show_context_note to false for straightforward literal uses. " +
-              "For context_note, write natural learner-friendly prose in 1-2 short sentences (no field labels like Literal/Phrase/Here/Why). " +
-              "Always include the literal/core meaning, then explain the contextual meaning in this sentence. " +
-              "Only mention phrase meaning when a real multi-word expression is present; never write placeholders like 'phrase: none'. " +
-              "If show_context_note is false, context_note must be an empty string. " +
-              "If there is an expression, name it explicitly and explain why the meaning shifts.",
+              'When the input JSON includes optional key "surrounding_cues", treat it as nearby subtitle fragments from the same scene. Use it only to resolve ambiguity, idioms, anaphora, and register for the focus word. Translate only the "sentence" field for translated_sentence — do not concatenate or merge surrounding_cues into the output. ' +
+              "Return strict JSON only with keys: translated_sentence, focus_word_translation. " +
+              "focus_word_translation must be the natural translation of the selected source word as used in this sentence, not a dictionary list.",
           },
           {
             role: "user",
             content: JSON.stringify({
               sentence,
               focus_word: word,
+              ...(normalizeSpaces(widerContext || "")
+                ? { surrounding_cues: normalizeSpaces(widerContext || "") }
+                : {}),
             }),
           },
         ],
@@ -307,16 +307,12 @@ async function openAiTranslateContextWord({
       | {
           translated_sentence?: string;
           focus_word_translation?: string;
-          show_context_note?: boolean;
-          context_note?: string;
         }
       | null = null;
     try {
       parsed = JSON.parse(cleaned) as {
         translated_sentence?: string;
         focus_word_translation?: string;
-        show_context_note?: boolean;
-        context_note?: string;
       };
     } catch {
       // ignore - fallback below
@@ -324,16 +320,12 @@ async function openAiTranslateContextWord({
 
     const contextual = normalizeSpaces(parsed?.focus_word_translation || "");
     const translatedSentence = normalizeSpaces(parsed?.translated_sentence || "");
-    const showContextNote = parsed?.show_context_note === true;
-    const contextNote = showContextNote
-      ? normalizeSpaces(parsed?.context_note || "")
-      : "";
     if (contextual || translatedSentence) {
       return {
         ok: true as const,
         translated: contextual || translatedSentence,
+        wordTranslation: contextual,
         translatedSentence,
-        contextNote,
       };
     }
 
@@ -656,29 +648,66 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
       if (msg?.type === "CONTEXT_WORD_TRANSLATE_REQUEST") {
         const rawSentence = normalizeSpaces(msg.sentence as string);
         const rawWord = normalizeSpaces(msg.word as string);
+        const rawWider = normalizeSpaces(
+          typeof msg.widerContext === "string" ? msg.widerContext : "",
+        );
         if (!rawSentence || !rawWord) {
           sendResponse({ ok: false, error: "Need word and sentence context." });
           return;
         }
 
         const cacheKey = makeCacheKey(
-          `context:${rawWord}@@${rawSentence}`,
+          `context:${rawWord}@@${rawSentence}@@${rawWider}`,
           sourceLang,
           targetLang,
         );
         const cached = cacheGet(cacheKey);
-        if (cached) {
-          sendResponse({ ok: true, translated: cached, cached: true });
-          return;
+        const CTX_CACHE = "__LB_CTX__:";
+        if (cached?.startsWith(CTX_CACHE)) {
+          try {
+            const parsed = JSON.parse(cached.slice(CTX_CACHE.length)) as {
+              translated?: string;
+              wordTranslation?: string;
+              translatedSentence?: string;
+            };
+            sendResponse({
+              ok: true,
+              translated: parsed.translated,
+              wordTranslation: parsed.wordTranslation,
+              translatedSentence: parsed.translatedSentence,
+              cached: true,
+            });
+            return;
+          } catch {
+            // fall through to fresh request
+          }
         }
 
         const result = await openAiTranslateContextWord({
           sentence: rawSentence,
           word: rawWord,
+          widerContext: rawWider || undefined,
           ...settings,
         });
 
-        if (result.ok) cacheSet(cacheKey, result.translated);
+        if (result.ok) {
+          const structured = result as
+            | { ok: true; translated: string }
+            | {
+                ok: true;
+                translated: string;
+                wordTranslation: string;
+                translatedSentence: string;
+              };
+          if ("translatedSentence" in structured) {
+            const payload = {
+              translated: structured.translated,
+              wordTranslation: structured.wordTranslation ?? structured.translated,
+              translatedSentence: structured.translatedSentence,
+            };
+            cacheSet(cacheKey, CTX_CACHE + JSON.stringify(payload));
+          }
+        }
 
         sendResponse(result);
         return;

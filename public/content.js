@@ -609,23 +609,6 @@ function ensureStyles() {
         margin-bottom: 8px;
         font-weight: 400;
       }
-      .sniplex-context-note {
-        display: flex;
-        align-items: flex-start;
-        gap: 6px;
-        font-size: 12px;
-        line-height: 17px;
-        color: #6d28d9;
-        margin: -4px 0 8px 0;
-        font-weight: 500;
-      }
-      .sniplex-context-note-icon {
-        width: 14px;
-        height: 14px;
-        color: #7c3aed;
-        flex-shrink: 0;
-        margin-top: 1px;
-      }
       .sniplex-word-highlight {
         background: #fef3c7;
         color: #111111;
@@ -768,11 +751,6 @@ function ensureStyles() {
       }
       .sniplex-ask-lexi-link:disabled .sniplex-ask-lexi-label {
         text-decoration: none;
-      }
-      .sniplex-context-note .lexi-flaticon-ai-icon.sniplex-context-note-icon {
-        width: 15px;
-        height: 15px;
-        margin-top: 1px;
       }
       .sniplex-row-lexi {
         margin-top: 8px;
@@ -1788,6 +1766,34 @@ function sentenceForWord(captionText, word) {
   return sentences[0] || captionText;
 }
 
+/** True if `word` appears in `text` as a word token (Unicode letter/number boundaries). */
+function wordAppearsInText(text, word) {
+  const t = normalizeSpaces(text || "");
+  const w = normalizeSpaces(word || "");
+  if (!t || !w) return false;
+  try {
+    const boundaryRe = new RegExp(
+      `(^|[^\\p{L}\\p{N}])${escapeRegExp(w)}([^\\p{L}\\p{N}]|$)`,
+      "iu",
+    );
+    return boundaryRe.test(t);
+  } catch {
+    return t.toLowerCase().includes(w.toLowerCase());
+  }
+}
+
+/**
+ * Prefer the real on-screen caption cue (one segment / line) when it contains the word;
+ * otherwise fall back to a punctuation-based sentence from the full caption strip.
+ */
+function phraseForWord(segmentText, captionText, word) {
+  const seg = normalizeSpaces(segmentText || "");
+  if (seg && wordAppearsInText(seg, word)) return seg;
+  const fromCaption = normalizeSpaces(sentenceForWord(captionText, word));
+  if (fromCaption) return fromCaption;
+  return normalizeSpaces(captionText || "");
+}
+
 // -------------------- Caption history --------------------
 const HISTORY_MAX = 160;
 const HISTORY_WINDOW = 18;
@@ -1985,6 +1991,23 @@ function requestTranslation(text, cb) {
   );
 }
 
+/** Context-aware line + word translation (optional wider subtitle history for the model only). */
+function requestContextWordTranslation(sentence, word, widerContext, cb) {
+  const clean = normalizeSpaces(sentence);
+  const w = normalizeSpaces(word);
+  if (!clean || !w) return cb?.({ ok: false, error: "No text" });
+
+  const wc = normalizeSpaces(widerContext || "");
+  const msg = {
+    type: "CONTEXT_WORD_TRANSLATE_REQUEST",
+    sentence: clean,
+    word: w,
+  };
+  if (wc) msg.widerContext = wc;
+
+  safeSendMessage(msg, (resp) => cb?.(resp));
+}
+
 function requestLexiContextExplain(
   { sentence, word, sentenceTranslation, wordTranslation },
   cb,
@@ -2081,15 +2104,15 @@ function openMenu(anchorEl, word, captionText) {
   applyLexiMenuPause();
 
   const segmentText = getSegmentTextForAnchor(anchorEl);
-  const sentence = sentenceForWord(captionText, word);
-  const cleanSentence = normalizeSpaces(sentence);
+  const displayPhrase = phraseForWord(segmentText, captionText, word);
   const cleanCaption = normalizeSpaces(captionText);
   const lineContext =
-    normalizeSpaces(segmentText) || cleanCaption || cleanSentence;
+    normalizeSpaces(segmentText) || cleanCaption || displayPhrase;
 
   const rawTime =
     findSegmentTimeFromHistory(segmentText) ??
-    findCaptionTimeFromHistory(cleanSentence) ??
+    findCaptionTimeFromHistory(displayPhrase) ??
+    findCaptionTimeFromHistory(sentenceForWord(captionText, word)) ??
     findCaptionTimeFromHistory(cleanCaption) ??
     findCaptionTimeFromHistory(word) ??
     getVideoTimeSeconds();
@@ -2106,17 +2129,17 @@ function openMenu(anchorEl, word, captionText) {
   const tEnd = typeof nowT === "number" ? nowT : null;
 
   const expandedCaption = expandCaptionContextFromHistory(cleanCaption, nowT);
-  const sentenceForTranslate =
-    normalizeSpaces(sentenceForWord(expandedCaption, word)) ||
-    normalizeSpaces(expandedCaption) ||
-    cleanSentence ||
-    lineContext;
+  const widerForModel =
+    expandedCaption &&
+    normalizeSpaces(expandedCaption) !== normalizeSpaces(displayPhrase)
+      ? expandedCaption
+      : "";
 
   loadSettings(() => {
     const sourceIsRtl =
       isRtlLanguage(currentSettings.sourceLang) ||
       (currentSettings.sourceLang === "auto" &&
-        hasRtlText(`${word} ${sentenceForTranslate}`));
+        hasRtlText(`${word} ${displayPhrase}`));
     const menu = document.createElement("div");
     menu.className = "sniplex-menu";
     menu.innerHTML = `
@@ -2128,7 +2151,6 @@ function openMenu(anchorEl, word, captionText) {
         <div class="sniplex-menu-context"></div>
         <div class="sniplex-translation">
           <div class="sniplex-word-translation" id="sniplex-word-translation"></div>
-          <div class="sniplex-context-note" id="sniplex-context-note"></div>
           <div class="sniplex-line-translation" id="sniplex-translation-text"></div>
         </div>
         <div class="sniplex-row sniplex-row-single sniplex-row-save">
@@ -2158,8 +2180,6 @@ function openMenu(anchorEl, word, captionText) {
 
     const translationTextEl = menu.querySelector("#sniplex-translation-text");
     const wordTranslationEl = menu.querySelector("#sniplex-word-translation");
-    const contextNoteEl = menu.querySelector("#sniplex-context-note");
-    const askLexiBtn = menu.querySelector("[data-action=\"ask-lexi\"]");
     const wordTitleEl = menu.querySelector(".sniplex-wordtitle");
     const menuContextEl = menu.querySelector(".sniplex-menu-context");
 
@@ -2168,7 +2188,7 @@ function openMenu(anchorEl, word, captionText) {
       wordTitleEl.style.textAlign = sourceIsRtl ? "right" : "left";
     }
     if (menuContextEl) {
-      menuContextEl.innerHTML = highlightFocusWordInContext(sentenceForTranslate, word);
+      menuContextEl.innerHTML = highlightFocusWordInContext(displayPhrase, word);
       menuContextEl.style.direction = sourceIsRtl ? "rtl" : "ltr";
       menuContextEl.style.textAlign = sourceIsRtl ? "right" : "left";
     }
@@ -2181,11 +2201,10 @@ function openMenu(anchorEl, word, captionText) {
       translationTextEl.style.textAlign = "left";
     }
 
-    const translateBase = sentenceForTranslate;
+    const translateBase = displayPhrase;
 
     let latestTranslation = "";
     let latestWordTranslation = "";
-    let latestContextNote = "";
     let translatingFor = translateBase;
 
     function setTranslation(text, wordTranslated) {
@@ -2217,72 +2236,71 @@ function openMenu(anchorEl, word, captionText) {
       }
     }
 
-    function setContextNote(note) {
-      latestContextNote = normalizeSpaces(note || "")
-        .replace(/^context:\s*/i, "")
-        .replace(/\bphrase:\s*none\.?\s*/i, "")
-        .trim();
-      if (contextNoteEl) {
-        if (!latestContextNote) {
-          contextNoteEl.textContent = "";
-          return;
-        }
-        contextNoteEl.innerHTML =
-          lexiFlaticonAiIconImg("sniplex-context-note-icon") +
-          `<span>${escapeHtml(latestContextNote)}</span>`;
-      }
-    }
-
-    function doTranslate(text) {
+    function doTranslate(text, widerContext) {
       const clean = normalizeSpaces(text);
       translatingFor = clean;
       setWordLine("");
-      setContextNote("");
       setTranslation("Translating…", null);
       if (!clean) {
         setTranslation("No text to translate.", null);
         return;
       }
-      const contextSentence = clean;
-      let sentenceTl = "";
-      let wordTl = "";
+      const wc = normalizeSpaces(widerContext || "");
 
-      function refreshLineWithHighlight() {
-        if (!sentenceTl) return;
-        const errLike =
-          sentenceTl.length > 2 &&
-          (sentenceTl.toLowerCase().includes("translation failed") ||
-            sentenceTl.toLowerCase().includes("isn’t available"));
-        if (errLike) {
-          setTranslation(sentenceTl, null);
-          return;
+      function legacyDualTranslate() {
+        let sentenceTl = "";
+        let wordTl = "";
+
+        function refreshLineWithHighlight() {
+          if (!sentenceTl) return;
+          const errLike =
+            sentenceTl.length > 2 &&
+            (sentenceTl.toLowerCase().includes("translation failed") ||
+              sentenceTl.toLowerCase().includes("isn’t available"));
+          if (errLike) {
+            setTranslation(sentenceTl, null);
+            return;
+          }
+          setTranslation(
+            stripCaptionMeta(sentenceTl) || "(empty)",
+            wordTl || null,
+          );
         }
-        setTranslation(
-          stripCaptionMeta(sentenceTl) || "(empty)",
-          wordTl || null,
-        );
+
+        requestTranslation(normalizeSpaces(word), (wr) => {
+          if (wr?.ok && wr.translated) {
+            wordTl = wr.translated;
+            setWordLine(wordTl);
+          }
+          refreshLineWithHighlight();
+        });
+
+        requestTranslation(clean, (resp) => {
+          if (!resp?.ok) {
+            sentenceTl = resp?.error || "Translation failed.";
+            setTranslation(sentenceTl, null);
+            return;
+          }
+          sentenceTl = stripCaptionMeta(resp.translated) || "";
+          refreshLineWithHighlight();
+        });
       }
 
-      requestTranslation(normalizeSpaces(word), (wr) => {
-        if (wr?.ok && wr.translated) {
-          wordTl = wr.translated;
+      requestContextWordTranslation(clean, word, wc, (resp) => {
+        if (resp?.ok && resp.translatedSentence) {
+          const wordTl = stripCaptionMeta(
+            resp.wordTranslation || resp.translated || "",
+          );
+          const sentenceTl = stripCaptionMeta(resp.translatedSentence || "");
           setWordLine(wordTl);
-        }
-        refreshLineWithHighlight();
-      });
-
-      requestTranslation(contextSentence, (resp) => {
-        if (!resp?.ok) {
-          sentenceTl = resp?.error || "Translation failed.";
-          setTranslation(sentenceTl, null);
+          setTranslation(sentenceTl || "(empty)", wordTl || null);
           return;
         }
-        sentenceTl = stripCaptionMeta(resp.translated) || "";
-        refreshLineWithHighlight();
+        legacyDualTranslate();
       });
     }
 
-    doTranslate(translateBase);
+    doTranslate(translateBase, widerForModel);
 
     menu.addEventListener("click", (e) => {
       const btn = e.target?.closest?.("button");
@@ -2296,7 +2314,7 @@ function openMenu(anchorEl, word, captionText) {
       }
 
       if (action === "ask-lexi") {
-        const contextSentence = sentenceForTranslate;
+        const contextSentence = expandedCaption || displayPhrase;
         const sentenceTl = stripCaptionMeta(latestTranslation || "").trim();
         const wordTl = (latestWordTranslation || "").trim();
         if (!sentenceTl || sentenceTl === "(empty)" || sentenceTl === "Translating…") {

@@ -25,9 +25,6 @@ type Props = {
   starterPrompts?: string[];
   onStarterPrompt?: (text: string) => void;
   inputPlaceholder?: string;
-  /** Shown as a slim context strip above the composer (e.g. subtitle line). */
-  composerContext?: string | null;
-  onClearComposerContext?: () => void;
 };
 
 export function LexiChatDrawer({
@@ -46,8 +43,6 @@ export function LexiChatDrawer({
   starterPrompts = [],
   onStarterPrompt,
   inputPlaceholder,
-  composerContext,
-  onClearComposerContext,
 }: Props) {
   return (
     <>
@@ -100,8 +95,6 @@ export function LexiChatDrawer({
             sendBusy={sendBusy}
             inputLocked={inputLocked}
             placeholder={inputPlaceholder}
-            contextLine={composerContext ?? undefined}
-            onClearContext={onClearComposerContext}
           />
         </footer>
       </aside>

@@ -14,9 +14,6 @@ type Props = {
   sendBusy?: boolean;
   inputLocked?: boolean;
   placeholder?: string;
-  /** Optional line above the field (e.g. subtitle context). */
-  contextLine?: string | null;
-  onClearContext?: () => void;
 };
 
 function getSpeechRecognitionCtor(): SpeechRecognitionConstructor | null {
@@ -31,8 +28,6 @@ export function ChatInput({
   sendBusy = false,
   inputLocked = false,
   placeholder = "Ask a follow-up…",
-  contextLine,
-  onClearContext,
 }: Props) {
   const [listening, setListening] = useState(false);
   const [speechSupported, setSpeechSupported] = useState(false);
@@ -121,27 +116,6 @@ export function ChatInput({
   return (
     <div className="lexi-input-row">
       <div className="lexi-composer-card">
-        {contextLine?.trim() ? (
-          <div className="lexi-composer-context">
-            <span className="lexi-composer-context-icon" aria-hidden>
-              ↩
-            </span>
-            <span className="lexi-composer-context-text" title={contextLine}>
-              {contextLine.trim()}
-            </span>
-            {onClearContext ? (
-              <button
-                type="button"
-                className="lexi-composer-context-clear"
-                onClick={onClearContext}
-                aria-label="Clear context line"
-              >
-                ×
-              </button>
-            ) : null}
-          </div>
-        ) : null}
-
         <textarea
           className="lexi-composer-textarea"
           value={value}

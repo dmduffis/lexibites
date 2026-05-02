@@ -317,48 +317,6 @@
     0 1px 3px rgba(15, 23, 42, 0.08);
 }
 
-.lexi-composer-context {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  font-size: 12px;
-  line-height: 1.35;
-  color: #4338ca;
-  background: #eef2ff;
-  border-bottom: 1px solid #e0e7ff;
-}
-
-.lexi-composer-context-icon {
-  flex-shrink: 0;
-  opacity: 0.85;
-  font-size: 13px;
-}
-
-.lexi-composer-context-text {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.lexi-composer-context-clear {
-  flex-shrink: 0;
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  padding: 2px 6px;
-  border-radius: 6px;
-  font-size: 18px;
-  line-height: 1;
-  color: #6366f1;
-}
-
-.lexi-composer-context-clear:hover {
-  background: rgba(99, 102, 241, 0.12);
-}
-
 .lexi-composer-textarea {
   display: block;
   width: 100%;
