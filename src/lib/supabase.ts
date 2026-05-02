@@ -18,14 +18,17 @@ export const LEXIBITES_AUTH_STORAGE_KEY = "lexibites-supabase-auth";
 
 const chromeStorageAdapter = {
   getItem: async (key: string) => {
+    if (typeof chrome === "undefined" || !chrome.storage?.local) return null;
     const data = await chrome.storage.local.get(key);
     const v = data[key];
     return v == null ? null : String(v);
   },
   setItem: async (key: string, value: string) => {
+    if (typeof chrome === "undefined" || !chrome.storage?.local) return;
     await chrome.storage.local.set({ [key]: value });
   },
   removeItem: async (key: string) => {
+    if (typeof chrome === "undefined" || !chrome.storage?.local) return;
     await chrome.storage.local.remove(key);
   },
 };
@@ -117,6 +120,7 @@ export async function getPersistedAccessTokenForRpc(): Promise<string | null> {
   }
 
   try {
+    if (typeof chrome === "undefined" || !chrome.storage?.local) return null;
     const data = await chrome.storage.local.get(LEXIBITES_AUTH_STORAGE_KEY);
     const raw = data[LEXIBITES_AUTH_STORAGE_KEY];
     if (typeof raw !== "string") return null;
@@ -166,14 +170,18 @@ async function callSupabaseRpc(
 
 /** Stable random id per install; not tied to identity or browsing. */
 export async function getOrCreateAnonymousId(): Promise<string> {
-  const data = await chrome.storage.local.get([ANON_STORAGE_KEY]);
-  const existing = data[ANON_STORAGE_KEY];
-  if (typeof existing === "string" && existing.length >= 8) return existing;
+  if (typeof chrome !== "undefined" && chrome.storage?.local) {
+    const data = await chrome.storage.local.get([ANON_STORAGE_KEY]);
+    const existing = data[ANON_STORAGE_KEY];
+    if (typeof existing === "string" && existing.length >= 8) return existing;
+  }
   const id =
     typeof crypto !== "undefined" && crypto.randomUUID
       ? crypto.randomUUID()
       : `${Date.now()}-${Math.random().toString(36).slice(2, 14)}`;
-  await chrome.storage.local.set({ [ANON_STORAGE_KEY]: id });
+  if (typeof chrome !== "undefined" && chrome.storage?.local) {
+    await chrome.storage.local.set({ [ANON_STORAGE_KEY]: id });
+  }
   return id;
 }
 

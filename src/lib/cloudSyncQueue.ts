@@ -31,6 +31,7 @@ export function isCloudSyncRetryableError(message: string): boolean {
 }
 
 export async function enqueueCloudSyncRetry(entry: QueuedCloudBite): Promise<void> {
+  if (typeof chrome === "undefined" || !chrome.storage?.local) return;
   const data = await chrome.storage.local.get([CLOUD_SYNC_QUEUE_KEY]);
   const raw = data[CLOUD_SYNC_QUEUE_KEY];
   const q: QueuedCloudBite[] = Array.isArray(raw) ? raw : [];
@@ -48,6 +49,9 @@ export type FlushSaveFn = (entry: QueuedCloudBite) => Promise<{ ok: boolean }>;
 export async function flushCloudSyncQueue(
   saveOne: FlushSaveFn,
 ): Promise<{ flushed: number; remaining: number }> {
+  if (typeof chrome === "undefined" || !chrome.storage?.local) {
+    return { flushed: 0, remaining: 0 };
+  }
   const data = await chrome.storage.local.get([CLOUD_SYNC_QUEUE_KEY]);
   const raw = data[CLOUD_SYNC_QUEUE_KEY];
   const q: QueuedCloudBite[] = Array.isArray(raw) ? [...raw] : [];

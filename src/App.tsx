@@ -258,6 +258,7 @@ async function findYouTubeTabByVideoId(
     "https://m.youtube.com/*",
     "https://youtu.be/*",
   ];
+  if (typeof chrome === "undefined" || !chrome.tabs?.query) return undefined;
   const tabs = await chrome.tabs.query({ url: patterns });
   for (const tab of tabs) {
     if (tab.id == null || !tab.url) continue;
@@ -418,6 +419,9 @@ export default function App() {
   const targetIsRtl = isRtlLanguage(settings.targetLang);
 
   useEffect(() => {
+    // Guard: only run in Chrome extension context
+    if (typeof chrome === "undefined" || !chrome.storage?.local) return;
+
     chrome.storage.local.get(
       ["bites", "words", "snips", "settings", "lexibitesMigratedAt"],
       (data: StorageData) => {
@@ -458,6 +462,7 @@ export default function App() {
       }
     };
 
+    if (typeof chrome === "undefined" || !chrome.runtime?.onMessage) return;
     chrome.runtime.onMessage.addListener(handler);
     return () => chrome.runtime.onMessage.removeListener(handler);
   }, []);
@@ -481,6 +486,8 @@ export default function App() {
       setAuthEmail(session?.user?.email ?? null);
       if (session?.user) {
         void ensureProfileDisplayNameFromAuth();
+        // Guard: only run in Chrome extension context
+        if (typeof chrome === "undefined" || !chrome.runtime?.sendMessage || !chrome.storage?.local) return;
         chrome.runtime.sendMessage({ type: "FLUSH_PENDING_CLOUD_SYNC" }, (resp) => {
           void chrome.runtime.lastError;
           const r = resp as { remaining?: number } | undefined;
@@ -527,6 +534,7 @@ export default function App() {
 
   useEffect(() => {
     if (!isSupabaseConfigured()) return;
+    if (typeof chrome === "undefined" || !chrome.storage?.local) return;
     const sb = getSupabaseClient();
     if (!sb) return;
 
@@ -600,6 +608,7 @@ export default function App() {
 
   useEffect(() => {
     if (!isSupabaseConfigured() || !authEmail) return;
+    if (typeof chrome === "undefined" || !chrome.runtime?.sendMessage) return;
     chrome.runtime.sendMessage({ type: "FLUSH_PENDING_CLOUD_SYNC" }, (resp) => {
       void chrome.runtime.lastError;
       const r = resp as { remaining?: number } | undefined;
@@ -628,6 +637,11 @@ export default function App() {
 
   const saveSettings = (next: Settings) => {
     setSettings(next);
+    if (typeof chrome === "undefined" || !chrome.storage?.local) {
+      setStatus("Saved");
+      setTimeout(() => setStatus(""), 900);
+      return;
+    }
     chrome.storage.local.set(
       {
         settings: {
@@ -648,6 +662,12 @@ export default function App() {
   };
 
   const clearBites = () => {
+    if (typeof chrome === "undefined" || !chrome.storage?.local) {
+      setBites([]);
+      setStatus("Library cleared");
+      setTimeout(() => setStatus(""), 900);
+      return;
+    }
     chrome.storage.local.get(["lexibitesMeta"], (metaData) => {
       const m = metaData.lexibitesMeta as
         | {
@@ -679,6 +699,11 @@ export default function App() {
 
   const persistBites = (next: Bite[], message: string) => {
     setBites(next);
+    if (typeof chrome === "undefined" || !chrome.storage?.local) {
+      setStatus(message);
+      setTimeout(() => setStatus(""), 1200);
+      return;
+    }
     chrome.storage.local.set({ bites: next }, () => {
       setStatus(message);
       setTimeout(() => setStatus(""), 1200);
@@ -724,6 +749,13 @@ export default function App() {
 
     const target = Math.max(0, t - REPLAY_LEAD_IN);
     const saved = (sourceUrl || "").trim();
+
+    // Guard: only run in Chrome extension context
+    if (typeof chrome === "undefined" || !chrome.tabs?.query) {
+      setStatus("Replay requires Chrome extension.");
+      setTimeout(() => setStatus(""), 1600);
+      return;
+    }
 
     /** YouTube: seek the tab that has this video, or open it at `t=` */
     const vid = saved ? youtubeVideoId(saved) : null;
