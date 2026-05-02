@@ -1,0 +1,1 @@
+-- Optional seed data for local `supabase db reset`. Add INSERTs here if needed.

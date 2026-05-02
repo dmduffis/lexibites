@@ -440,7 +440,43 @@ function ensureStyles() {
         outline: 2px solid #4f46e5;
         outline-offset: 1px;
       }
-  
+
+      /*
+       * YouTube-like dark backing per caption segment (readable over bright scenes).
+       * Word spans stay transparent so one pill wraps the whole line; hover uses yellow.
+       */
+      .html5-video-player .ytp-caption-window-container .ytp-caption-window,
+      .html5-video-player .ytp-caption-window-container .caption-window {
+        background: transparent !important;
+        box-shadow: none !important;
+      }
+      .html5-video-player .ytp-caption-window-container .ytp-caption-segment {
+        background-color: rgba(8, 8, 8, 0.75) !important;
+        border-radius: 4px;
+        box-shadow: none !important;
+      }
+      .html5-video-player .ytp-caption-window-container .sniplex-word {
+        background: transparent !important;
+        border-radius: 0;
+        box-shadow: none !important;
+      }
+      .html5-video-player .ytp-caption-window-container .sniplex-word:hover {
+        background: #fcd34d !important;
+        border-radius: 4px;
+        color: #111111 !important;
+        text-shadow: none !important;
+        -webkit-text-fill-color: #111111 !important;
+      }
+      .html5-video-player .ytp-caption-window-container .sniplex-word:focus-visible {
+        background: #fcd34d !important;
+        border-radius: 4px;
+        color: #111111 !important;
+        text-shadow: none !important;
+        -webkit-text-fill-color: #111111 !important;
+        outline: 2px solid #4f46e5;
+        outline-offset: 1px;
+      }
+
       .sniplex-menu {
         position: fixed;
         z-index: 999999;
@@ -743,7 +779,7 @@ function ensureStyles() {
         margin-bottom: 0;
         justify-content: center;
       }
-  
+
       .sniplex-toast {
         position: fixed;
         left: 50%;
@@ -803,12 +839,8 @@ function ensureStyles() {
         box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 1px 3px rgba(0, 0, 0, 0.35);
         color: #ffffff;
         font-family: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
-        font-size: 12px;
-        font-weight: 700;
-        letter-spacing: 0.04em;
-        text-transform: uppercase;
-        padding: 2px 2px;
-        cursor: pointer;
+        padding: 3px 5px;
+        cursor: default;
         user-select: none;
       }
       .sniplex-yt-toggle--floating {
@@ -821,20 +853,16 @@ function ensureStyles() {
       .sniplex-yt-toggle--docked {
         margin-inline-start: -10px;
       }
-      /* Single chrome on .sniplex-yt-toggle only — track is layout (no second fill/border). */
       .sniplex-yt-toggle-track {
         position: relative;
-        width: 72px;
-        height: 34px;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
         flex-shrink: 0;
       }
       .sniplex-yt-toggle-badge {
-        position: absolute;
-        left: 2px;
-        top: 50%;
-        width: 30px;
-        height: 30px;
-        margin-top: 0;
+        width: 26px;
+        height: 26px;
         border-radius: 999px;
         display: inline-flex;
         align-items: center;
@@ -843,46 +871,64 @@ function ensureStyles() {
         color: #f97316;
         border: 1px solid rgba(255, 255, 255, 0.7);
         flex-shrink: 0;
-        z-index: 2;
-        transform: translate(0, -50%);
-        transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
       }
-      /* ON ends 2px earlier than max travel so knob clears right edge (+2px inset vs OFF-side mirror) */
-      .sniplex-yt-toggle[data-enabled="true"] .sniplex-yt-toggle-badge {
-        transform: translate(36px, -50%);
-      }
-      .sniplex-yt-toggle-label {
-        position: absolute;
-        top: 0;
-        height: 100%;
-        width: 38px;
-        margin: 0;
-        padding: 0;
-        font-size: 11px;
-        line-height: 1;
-        letter-spacing: 0.06em;
-        font-weight: 700;
-        white-space: nowrap;
-        z-index: 1;
-        display: flex;
+      .sniplex-yt-toggle-chat {
+        display: inline-flex;
         align-items: center;
         justify-content: center;
-        text-align: center;
-        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
-        box-sizing: border-box;
-        transition: left 0.2s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.18s ease;
+        width: 30px;
+        height: 30px;
+        padding: 0;
+        border: none;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.14);
+        color: inherit;
+        cursor: pointer;
+        transition: background 0.15s ease, transform 0.12s ease;
       }
-      .sniplex-yt-toggle[data-enabled="false"] .sniplex-yt-toggle-label {
-        left: 36px;
-        width: 34px;
+      .sniplex-yt-toggle-chat:hover {
+        background: rgba(255, 255, 255, 0.24);
       }
-      .sniplex-yt-toggle[data-enabled="true"] .sniplex-yt-toggle-label {
-        left: 2px;
-        width: 38px;
+      .sniplex-yt-toggle-chat:active {
+        transform: scale(0.94);
+      }
+      .sniplex-yt-toggle-chat:focus-visible {
+        outline: 2px solid rgba(253, 211, 140, 0.95);
+        outline-offset: 2px;
+      }
+      .sniplex-yt-toggle-chat-svg {
+        display: block;
+      }
+      .sniplex-yt-toggle-off {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 22px;
+        height: 22px;
+        padding: 0;
+        border: none;
+        border-radius: 999px;
+        background: rgba(0, 0, 0, 0.28);
+        color: rgba(255, 255, 255, 0.92);
+        font-size: 15px;
+        font-weight: 600;
+        line-height: 1;
+        cursor: pointer;
+        transition: background 0.15s ease, transform 0.12s ease;
+      }
+      .sniplex-yt-toggle-off:hover {
+        background: rgba(220, 38, 38, 0.55);
+      }
+      .sniplex-yt-toggle-off:active {
+        transform: scale(0.92);
+      }
+      .sniplex-yt-toggle-off:focus-visible {
+        outline: 2px solid rgba(255, 255, 255, 0.85);
+        outline-offset: 2px;
       }
       .sniplex-yt-toggle-badge .sniplex-yt-toggle-logo-img {
-        width: 18px;
-        height: 18px;
+        width: 16px;
+        height: 16px;
         object-fit: contain;
         display: block;
         transition: opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1);
@@ -972,6 +1018,13 @@ function lexiYoutubeToggleBadgeImg() {
   } catch {
     return lexiIconSvg("cookie");
   }
+}
+
+/** Speech-bubble (Lucide-style) for the YouTube toolbar chat control. */
+function lexiChatBubbleIconSvg() {
+  return (
+    '<svg class="sniplex-yt-chat-svg" width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>'
+  );
 }
 
 /** Flaticon “Ai” icon (id 17653338) — packaged PNG; requires web_accessible_resources + license. */
@@ -1194,7 +1247,9 @@ let captionProcessRaf = 0;
 let pendingCaptionContainer = null;
 let processingCaptions = false;
 
-function closeMenu() {
+/** @param {{ resumePlayback?: boolean }} [opts] — set `resumePlayback: false` when opening Lexi chat so the video stays paused until the drawer closes. */
+function closeMenu(opts) {
+  const resumePlayback = opts?.resumePlayback !== false;
   if (menuResizeObserver) {
     menuResizeObserver.disconnect();
     menuResizeObserver = null;
@@ -1204,7 +1259,7 @@ function closeMenu() {
     menuEl.remove();
     menuEl = null;
   }
-  clearLexiMenuPause();
+  if (resumePlayback) clearLexiMenuPause();
 }
 
 // Pause main video while the Lexi popup is open; resume when the menu closes (Save, Close, Escape, outside click).
@@ -1233,6 +1288,31 @@ function clearLexiMenuPause() {
   if (v && shouldPlay) void v.play().catch(() => {});
 }
 
+function setLexiYoutubeChatButtonOpenState(chatOpen) {
+  const root =
+    typeof youtubeToggleEl !== "undefined" && youtubeToggleEl?.isConnected
+      ? youtubeToggleEl
+      : document.querySelector(".sniplex-yt-toggle");
+  const btn = root?.querySelector?.(".sniplex-yt-toggle-chat");
+  if (!(btn instanceof HTMLButtonElement)) return;
+  if (chatOpen) {
+    btn.title = "Close Lexi chat";
+    btn.setAttribute("aria-label", "Close Lexi chat");
+  } else {
+    btn.title = "Open Lexi chat";
+    btn.setAttribute("aria-label", "Open Lexi chat");
+  }
+}
+
+document.addEventListener("lexi:chat-opened", () => {
+  setLexiYoutubeChatButtonOpenState(true);
+});
+
+document.addEventListener("lexi:chat-closed", () => {
+  clearLexiMenuPause();
+  setLexiYoutubeChatButtonOpenState(false);
+});
+
 function shouldEnableInteractiveCaptions() {
   if (activeSiteAdapter?.name === "youtube") return youtubeOverlayEnabled;
   if (activeSiteAdapter?.name === "netflix") return !currentSettings.netflixOverlayEnabled;
@@ -1249,8 +1329,11 @@ function unwrapSegmentWords(seg) {
 function refreshYouTubeToggleUi() {
   if (!youtubeToggleEl) return;
   youtubeToggleEl.dataset.enabled = youtubeOverlayEnabled ? "true" : "false";
-  const label = youtubeToggleEl.querySelector(".sniplex-yt-toggle-label");
-  if (label) label.textContent = youtubeOverlayEnabled ? "ON" : "OFF";
+  const offBtn = youtubeToggleEl.querySelector(".sniplex-yt-toggle-off");
+  if (offBtn instanceof HTMLButtonElement) {
+    offBtn.hidden = !youtubeOverlayEnabled;
+    offBtn.style.display = youtubeOverlayEnabled ? "" : "none";
+  }
 }
 
 function queueYouTubeTogglePosition() {
@@ -1310,6 +1393,40 @@ function setYoutubeOverlayEnabled(nextEnabled) {
   if (container) processCaptions(container);
 }
 
+/** Opens Lexi chat with the current subtitle line (when CC is on); enables clickable words first if needed. */
+function openLexiChatFromWatchPage() {
+  const lang = (currentSettings && currentSettings.targetLang) || "en";
+  const sourceLang =
+    (currentSettings && currentSettings.sourceLang) || "auto";
+  const container = getCaptionContainer();
+  const captionLine = container ? getCaptionText(container) : "";
+  const cleaned = normalizeSpaces(captionLine);
+  const t = getVideoTimeSeconds();
+  const widened =
+    typeof t === "number"
+      ? expandCaptionContextFromHistory(cleaned, t)
+      : cleaned;
+  const contextSentence =
+    widened ||
+    "(No subtitle line on screen — ask about anything you hear in this scene.)";
+  document.dispatchEvent(
+    new CustomEvent("lexi:open-chat", {
+      bubbles: true,
+      composed: true,
+      detail: {
+        word: "Chat",
+        translation: "",
+        contextSentence,
+        sourceUrl: location.href,
+        videoTitle: (document.title || "").trim(),
+        language: lang,
+        sourceLanguage: sourceLang,
+        fromFloatingButton: true,
+      },
+    }),
+  );
+}
+
 function ensureYouTubeToggle() {
   if (activeSiteAdapter?.name !== "youtube") return;
   ensureStyles();
@@ -1318,21 +1435,39 @@ function ensureYouTubeToggle() {
     bindYouTubeTogglePositioning();
     return;
   }
-  const btn = document.createElement("button");
-  btn.type = "button";
-  btn.className = "sniplex-yt-toggle";
-  btn.setAttribute("aria-label", "Toggle LexiBites captions");
-  btn.innerHTML = `
+  const root = document.createElement("div");
+  root.className = "sniplex-yt-toggle";
+  root.setAttribute("role", "group");
+  root.setAttribute(
+    "aria-label",
+    "LexiBites — chat and clickable subtitles",
+  );
+  root.innerHTML = `
     <span class="sniplex-yt-toggle-track">
-      <span class="sniplex-yt-toggle-badge">${lexiYoutubeToggleBadgeImg()}</span>
-      <span class="sniplex-yt-toggle-label">ON</span>
+      <span class="sniplex-yt-toggle-badge" aria-hidden="true">${lexiYoutubeToggleBadgeImg()}</span>
+      <button type="button" class="sniplex-yt-toggle-chat" aria-label="Open Lexi chat" title="Open Lexi chat for this moment">${lexiChatBubbleIconSvg()}</button>
+      <button type="button" class="sniplex-yt-toggle-off" aria-label="Turn off clickable subtitles" title="Turn off word highlights" hidden>×</button>
     </span>
   `;
-  btn.addEventListener("click", () => {
-    setYoutubeOverlayEnabled(!youtubeOverlayEnabled);
-  });
-  youtubeToggleEl = btn;
-  (document.body || document.documentElement).appendChild(btn);
+  const chatBtn = root.querySelector(".sniplex-yt-toggle-chat");
+  const offBtn = root.querySelector(".sniplex-yt-toggle-off");
+  if (chatBtn instanceof HTMLButtonElement) {
+    chatBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!youtubeOverlayEnabled) setYoutubeOverlayEnabled(true);
+      openLexiChatFromWatchPage();
+    });
+  }
+  if (offBtn instanceof HTMLButtonElement) {
+    offBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      setYoutubeOverlayEnabled(false);
+    });
+  }
+  youtubeToggleEl = root;
+  (document.body || document.documentElement).appendChild(root);
   refreshYouTubeToggleUi();
   bindYouTubeTogglePositioning();
   queueYouTubeTogglePosition();
@@ -1557,6 +1692,37 @@ function isWordToken(tok) {
   return /[\p{L}\p{N}]/u.test(tok) && !/^\s+$/u.test(tok);
 }
 
+/** Parse computed rgb/rgba and return opaque `rgb(r, g, b)` for the same hue. */
+function cssColorToOpaqueRgb(cssColor) {
+  if (typeof cssColor !== "string" || !cssColor) return null;
+  const m = cssColor.trim().match(
+    /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([\d.]+))?\s*\)/i,
+  );
+  if (!m) return null;
+  return `rgb(${m[1]}, ${m[2]}, ${m[3]})`;
+}
+
+/**
+ * YouTube often sets segment text to rgba(255,255,255,alpha) with alpha below 1 for karaoke dimming.
+ * Replacing the caption DOM with .sniplex-word spans drops per-word styling, so every word
+ * inherits that dimmed color — except hover, which looks solid. Force an opaque segment color.
+ */
+function normalizeYoutubeCaptionTextOpacity(container) {
+  if (activeSiteAdapter?.name !== "youtube") return;
+  if (!(container instanceof HTMLElement)) return;
+  for (const seg of container.querySelectorAll(".ytp-caption-segment")) {
+    if (!(seg instanceof HTMLElement)) continue;
+    const cs = getComputedStyle(seg);
+    const opaque = cssColorToOpaqueRgb(cs.color);
+    if (opaque) {
+      seg.style.setProperty("color", opaque, "important");
+    }
+    if (cs.opacity && cs.opacity !== "1") {
+      seg.style.setProperty("opacity", "1", "important");
+    }
+  }
+}
+
 function wrapSegmentWords(seg) {
   const raw = seg.textContent || "";
   if (seg.dataset.sniplexLastText === raw) return;
@@ -1625,6 +1791,9 @@ function sentenceForWord(captionText, word) {
 // -------------------- Caption history --------------------
 const HISTORY_MAX = 160;
 const HISTORY_WINDOW = 18;
+/** Widen Lexi chat context from recent rolling cues without extra network calls. */
+const LEXI_CONTEXT_LOOKBACK_SEC = 12;
+const LEXI_CONTEXT_MAX_CHARS = 480;
 
 let captionHistory = [];
 let segmentHistory = [];
@@ -1714,6 +1883,78 @@ function findCaptionTimeFromHistory(searchText) {
     }
   }
   return null;
+}
+
+/**
+ * Merge chronologically ordered caption snapshots from rolling CC (YouTube-style karaoke).
+ * Reduces duplicated prefixes/suffixes when each snapshot partially overlaps the next.
+ */
+function mergeRollingCaptionTexts(chronological) {
+  let acc = "";
+  for (const raw of chronological) {
+    const s = normalizeSpaces(raw);
+    if (!s) continue;
+    if (!acc) {
+      acc = s;
+      continue;
+    }
+    if (acc.includes(s)) continue;
+    if (s.includes(acc)) {
+      acc = s;
+      continue;
+    }
+    let overlap = 0;
+    const maxO = Math.min(acc.length, s.length);
+    for (let k = maxO; k >= 1; k--) {
+      if (acc.slice(-k) === s.slice(0, k)) {
+        overlap = k;
+        break;
+      }
+    }
+    acc += overlap ? s.slice(overlap) : ` ${s}`;
+  }
+  return normalizeSpaces(acc);
+}
+
+/**
+ * Richer subtitle line for Lexi only: combine recent on-screen cues (already in memory).
+ * No extra API latency; caps length to keep Lexi token cost bounded.
+ */
+function expandCaptionContextFromHistory(immediateText, nowT) {
+  const im = normalizeSpaces(immediateText || "");
+  if (typeof nowT !== "number" || Number.isNaN(nowT)) return im;
+
+  const minT = nowT - LEXI_CONTEXT_LOOKBACK_SEC;
+  const entries = captionHistory.filter(
+    (h) =>
+      typeof h.t === "number" &&
+      !Number.isNaN(h.t) &&
+      h.t >= minT &&
+      h.t <= nowT + 0.35,
+  );
+
+  const texts = [];
+  let prev = "";
+  for (const e of entries.sort((a, b) => a.t - b.t)) {
+    const line = normalizeSpaces(e.text || "");
+    if (!line || line === prev) continue;
+    prev = line;
+    texts.push(line);
+  }
+  if (im) {
+    const last = texts[texts.length - 1];
+    if (last !== im) texts.push(im);
+  }
+
+  let out = mergeRollingCaptionTexts(texts);
+  if (!out) out = im;
+
+  if (out.length > LEXI_CONTEXT_MAX_CHARS) {
+    out = out.slice(-LEXI_CONTEXT_MAX_CHARS);
+    const sp = out.indexOf(" ");
+    if (sp > 0 && sp < 28) out = out.slice(sp + 1);
+  }
+  return normalizeSpaces(out) || im;
 }
 
 function findSegmentTimeFromHistory(searchText) {
@@ -1864,11 +2105,18 @@ function openMenu(anchorEl, word, captionText) {
   const nowT = typeof captionTime === "number" ? captionTime : getVideoTimeSeconds();
   const tEnd = typeof nowT === "number" ? nowT : null;
 
+  const expandedCaption = expandCaptionContextFromHistory(cleanCaption, nowT);
+  const sentenceForTranslate =
+    normalizeSpaces(sentenceForWord(expandedCaption, word)) ||
+    normalizeSpaces(expandedCaption) ||
+    cleanSentence ||
+    lineContext;
+
   loadSettings(() => {
     const sourceIsRtl =
       isRtlLanguage(currentSettings.sourceLang) ||
       (currentSettings.sourceLang === "auto" &&
-        hasRtlText(`${word} ${lineContext}`));
+        hasRtlText(`${word} ${sentenceForTranslate}`));
     const menu = document.createElement("div");
     menu.className = "sniplex-menu";
     menu.innerHTML = `
@@ -1884,7 +2132,7 @@ function openMenu(anchorEl, word, captionText) {
           <div class="sniplex-line-translation" id="sniplex-translation-text"></div>
         </div>
         <div class="sniplex-row sniplex-row-single sniplex-row-save">
-          <button class="sniplex-btn" data-action="save-bite" type="button">${lexiIconSvg("cookie")}<span>Save Bite</span></button>
+          <button class="sniplex-btn" data-action="save-bite" type="button">${lexiIconSvg("cookie")}<span>Save Word</span></button>
         </div>
         <div class="sniplex-row sniplex-row-lexi">
           <button class="sniplex-ask-lexi-link" type="button" data-action="ask-lexi" aria-label="Ask Lexi to explain context">
@@ -1920,7 +2168,7 @@ function openMenu(anchorEl, word, captionText) {
       wordTitleEl.style.textAlign = sourceIsRtl ? "right" : "left";
     }
     if (menuContextEl) {
-      menuContextEl.innerHTML = highlightFocusWordInContext(lineContext, word);
+      menuContextEl.innerHTML = highlightFocusWordInContext(sentenceForTranslate, word);
       menuContextEl.style.direction = sourceIsRtl ? "rtl" : "ltr";
       menuContextEl.style.textAlign = sourceIsRtl ? "right" : "left";
     }
@@ -1933,7 +2181,7 @@ function openMenu(anchorEl, word, captionText) {
       translationTextEl.style.textAlign = "left";
     }
 
-    const translateBase = cleanSentence || lineContext;
+    const translateBase = sentenceForTranslate;
 
     let latestTranslation = "";
     let latestWordTranslation = "";
@@ -1995,7 +2243,7 @@ function openMenu(anchorEl, word, captionText) {
         setTranslation("No text to translate.", null);
         return;
       }
-      const contextSentence = cleanSentence || clean;
+      const contextSentence = clean;
       let sentenceTl = "";
       let wordTl = "";
 
@@ -2048,7 +2296,7 @@ function openMenu(anchorEl, word, captionText) {
       }
 
       if (action === "ask-lexi") {
-        const contextSentence = cleanSentence || normalizeSpaces(translateBase);
+        const contextSentence = sentenceForTranslate;
         const sentenceTl = stripCaptionMeta(latestTranslation || "").trim();
         const wordTl = (latestWordTranslation || "").trim();
         if (!sentenceTl || sentenceTl === "(empty)" || sentenceTl === "Translating…") {
@@ -2058,53 +2306,51 @@ function openMenu(anchorEl, word, captionText) {
           });
           return;
         }
-        if (askLexiBtn instanceof HTMLButtonElement) {
-          askLexiBtn.disabled = true;
-        }
-        if (contextNoteEl) {
-          contextNoteEl.textContent = "Lexi is thinking…";
-          contextNoteEl.style.color = "#6b7280";
-        }
-        requestLexiContextExplain(
-          {
-            sentence: contextSentence,
-            word: normalizeSpaces(word),
-            sentenceTranslation: sentenceTl,
-            wordTranslation: wordTl,
-          },
-          (resp) => {
-            if (askLexiBtn instanceof HTMLButtonElement) {
-              askLexiBtn.disabled = false;
-            }
-            if (contextNoteEl) contextNoteEl.style.color = "";
-            if (!resp?.ok) {
-              setContextNote("");
-              if (contextNoteEl) {
-                contextNoteEl.textContent = "";
-              }
-              lexiToast({
-                text: resp?.error || "Ask Lexi couldn’t run.",
-                icon: "sparkles",
-              });
-              return;
-            }
-            const note = normalizeSpaces(resp.contextNote || "").trim();
-            if (note) {
-              setContextNote(note);
-            } else {
-              setContextNote("");
-              lexiToast({
-                text: "Lexi didn’t add anything beyond your translations.",
-                icon: "sparkles",
-              });
-            }
-          },
+        const lang =
+          (currentSettings && currentSettings.targetLang) || "en";
+        const sourceLang =
+          (currentSettings && currentSettings.sourceLang) || "auto";
+        document.dispatchEvent(
+          new CustomEvent("lexi:open-chat", {
+            bubbles: true,
+            composed: true,
+            detail: {
+              word: normalizeSpaces(word),
+              translation: wordTl,
+              contextSentence,
+              sentenceTranslation: sentenceTl,
+              sourceUrl: location.href,
+              videoTitle: (document.title || "").trim(),
+              language: lang,
+              sourceLanguage: sourceLang,
+            },
+          }),
         );
+        closeMenu({ resumePlayback: false });
         return;
       }
 
       if (action === "save-bite") {
         const sentenceToSave = translatingFor || lineContext || cleanCaption;
+        const lang =
+          (currentSettings && currentSettings.targetLang) || "en";
+        const sourceLang =
+          (currentSettings && currentSettings.sourceLang) || "auto";
+        document.dispatchEvent(
+          new CustomEvent("lexi:save-word", {
+            bubbles: true,
+            composed: true,
+            detail: {
+              word: normalizeSpaces(word),
+              translation: latestWordTranslation || "",
+              contextSentence: sentenceToSave,
+              sourceUrl: location.href,
+              videoTitle: (document.title || "").trim(),
+              language: lang,
+              sourceLanguage: sourceLang,
+            },
+          }),
+        );
         saveBite({
           focusWord: word,
           sentenceContext: sentenceToSave,
@@ -2153,6 +2399,7 @@ function processCaptions(container) {
       if (activeSiteAdapter?.name === "netflix") clearNetflixOverlay();
       if (shouldEnableInteractiveCaptions()) {
         segs.forEach(wrapSegmentWords);
+        normalizeYoutubeCaptionTextOpacity(container);
       } else {
         segs.forEach(unwrapSegmentWords);
         closeMenu();

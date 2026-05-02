@@ -12,6 +12,8 @@ dist
 dist-ssr
 *.local
 .env
+web/.next
+web/.env.local
 
 # Editor directories and files
 .vscode/*
