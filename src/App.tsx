@@ -258,6 +258,7 @@ async function findYouTubeTabByVideoId(
     "https://m.youtube.com/*",
     "https://youtu.be/*",
   ];
+  if (typeof chrome === "undefined" || !chrome.tabs?.query) return undefined;
   const tabs = await chrome.tabs.query({ url: patterns });
   for (const tab of tabs) {
     if (tab.id == null || !tab.url) continue;
@@ -461,6 +462,7 @@ export default function App() {
       }
     };
 
+    if (typeof chrome === "undefined" || !chrome.runtime?.onMessage) return;
     chrome.runtime.onMessage.addListener(handler);
     return () => chrome.runtime.onMessage.removeListener(handler);
   }, []);
@@ -747,6 +749,13 @@ export default function App() {
 
     const target = Math.max(0, t - REPLAY_LEAD_IN);
     const saved = (sourceUrl || "").trim();
+
+    // Guard: only run in Chrome extension context
+    if (typeof chrome === "undefined" || !chrome.tabs?.query) {
+      setStatus("Replay requires Chrome extension.");
+      setTimeout(() => setStatus(""), 1600);
+      return;
+    }
 
     /** YouTube: seek the tab that has this video, or open it at `t=` */
     const vid = saved ? youtubeVideoId(saved) : null;
