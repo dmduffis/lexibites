@@ -13,9 +13,12 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Lexi — language learning from subtitles",
+  title: {
+    default: "LexiBites — learn from the subtitles you love",
+    template: "%s · LexiBites",
+  },
   description:
-    "Sign in, manage saved words, and complete email magic links for the LexiBites extension.",
+    "Tap words in Netflix & YouTube captions, save vocabulary with context, build decks, and study flashcards.",
 };
 
 export default function RootLayout({

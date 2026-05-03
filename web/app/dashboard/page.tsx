@@ -1,90 +1,102 @@
-import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata = {
-  title: "Your words · Lexi",
+  title: "Dashboard · Lexi",
 };
 
-export default async function DashboardPage() {
+export default async function DashboardHomePage() {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
+  if (!user) return null;
 
-  if (!user) {
-    redirect("/login?next=/dashboard");
-  }
+  const [{ count: wordCount }, { count: deckCount }] = await Promise.all([
+    supabase
+      .from("saved_words")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", user.id),
+    supabase
+      .from("study_decks")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", user.id),
+  ]);
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("display_name, target_language, native_language")
-    .eq("id", user.id)
-    .maybeSingle();
-
-  const { data: words, error } = await supabase
+  const { data: recent } = await supabase
     .from("saved_words")
-    .select("id, word, translation, context_sentence, language, created_at, video_title")
+    .select("id, word, translation, created_at")
+    .eq("user_id", user.id)
     .order("created_at", { ascending: false })
-    .limit(100);
+    .limit(5);
+
+  const words = wordCount ?? 0;
+  const decks = deckCount ?? 0;
 
   return (
-    <div className="mx-auto max-w-3xl px-6 py-12">
-      <div className="mb-8 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <Link href="/" className="text-sm text-indigo-600 hover:text-indigo-800">
-            ← Home
+    <div>
+      <h1 className="text-2xl font-bold tracking-tight text-[var(--foreground)]">Dashboard</h1>
+      <p className="mt-1 text-sm text-[var(--lb-muted)]">
+        Your vocabulary hub — like flashcards, built from what you save while watching.
+      </p>
+
+      <div className="mt-8 grid gap-4 sm:grid-cols-3">
+        <div className="lb-card p-5">
+          <p className="text-xs font-semibold uppercase tracking-wide text-[var(--lb-muted2)]">Words saved</p>
+          <p className="mt-2 text-3xl font-bold tabular-nums text-[var(--lb-indigo-text)]">{words}</p>
+          <Link href="/dashboard/words" className="mt-3 inline-block text-sm font-semibold text-[var(--lb-indigo)] hover:underline">
+            Browse library →
           </Link>
-          <h1 className="mt-2 text-2xl font-semibold text-zinc-900">Your saved words</h1>
-          <p className="mt-1 text-sm text-zinc-500">
-            {user.email}
-            {profile?.target_language
-              ? ` · Learning ${profile.target_language}`
-              : null}
-          </p>
         </div>
-        <form action="/auth/signout" method="post">
-          <button
-            type="submit"
-            className="rounded-lg border border-zinc-300 px-3 py-1.5 text-sm text-zinc-700 hover:bg-zinc-50"
-          >
-            Sign out
-          </button>
-        </form>
+        <div className="lb-card p-5">
+          <p className="text-xs font-semibold uppercase tracking-wide text-[var(--lb-muted2)]">Study sets</p>
+          <p className="mt-2 text-3xl font-bold tabular-nums text-[var(--lb-teal)]">{decks}</p>
+          <Link href="/dashboard/decks" className="mt-3 inline-block text-sm font-semibold text-[var(--lb-indigo)] hover:underline">
+            Manage decks →
+          </Link>
+        </div>
+        <div className="lb-card flex flex-col justify-center p-5">
+          <p className="text-sm font-medium text-[var(--foreground)]">Ready to review?</p>
+          <p className="mt-1 text-sm text-[var(--lb-muted)]">Open a deck and run a flashcard session.</p>
+          <Link href="/dashboard/decks" className="lb-btn-primary mt-4 w-full text-center sm:w-auto">
+            Go to decks
+          </Link>
+        </div>
       </div>
 
-      {error ? (
-        <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          Could not load words: {error.message}
-        </p>
-      ) : !words?.length ? (
-        <p className="text-zinc-600">
-          No saved words yet. Save words from the extension while watching
-          shows — they&apos;ll show up here when you&apos;re signed in with the
-          same account.
-        </p>
-      ) : (
-        <ul className="divide-y divide-zinc-200 rounded-xl border border-zinc-200 bg-white">
-          {words.map((w) => (
-            <li key={w.id} className="px-4 py-3">
-              <div className="font-medium text-zinc-900">{w.word}</div>
-              {w.translation ? (
-                <div className="text-sm text-zinc-600">{w.translation}</div>
-              ) : null}
-              {w.context_sentence ? (
-                <div className="mt-1 text-sm text-zinc-500 line-clamp-2">
-                  {w.context_sentence}
+      <section className="mt-10">
+        <div className="mb-4 flex items-center justify-between">
+          <h2 className="text-lg font-semibold text-[var(--foreground)]">Recently saved</h2>
+          <Link href="/dashboard/words" className="text-sm font-semibold text-[var(--lb-indigo)] hover:underline">
+            View all
+          </Link>
+        </div>
+        {!recent?.length ? (
+          <div className="lb-card px-4 py-8 text-center text-sm text-[var(--lb-muted)]">
+            No words yet. Save words from the LexiBites extension while you watch — they sync here when you&apos;re signed in.
+          </div>
+        ) : (
+          <ul className="lb-card divide-y divide-[var(--lb-border)] overflow-hidden p-0">
+            {recent.map((w) => (
+              <li key={w.id} className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-3">
+                <div>
+                  <span className="font-semibold text-[var(--foreground)]">{w.word}</span>
+                  {w.translation ? (
+                    <span className="ml-2 text-sm text-[var(--lb-muted)]">{w.translation}</span>
+                  ) : null}
                 </div>
-              ) : null}
-              <div className="mt-1 text-xs text-zinc-400">
-                {w.video_title ? `${w.video_title} · ` : null}
-                {new Date(w.created_at).toLocaleString()}
-                {w.language ? ` · ${w.language}` : null}
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
+                <time className="text-xs text-[var(--lb-muted2)]" dateTime={w.created_at}>
+                  {new Date(w.created_at).toLocaleDateString(undefined, {
+                    month: "short",
+                    day: "numeric",
+                    year: "numeric",
+                  })}
+                </time>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }
