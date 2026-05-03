@@ -27,7 +27,7 @@ Vercel detects Next.js from **`web/package.json`**. If Root Directory is `.` / `
 
 Use default **Install** / **Build** (`npm install`, `npm run build`) inside `web/`, and do **not** set a custom build command to the root `npm run build` (that runs the Chrome extension with Vite).
 
-Env vars on the Vercel project must match `web/.env.local` (`NEXT_PUBLIC_SUPABASE_*`).
+Env vars on the Vercel project must match `web/.env.local`: `NEXT_PUBLIC_SUPABASE_URL` plus `NEXT_PUBLIC_SUPABASE_ANON_KEY` **or** `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (Vercel’s Supabase integration often supplies the latter). See `web/README.md`.
 
 ## Tech
 

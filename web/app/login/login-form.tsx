@@ -65,13 +65,26 @@ export function LoginForm({ nextPath }: Props) {
             : "Email me a sign-in link"}
       </button>
       {message ? (
-        <p
+        <div
           className={
             status === "error" ? "text-sm text-red-600" : "text-sm text-zinc-600"
           }
         >
-          {message}
-        </p>
+          <p>{message}</p>
+          {status === "error" &&
+          /invalid api key/i.test(message) ? (
+            <p className="mt-2 text-xs text-red-700">
+              In <code className="font-mono">web/.env.local</code> (and Vercel),
+              set <code className="font-mono">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> (or
+              Vercel’s <code className="font-mono">NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY</code>) to
+              the <strong>publishable</strong> or <strong>anon (public)</strong> key
+              for the <em>same</em> project as{" "}
+              <code className="font-mono">NEXT_PUBLIC_SUPABASE_URL</code> (Supabase
+              → Project Settings → API / API Keys). No quotes, no line breaks. Restart{" "}
+              <code className="font-mono">npm run dev</code> after editing.
+            </p>
+          ) : null}
+        </div>
       ) : null}
     </form>
   );

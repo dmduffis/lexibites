@@ -1,3 +1,4 @@
+import { getSupabaseUrl } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -28,12 +29,12 @@ export default async function DashboardPage() {
     .order("created_at", { ascending: false })
     .limit(100);
 
-  let supabaseHost = "(NEXT_PUBLIC_SUPABASE_URL not set)";
+  let supabaseHost = "(Supabase URL not set)";
   try {
-    const u = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const u = getSupabaseUrl();
     if (u) supabaseHost = new URL(u).hostname;
   } catch {
-    supabaseHost = "(invalid NEXT_PUBLIC_SUPABASE_URL)";
+    supabaseHost = "(invalid Supabase URL)";
   }
 
   return (
@@ -84,8 +85,8 @@ export default async function DashboardPage() {
             that points at this same project (same URL as{" "}
             <code className="rounded bg-amber-100 px-1 py-0.5 font-mono text-[11px]">
               web/.env.local
-            </code>{" "}
-            / Vercel env).
+            </code>
+            , Vercel env, or Supabase↔Vercel integration).
           </p>
         </div>
       ) : !words?.length ? (

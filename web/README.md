@@ -22,7 +22,7 @@ Companion site for **LexiBites**: magic-link auth redirects, and a simple **save
 3. In **Supabase Dashboard → Authentication → URL configuration**, add:
 
    - `http://localhost:3000/auth/callback` (local)
-   - Your production URL, e.g. `https://lexibites.netlify.app/auth/callback`
+   - Your production URL, e.g. `https://<your-app>.vercel.app/auth/callback` (and a custom domain if you use one)
 
 4. Run:
 
@@ -53,16 +53,21 @@ npm run start
 
 Deploy to Vercel, Netlify, etc.; set the same `NEXT_PUBLIC_*` env vars and add the production `/auth/callback` URL in Supabase.
 
-### Vercel (monorepo)
+### Vercel (monorepo) + Supabase
 
 1. **Settings → General → Root Directory:** set to **`web`** (required).  
    The root of the Git repo is the **extension**; Next.js only lives under `web/`. If Root Directory stays **`.`** or empty at repo root, Vercel reads the root `package.json` and errors: *“No Next.js version detected.”*
 
 2. **Build & Development:** leave **Framework** as Next.js, default **install** / **build** (or empty so Vercel auto-detects from `web/package.json`). Remove any custom **Build Command** that runs the **repo root** `npm run build` (that is the Vite extension build).
 
-3. **Environment Variables:** `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (Production + Preview as needed).
+3. **Connect Supabase (pick one):**
+   - **Vercel integration (recommended):** [Vercel](https://vercel.com/marketplace/supabase) → your team → **Integrations** / **Storage** → add **Supabase** and link it to this Vercel project. Supabase will push env vars to the project (see [Supabase: Vercel Marketplace](https://supabase.com/docs/guides/integrations/vercel-marketplace)). This app reads **`NEXT_PUBLIC_SUPABASE_URL`** and either **`NEXT_PUBLIC_SUPABASE_ANON_KEY`** *or* **`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`** (the integration often sets the publishable name only).
+   - **Manual:** In [Supabase](https://supabase.com/dashboard) → **Project Settings → API**, copy **Project URL** and the **anon** or **publishable** key. In Vercel → **Project → Settings → Environment Variables**, add for **Production** (and **Preview** if you use it):
+     - `NEXT_PUBLIC_SUPABASE_URL`
+     - `NEXT_PUBLIC_SUPABASE_ANON_KEY` *or* `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (at least one must be set; same project as the URL)
+     - Optional: `NEXT_PUBLIC_SITE_URL` = your production origin (e.g. `https://lexibites.vercel.app`) for consistent magic-link redirects.
 
-4. **Supabase → Authentication → Redirect URLs:**  
-   `https://<your-project>.vercel.app/auth/callback` (+ custom domains).
+4. **Redeploy** after adding or changing env vars (Next inlines `NEXT_PUBLIC_*` at build time).
 
-5. Redeploy.
+5. **Supabase → Authentication → URL configuration → Redirect URLs:** include  
+   `https://<your-deployment>.vercel.app/auth/callback` and any custom domain callback, plus `http://localhost:3000/auth/callback` for local dev.
