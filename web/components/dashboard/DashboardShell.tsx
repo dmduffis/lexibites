@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 
 const links = [
   { href: "/dashboard", label: "Overview" },
+  { href: "/dashboard/watch", label: "Watch" },
   { href: "/dashboard/words", label: "Words" },
   { href: "/dashboard/decks", label: "Decks" },
 ];
@@ -19,17 +20,17 @@ export function DashboardShell({
   const pathname = usePathname();
 
   return (
-    <div className="min-h-full bg-[#121214] text-zinc-100">
-      <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-[#121214]/95 backdrop-blur-md">
+    <div className="dashboard-play min-h-full bg-[var(--play-bg)] text-[var(--play-text)]">
+      <header className="sticky top-0 z-40 border-b border-[var(--play-border)] bg-white/90 shadow-sm shadow-zinc-900/5 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-3 sm:px-6">
-          <div className="flex flex-wrap items-center gap-6">
+          <div className="flex flex-wrap items-center gap-5">
             <Link
               href="/dashboard"
-              className="text-sm font-semibold tracking-tight text-white"
+              className="text-base font-bold tracking-tight text-[var(--play-text)]"
             >
               Lexi
             </Link>
-            <nav className="flex gap-1">
+            <nav className="flex flex-wrap gap-1">
               {links.map(({ href, label }) => {
                 const active =
                   href === "/dashboard"
@@ -39,10 +40,10 @@ export function DashboardShell({
                   <Link
                     key={href}
                     href={href}
-                    className={`rounded-lg px-3 py-1.5 text-sm font-medium transition ${
+                    className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition ${
                       active
-                        ? "bg-[#a78bfa]/15 text-[#c4b5fd]"
-                        : "text-zinc-400 hover:bg-white/5 hover:text-zinc-200"
+                        ? "bg-[var(--play-accent-soft)] text-indigo-700 shadow-sm"
+                        : "text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800"
                     }`}
                   >
                     {label}
@@ -58,7 +59,7 @@ export function DashboardShell({
             <form action="/auth/signout" method="post">
               <button
                 type="submit"
-                className="rounded-lg border border-white/10 px-3 py-1.5 text-xs font-medium text-zinc-300 hover:bg-white/5"
+                className="rounded-full border border-[var(--play-border)] bg-white px-3 py-1.5 text-xs font-medium text-zinc-600 shadow-sm hover:bg-zinc-50"
               >
                 Sign out
               </button>

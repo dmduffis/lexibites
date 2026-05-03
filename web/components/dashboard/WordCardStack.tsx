@@ -31,7 +31,7 @@ export function WordCardStack({
         aria-hidden
       />
       <div
-        className={`relative flex h-full flex-col rounded-[28px] bg-gradient-to-br p-6 shadow-xl shadow-black/15 ${gradient}`}
+        className={`relative flex h-full flex-col rounded-[28px] border border-white/60 bg-gradient-to-br p-6 shadow-[0_10px_40px_rgba(15,23,42,0.12),0_2px_0_rgba(255,255,255,0.8)_inset] ${gradient}`}
       >
         <div className="flex items-start justify-between gap-2">
           <span className="text-xs font-medium uppercase tracking-wide text-zinc-700/80">

@@ -10,11 +10,11 @@ export const metadata = {
 function WordsFallback() {
   return (
     <div className="animate-pulse space-y-6">
-      <div className="h-8 w-48 rounded-lg bg-white/10" />
-      <div className="h-36 rounded-2xl bg-white/10" />
+      <div className="h-8 w-48 rounded-lg bg-zinc-200" />
+      <div className="h-36 rounded-2xl bg-zinc-200" />
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {[1, 2, 3].map((i) => (
-          <div key={i} className="h-72 rounded-[28px] bg-white/10" />
+          <div key={i} className="h-72 rounded-[28px] bg-zinc-200" />
         ))}
       </div>
     </div>
@@ -35,14 +35,14 @@ export default async function WordsPage({
   const { data: words, error } = await supabase
     .from("saved_words")
     .select(
-      "id, word, translation, context_sentence, language, created_at, video_title",
+      "id, word, translation, context_sentence, language, created_at, video_title, source_url",
     )
     .order("created_at", { ascending: false })
     .limit(500);
 
   if (error) {
     return (
-      <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-100">
+      <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
         Could not load words: {error.message}
       </div>
     );

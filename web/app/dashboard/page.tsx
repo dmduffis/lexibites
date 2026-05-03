@@ -1,5 +1,9 @@
+import { RecentVideosRail } from "@/components/dashboard/RecentVideosRail";
 import { OverviewSearch } from "@/components/dashboard/OverviewSearch";
+import { PlayCard } from "@/components/playful/PlayCard";
 import { createClient } from "@/lib/supabase/server";
+import { groupSavedWordsByVideo } from "@/lib/groupSavedWordsByVideo";
+import type { SavedWordRow } from "@/lib/types";
 import Link from "next/link";
 
 export const metadata = {
@@ -23,84 +27,120 @@ export default async function DashboardOverviewPage() {
     .order("created_at", { ascending: false })
     .limit(5);
 
+  const { data: forVideos } = await supabase
+    .from("saved_words")
+    .select(
+      "id, word, translation, context_sentence, language, created_at, video_title, source_url",
+    )
+    .order("created_at", { ascending: false })
+    .limit(800);
+
+  const videoGroups = groupSavedWordsByVideo((forVideos ?? []) as SavedWordRow[]);
+
   return (
-    <div className="space-y-10">
+    <div className="space-y-12">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-white">
+        <h1 className="text-3xl font-bold tracking-tight text-[var(--play-text)]">
           Overview
         </h1>
-        <p className="mt-1 text-sm text-zinc-500">
-          Search vocabulary or jump into words and decks.
+        <p className="mt-2 text-sm text-[var(--play-muted)]">
+          Your vocabulary from the extension — grouped by show, deck, or list.
         </p>
       </div>
 
       <section className="max-w-xl space-y-3">
-        <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">
-          Lexi search
+        <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+          Ask Lexi · search
         </p>
         <OverviewSearch />
       </section>
 
+      <section>
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h2 className="text-lg font-semibold text-[var(--play-text)]">
+              Recently watched
+            </h2>
+            <p className="mt-0.5 text-sm text-[var(--play-muted)]">
+              Words roll up by video URL (YouTube, Netflix, …).
+            </p>
+          </div>
+          <Link
+            href="/dashboard/watch"
+            className="text-sm font-semibold text-indigo-600 hover:text-indigo-500"
+          >
+            Full history →
+          </Link>
+        </div>
+        <RecentVideosRail groups={videoGroups} />
+      </section>
+
       <section className="grid gap-4 sm:grid-cols-2">
-        <Link
-          href="/dashboard/words"
-          className="rounded-2xl border border-white/[0.06] bg-[#1a1a1d] p-6 transition hover:border-[#a78bfa]/30"
-        >
-          <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">
-            Saved words
-          </p>
-          <p className="mt-2 text-3xl font-semibold tabular-nums text-white">
-            {wordCount ?? 0}
-          </p>
-          <p className="mt-2 text-sm text-[#a78bfa]">Open word library →</p>
+        <Link href="/dashboard/words" className="group block">
+          <PlayCard className="h-full p-6 transition group-hover:shadow-lg">
+            <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+              Saved words
+            </p>
+            <p className="mt-2 text-4xl font-bold tabular-nums text-[var(--play-text)]">
+              {wordCount ?? 0}
+            </p>
+            <p className="mt-3 text-sm font-semibold text-indigo-600">
+              Word library →
+            </p>
+          </PlayCard>
         </Link>
-        <Link
-          href="/dashboard/decks"
-          className="rounded-2xl border border-white/[0.06] bg-[#1a1a1d] p-6 transition hover:border-[#a78bfa]/30"
-        >
-          <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">
-            Decks
-          </p>
-          <p className="mt-2 text-3xl font-semibold tabular-nums text-white">
-            {deckCount ?? 0}
-          </p>
-          <p className="mt-2 text-sm text-[#a78bfa]">Organize sets →</p>
+        <Link href="/dashboard/decks" className="group block">
+          <PlayCard tint="lavender" className="h-full p-6 transition group-hover:shadow-lg">
+            <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+              Decks
+            </p>
+            <p className="mt-2 text-4xl font-bold tabular-nums text-[var(--play-text)]">
+              {deckCount ?? 0}
+            </p>
+            <p className="mt-3 text-sm font-semibold text-indigo-600">
+              Study sets →
+            </p>
+          </PlayCard>
         </Link>
       </section>
 
       <section>
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-zinc-300">Recent words</h2>
+          <h2 className="text-lg font-semibold text-[var(--play-text)]">
+            Recent words
+          </h2>
           <Link
             href="/dashboard/words"
-            className="text-xs font-medium text-[#a78bfa] hover:text-[#c4b5fd]"
+            className="text-sm font-semibold text-indigo-600 hover:text-indigo-500"
           >
             View all
           </Link>
         </div>
         {!recent?.length ? (
-          <p className="rounded-2xl border border-dashed border-white/10 bg-[#1a1a1d]/50 px-4 py-8 text-center text-sm text-zinc-500">
-            No words yet. Save from the LexiBites extension while you watch.
-          </p>
+          <PlayCard className="px-6 py-10 text-center" tint="mint">
+            <p className="text-sm text-[var(--play-muted)]">
+              No words yet. Save from the LexiBites extension while you watch.
+            </p>
+          </PlayCard>
         ) : (
-          <ul className="divide-y divide-white/[0.06] rounded-2xl border border-white/[0.06] bg-[#1a1a1d]">
+          <PlayCard className="divide-y divide-[var(--play-border)] overflow-hidden p-0">
             {recent.map((w) => (
-              <li
+              <div
                 key={w.id}
-                className="flex items-center justify-between gap-4 px-4 py-3"
+                className="flex items-center justify-between gap-4 px-5 py-3"
               >
                 <div className="min-w-0">
-                  <p className="font-medium text-zinc-100">{w.word}</p>
-                  <p className="truncate text-sm text-zinc-500">
+                  <p className="font-semibold text-[var(--play-text)]">{w.word}</p>
+                  <p className="truncate text-sm text-[var(--play-muted)]">
                     {w.translation ?? "—"}
                   </p>
                 </div>
-                <time className="shrink-0 text-xs text-zinc-600">
+                <time className="shrink-0 text-xs text-zinc-400">
                   {new Date(w.created_at).toLocaleDateString()}
                 </time>
-              </li>
+              </div>
             ))}
-          </ul>
+          </PlayCard>
         )}
       </section>
     </div>

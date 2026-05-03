@@ -28,7 +28,8 @@ export function WordsPageClient({ words, initialQuery }: Props) {
         (w.translation?.toLowerCase().includes(s) ?? false) ||
         (w.context_sentence?.toLowerCase().includes(s) ?? false) ||
         (w.language?.toLowerCase().includes(s) ?? false) ||
-        (w.video_title?.toLowerCase().includes(s) ?? false),
+        (w.video_title?.toLowerCase().includes(s) ?? false) ||
+        (w.source_url?.toLowerCase().includes(s) ?? false),
     );
   }, [words, q]);
 
@@ -54,21 +55,21 @@ export function WordsPageClient({ words, initialQuery }: Props) {
     <div className="space-y-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-white">
+          <h1 className="text-3xl font-bold tracking-tight text-[var(--play-text)]">
             Words
           </h1>
-          <p className="mt-1 text-sm text-zinc-500">
+          <p className="mt-1 text-sm text-[var(--play-muted)]">
             Card stack or sheet view — same vocabulary from the extension.
           </p>
         </div>
-        <div className="flex rounded-xl border border-white/[0.08] bg-[#1a1a1d] p-1">
+        <div className="flex rounded-2xl border border-zinc-200 bg-white p-1 shadow-sm">
           <button
             type="button"
             onClick={() => setViewMode("cards")}
-            className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition ${
+            className={`flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition ${
               view === "cards"
-                ? "bg-[#a78bfa]/20 text-[#d8b4fe]"
-                : "text-zinc-500 hover:text-zinc-300"
+                ? "bg-indigo-100 text-indigo-800 shadow-sm"
+                : "text-zinc-500 hover:bg-zinc-50 hover:text-zinc-800"
             }`}
           >
             <LayoutGrid size={18} aria-hidden />
@@ -77,10 +78,10 @@ export function WordsPageClient({ words, initialQuery }: Props) {
           <button
             type="button"
             onClick={() => setViewMode("list")}
-            className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition ${
+            className={`flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition ${
               view === "list"
-                ? "bg-[#a78bfa]/20 text-[#d8b4fe]"
-                : "text-zinc-500 hover:text-zinc-300"
+                ? "bg-indigo-100 text-indigo-800 shadow-sm"
+                : "text-zinc-500 hover:bg-zinc-50 hover:text-zinc-800"
             }`}
           >
             <List size={18} aria-hidden />
@@ -97,7 +98,7 @@ export function WordsPageClient({ words, initialQuery }: Props) {
       />
 
       {!filtered.length ? (
-        <p className="rounded-2xl border border-dashed border-white/10 px-4 py-12 text-center text-sm text-zinc-500">
+        <p className="rounded-[var(--play-radius)] border-2 border-dashed border-zinc-200 bg-white/60 px-4 py-12 text-center text-sm text-zinc-500">
           {words.length === 0
             ? "No saved words yet."
             : "No matches — try another search."}

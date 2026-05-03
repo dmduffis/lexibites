@@ -52,7 +52,7 @@ export default async function DeckDetailPage({
 
   if (rowErr) {
     return (
-      <p className="text-sm text-red-400">
+      <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
         Could not load deck words: {rowErr.message}
       </p>
     );
@@ -75,7 +75,7 @@ export default async function DeckDetailPage({
   const { data: allSaved } = await supabase
     .from("saved_words")
     .select(
-      "id, word, translation, context_sentence, language, created_at, video_title",
+      "id, word, translation, context_sentence, language, created_at, video_title, source_url",
     )
     .order("created_at", { ascending: false })
     .limit(500);
@@ -90,14 +90,14 @@ export default async function DeckDetailPage({
         <div>
           <Link
             href="/dashboard/decks"
-            className="text-xs font-medium text-[#a78bfa] hover:text-[#d8b4fe]"
+            className="text-sm font-semibold text-indigo-600 hover:text-indigo-500"
           >
             ← All decks
           </Link>
-          <h1 className="mt-2 text-2xl font-semibold tracking-tight text-white">
+          <h1 className="mt-2 text-3xl font-bold tracking-tight text-[var(--play-text)]">
             {deck.name}
           </h1>
-          <p className="mt-1 text-sm text-zinc-500">
+          <p className="mt-1 text-sm text-[var(--play-muted)]">
             Updated{" "}
             {new Date(deck.updated_at).toLocaleString(undefined, {
               dateStyle: "medium",
@@ -108,7 +108,7 @@ export default async function DeckDetailPage({
           <input type="hidden" name="deckId" value={id} />
           <button
             type="submit"
-            className="rounded-xl border border-red-500/30 px-4 py-2 text-sm font-medium text-red-300 hover:bg-red-500/10"
+            className="rounded-xl border border-red-200 bg-white px-4 py-2 text-sm font-medium text-red-700 shadow-sm hover:bg-red-50"
           >
             Delete deck
           </button>

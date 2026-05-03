@@ -39,7 +39,8 @@ Companion site for **LexiBites**: magic-link auth redirects, and a simple **save
 | `/` | Landing + links |
 | `/login` | Email magic link |
 | `/auth/callback` | OAuth / PKCE code exchange (Supabase redirects here) |
-| `/dashboard` | Overview (stats + Lexi-style search → `/dashboard/words`) |
+| `/dashboard` | Overview + **recently watched** rail (words grouped by video URL) |
+| `/dashboard/watch` | Full **watch history**: each video/session with all saved words |
 | `/dashboard/words` | Saved words — **card stack** or **list** (`?view=list`), search (`?q=`) |
 | `/dashboard/decks` | Study decks; create deck |
 | `/dashboard/decks/[id]` | Deck detail — add/remove saved words |
@@ -55,6 +56,12 @@ npm run start
 ```
 
 Deploy to Vercel, Netlify, etc.; set the same `NEXT_PUBLIC_*` env vars and add the production `/auth/callback` URL in Supabase.
+
+### Information architecture (dashboard)
+
+- **`saved_words`** rows carry `source_url` and `video_title` from the extension. The web app **groups** rows into “watch sessions” with `groupSavedWordsByVideo()` (YouTube video id, Netflix path, or title fallback). No extra migration required for basic history.
+- **Future hardening:** optional `video_id uuid REFERENCES videos` on `saved_words` if you want a strict join to `public.videos` for thumbnails and analytics; the extension would pass `videos.id` when saving.
+- **Design system:** dashboard routes use the `.dashboard-play` shell (see `app/globals.css`): white raised cards, extension-like shadows (`--play-shadow-card`), indigo accents — aligned with the LexiBites popup tokens in `src/index.css`.
 
 ### Vercel (monorepo) + Supabase
 

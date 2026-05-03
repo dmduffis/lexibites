@@ -6,6 +6,7 @@ export type SavedWordRow = {
   language: string | null;
   created_at: string;
   video_title: string | null;
+  source_url: string | null;
 };
 
 export type StudyDeckRow = {
