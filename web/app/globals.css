@@ -1,46 +1,147 @@
 @import "tailwindcss";
 
+/*
+ * Lexi web — integrated from DESIGN.md (Family style reference).
+ * Warm canvas, inset stone borders on cards, midnight pills, Inter + Fraunces display.
+ */
+
+@theme {
+  /* Surfaces & text */
+  --color-warm-canvas: #fbfaf9;
+  --color-stone-surface: #f2f0ed;
+  --color-parchment-card: #f8f7f4;
+  --color-graphite: #474645;
+  --color-charcoal-primary: #343433;
+  --color-midnight: #121212;
+  --color-obsidian: #000000;
+  --color-ash: #848281;
+  --color-fog: #c6c6c6;
+  --color-smoke: #a7a7a7;
+  --color-pepper: #282624;
+
+  /* Brand accents (UI: ember = links only per DESIGN.md) */
+  --color-ember-orange: #ff3e00;
+  --color-meadow-green: #00ca48;
+  --color-sky-blue: #0090ff;
+  --color-sunburst-yellow: #ffbb26;
+
+  /* Card + nav */
+  --color-card: #ffffff;
+  --color-secondary-pill: #f6f4ef;
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-fraunces), ui-serif, Georgia, "Times New Roman",
+    serif;
+
+  --shadow-inset-stone: inset 0 0 0 1px #f2f0ed;
+  --shadow-nav: 0 0 0 1px rgba(0, 0, 0, 0.04);
+  --shadow-elevated:
+    0 1px 6px 0 rgba(0, 0, 0, 0.04), 0 0 24px 0 rgba(0, 0, 0, 0.05);
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-/* Lexi web dashboard — playful surfaces (aligned with extension popup tokens) */
-.dashboard-play {
-  --play-bg: #f4f4f8;
-  --play-surface: #ffffff;
-  --play-border: #ebebeb;
-  --play-text: #111111;
-  --play-muted: #6b7280;
-  --play-accent: #4f46e5;
-  --play-accent-soft: #eef2ff;
-  --play-violet: #7c3aed;
-  --play-shadow-card:
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    0 2px 0 #e5e7eb,
-    0 10px 28px rgba(15, 23, 42, 0.08);
-  --play-shadow-sticker: 5px 5px 0 rgba(17, 24, 39, 0.06);
-  --play-radius: 22px;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --background: var(--color-warm-canvas);
+  --foreground: var(--color-graphite);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  background: var(--color-warm-canvas);
+  color: var(--color-graphite);
+  font-size: 15px;
+  line-height: 1.47;
+  letter-spacing: -0.02px;
 }
 
-/* Landing / auth stay on default body; dashboard wraps .dashboard-play */
+/* Dashboard shell: maps legacy token names used in components */
+.dashboard-play {
+  --play-bg: var(--color-warm-canvas);
+  --play-surface: var(--color-card);
+  --play-border: #f2f0ed;
+  --play-text: var(--color-charcoal-primary);
+  --play-muted: var(--color-ash);
+  --play-accent-soft: #fff0e8;
+  --play-shadow-card: var(--shadow-inset-stone);
+  --play-shadow-sticker: 4px 4px 0 rgba(40, 38, 36, 0.06);
+  --play-radius: 10px;
+}
+
+/* Utilities */
+.lexi-card {
+  border-radius: 10px;
+  background: var(--color-card);
+  box-shadow: var(--shadow-inset-stone);
+}
+
+.lexi-card-lg {
+  border-radius: 24px;
+  background: var(--color-card);
+  box-shadow: var(--shadow-inset-stone);
+}
+
+.lexi-panel {
+  border-radius: 12px;
+  background: var(--color-parchment-card);
+}
+
+.lexi-btn-primary {
+  border-radius: 32px;
+  background: var(--color-midnight);
+  color: #ffffff;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.lexi-btn-primary:hover {
+  background: var(--color-charcoal-primary);
+}
+
+.lexi-btn-secondary {
+  border-radius: 32px;
+  background: var(--color-secondary-pill);
+  color: var(--color-midnight);
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 500;
+  transition: background 0.2s ease;
+}
+
+.lexi-btn-secondary:hover {
+  background: var(--color-stone-surface);
+}
+
+.lexi-link {
+  color: var(--color-ember-orange);
+  font-weight: 500;
+  font-size: 14px;
+  transition: opacity 0.2s ease;
+}
+
+.lexi-link:hover {
+  opacity: 0.85;
+}
+
+.lexi-display {
+  font-family: var(--font-display);
+  font-weight: 500;
+  letter-spacing: -0.031em;
+  line-height: 1.09;
+  color: var(--color-charcoal-primary);
+}
+
+.lexi-heading-lg {
+  font-size: 44px;
+  font-weight: 600;
+  letter-spacing: -1.14px;
+  line-height: 1.09;
+  color: var(--color-midnight);
+}
+
+.lexi-heading {
+  font-size: 23px;
+  font-weight: 600;
+  letter-spacing: -0.44px;
+  line-height: 1.2;
+  color: var(--color-charcoal-primary);
+}

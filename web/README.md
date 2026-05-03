@@ -61,7 +61,7 @@ Deploy to Vercel, Netlify, etc.; set the same `NEXT_PUBLIC_*` env vars and add t
 
 - **`saved_words`** rows carry `source_url` and `video_title` from the extension. The web app **groups** rows into “watch sessions” with `groupSavedWordsByVideo()` (YouTube video id, Netflix path, or title fallback). No extra migration required for basic history.
 - **Future hardening:** optional `video_id uuid REFERENCES videos` on `saved_words` if you want a strict join to `public.videos` for thumbnails and analytics; the extension would pass `videos.id` when saving.
-- **Design system:** dashboard routes use the `.dashboard-play` shell (see `app/globals.css`): white raised cards, extension-like shadows (`--play-shadow-card`), indigo accents — aligned with the LexiBites popup tokens in `src/index.css`.
+- **Design system:** see `DESIGN.md` and `app/globals.css` — warm canvas (`#fbfaf9`), **Inter** + **Fraunces** display, white cards with **inset stone** borders, **midnight** (`#121212`) primary actions, **ember** for inline links. The `.dashboard-play` class maps legacy token names to these values.
 
 ### Vercel (monorepo) + Supabase
 

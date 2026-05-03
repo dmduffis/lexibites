@@ -40,16 +40,14 @@ export default async function DashboardOverviewPage() {
   return (
     <div className="space-y-12">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight text-[var(--play-text)]">
-          Overview
-        </h1>
-        <p className="mt-2 text-sm text-[var(--play-muted)]">
+        <h1 className="lexi-heading font-display">Overview</h1>
+        <p className="mt-2 text-sm text-ash">
           Your vocabulary from the extension — grouped by show, deck, or list.
         </p>
       </div>
 
       <section className="max-w-xl space-y-3">
-        <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+        <p className="text-xs font-semibold uppercase tracking-wider text-ash">
           Ask Lexi · search
         </p>
         <OverviewSearch />
@@ -58,17 +56,14 @@ export default async function DashboardOverviewPage() {
       <section>
         <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
           <div>
-            <h2 className="text-lg font-semibold text-[var(--play-text)]">
+            <h2 className="text-lg font-semibold text-charcoal-primary">
               Recently watched
             </h2>
-            <p className="mt-0.5 text-sm text-[var(--play-muted)]">
+            <p className="mt-0.5 text-sm text-ash">
               Words roll up by video URL (YouTube, Netflix, …).
             </p>
           </div>
-          <Link
-            href="/dashboard/watch"
-            className="text-sm font-semibold text-indigo-600 hover:text-indigo-500"
-          >
+          <Link href="/dashboard/watch" className="lexi-link text-sm">
             Full history →
           </Link>
         </div>
@@ -77,65 +72,61 @@ export default async function DashboardOverviewPage() {
 
       <section className="grid gap-4 sm:grid-cols-2">
         <Link href="/dashboard/words" className="group block">
-          <PlayCard className="h-full p-6 transition group-hover:shadow-lg">
-            <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+          <PlayCard className="h-full p-6 transition-[box-shadow] group-hover:shadow-[var(--shadow-elevated)]">
+            <p className="text-xs font-semibold uppercase tracking-wider text-ash">
               Saved words
             </p>
-            <p className="mt-2 text-4xl font-bold tabular-nums text-[var(--play-text)]">
+            <p className="mt-2 text-4xl font-bold tabular-nums text-charcoal-primary">
               {wordCount ?? 0}
             </p>
-            <p className="mt-3 text-sm font-semibold text-indigo-600">
-              Word library →
-            </p>
+            <p className="lexi-link mt-3 text-sm">Word library →</p>
           </PlayCard>
         </Link>
         <Link href="/dashboard/decks" className="group block">
-          <PlayCard tint="lavender" className="h-full p-6 transition group-hover:shadow-lg">
-            <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+          <PlayCard
+            tint="lavender"
+            className="h-full p-6 transition-[box-shadow] group-hover:shadow-[var(--shadow-elevated)]"
+          >
+            <p className="text-xs font-semibold uppercase tracking-wider text-ash">
               Decks
             </p>
-            <p className="mt-2 text-4xl font-bold tabular-nums text-[var(--play-text)]">
+            <p className="mt-2 text-4xl font-bold tabular-nums text-charcoal-primary">
               {deckCount ?? 0}
             </p>
-            <p className="mt-3 text-sm font-semibold text-indigo-600">
-              Study sets →
-            </p>
+            <p className="lexi-link mt-3 text-sm">Study sets →</p>
           </PlayCard>
         </Link>
       </section>
 
       <section>
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-[var(--play-text)]">
+          <h2 className="text-lg font-semibold text-charcoal-primary">
             Recent words
           </h2>
-          <Link
-            href="/dashboard/words"
-            className="text-sm font-semibold text-indigo-600 hover:text-indigo-500"
-          >
+          <Link href="/dashboard/words" className="lexi-link text-sm">
             View all
           </Link>
         </div>
         {!recent?.length ? (
           <PlayCard className="px-6 py-10 text-center" tint="mint">
-            <p className="text-sm text-[var(--play-muted)]">
+            <p className="text-sm text-ash">
               No words yet. Save from the LexiBites extension while you watch.
             </p>
           </PlayCard>
         ) : (
-          <PlayCard className="divide-y divide-[var(--play-border)] overflow-hidden p-0">
+          <PlayCard className="divide-y divide-stone-surface overflow-hidden p-0">
             {recent.map((w) => (
               <div
                 key={w.id}
                 className="flex items-center justify-between gap-4 px-5 py-3"
               >
                 <div className="min-w-0">
-                  <p className="font-semibold text-[var(--play-text)]">{w.word}</p>
-                  <p className="truncate text-sm text-[var(--play-muted)]">
+                  <p className="font-semibold text-charcoal-primary">{w.word}</p>
+                  <p className="truncate text-sm text-ash">
                     {w.translation ?? "—"}
                   </p>
                 </div>
-                <time className="shrink-0 text-xs text-zinc-400">
+                <time className="shrink-0 text-xs text-smoke">
                   {new Date(w.created_at).toLocaleDateString()}
                 </time>
               </div>

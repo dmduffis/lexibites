@@ -20,13 +20,13 @@ export function DashboardShell({
   const pathname = usePathname();
 
   return (
-    <div className="dashboard-play min-h-full bg-[var(--play-bg)] text-[var(--play-text)]">
-      <header className="sticky top-0 z-40 border-b border-[var(--play-border)] bg-white/90 shadow-sm shadow-zinc-900/5 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-3 sm:px-6">
+    <div className="dashboard-play min-h-full bg-warm-canvas text-charcoal-primary">
+      <header className="sticky top-0 z-40 bg-card/90 shadow-[var(--shadow-nav)] backdrop-blur-md">
+        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <div className="flex flex-wrap items-center gap-5">
             <Link
               href="/dashboard"
-              className="text-base font-bold tracking-tight text-[var(--play-text)]"
+              className="text-base font-semibold tracking-tight text-charcoal-primary"
             >
               Lexi
             </Link>
@@ -40,10 +40,10 @@ export function DashboardShell({
                   <Link
                     key={href}
                     href={href}
-                    className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition ${
+                    className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors duration-200 ease-out ${
                       active
-                        ? "bg-[var(--play-accent-soft)] text-indigo-700 shadow-sm"
-                        : "text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800"
+                        ? "bg-secondary-pill text-midnight"
+                        : "text-ash hover:bg-stone-surface hover:text-charcoal-primary"
                     }`}
                   >
                     {label}
@@ -53,13 +53,13 @@ export function DashboardShell({
             </nav>
           </div>
           <div className="flex items-center gap-3">
-            <span className="hidden max-w-[200px] truncate text-xs text-zinc-500 sm:inline">
+            <span className="hidden max-w-[200px] truncate text-xs text-ash sm:inline">
               {email}
             </span>
             <form action="/auth/signout" method="post">
               <button
                 type="submit"
-                className="rounded-full border border-[var(--play-border)] bg-white px-3 py-1.5 text-xs font-medium text-zinc-600 shadow-sm hover:bg-zinc-50"
+                className="rounded-full border border-stone-surface bg-card px-3 py-1.5 text-xs font-medium text-graphite shadow-[var(--shadow-inset-stone)] transition hover:bg-stone-surface"
               >
                 Sign out
               </button>
@@ -67,7 +67,7 @@ export function DashboardShell({
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">{children}</main>
+      <main className="mx-auto max-w-[1200px] px-4 py-8 sm:px-6">{children}</main>
     </div>
   );
 }

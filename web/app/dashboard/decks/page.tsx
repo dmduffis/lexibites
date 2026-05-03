@@ -25,7 +25,7 @@ export default async function DecksPage() {
 
   if (error) {
     return (
-      <p className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+      <p className="rounded-[10px] border border-amber-200/80 bg-amber-50 px-4 py-3 text-sm text-amber-950">
         Could not load decks: {error.message}
       </p>
     );
@@ -36,10 +36,8 @@ export default async function DecksPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight text-[var(--play-text)]">
-          Decks
-        </h1>
-        <p className="mt-1 text-sm text-[var(--play-muted)]">
+        <h1 className="lexi-heading font-display">Decks</h1>
+        <p className="mt-1 text-sm text-ash">
           Group saved words into study sets — like stacked lesson cards.
         </p>
       </div>
@@ -50,18 +48,15 @@ export default async function DecksPage() {
           className="flex flex-col gap-3 sm:flex-row sm:items-end"
         >
           <label className="flex flex-1 flex-col gap-1 text-sm">
-            <span className="font-medium text-zinc-600">New deck</span>
+            <span className="font-medium text-graphite">New deck</span>
             <input
               name="name"
               required
               placeholder="e.g. Netflix — January"
-              className="rounded-xl border border-zinc-200 bg-white px-3 py-2.5 text-zinc-900 outline-none ring-indigo-400 focus:ring-2"
+              className="rounded-[10px] border border-stone-surface bg-card px-3 py-2.5 text-charcoal-primary outline-none ring-midnight focus:ring-2"
             />
           </label>
-          <button
-            type="submit"
-            className="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-indigo-500/25 hover:bg-indigo-500"
-          >
+          <button type="submit" className="lexi-btn-primary shrink-0">
             Create
           </button>
         </form>
@@ -69,7 +64,7 @@ export default async function DecksPage() {
 
       {!list.length ? (
         <PlayCard className="px-4 py-10 text-center" tint="mint">
-          <p className="text-sm text-[var(--play-muted)]">
+          <p className="text-sm text-ash">
             No decks yet. Create one above, then add words from a deck page.
           </p>
         </PlayCard>
@@ -80,16 +75,14 @@ export default async function DecksPage() {
             return (
               <li key={d.id}>
                 <Link href={`/dashboard/decks/${d.id}`} className="group block">
-                  <PlayCard className="flex h-full flex-col p-5 transition group-hover:shadow-lg">
-                    <span className="text-lg font-semibold text-[var(--play-text)]">
+                  <PlayCard className="flex h-full flex-col p-5 transition-[box-shadow] group-hover:shadow-[var(--shadow-elevated)]">
+                    <span className="text-lg font-semibold text-charcoal-primary">
                       {d.name}
                     </span>
-                    <span className="mt-1 text-sm text-[var(--play-muted)]">
+                    <span className="mt-1 text-sm text-ash">
                       {n} {n === 1 ? "word" : "words"}
                     </span>
-                    <span className="mt-4 text-xs font-semibold text-indigo-600">
-                      Open deck →
-                    </span>
+                    <span className="lexi-link mt-4 text-xs">Open deck →</span>
                   </PlayCard>
                 </Link>
               </li>

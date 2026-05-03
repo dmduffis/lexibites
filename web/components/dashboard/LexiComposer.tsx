@@ -38,7 +38,7 @@ function getSpeechServerSnapshot() {
 }
 
 /**
- * Lexi chat composer — matches extension `lexi-composer-card` (raised surface, indigo focus).
+ * Lexi composer — inset stone card, midnight primary actions (DESIGN.md).
  */
 export function LexiComposer({
   value,
@@ -135,14 +135,14 @@ export function LexiComposer({
 
   const shell =
     variant === "inline"
-      ? "flex flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-[var(--play-shadow-card)] focus-within:border-indigo-400 focus-within:ring-2 focus-within:ring-indigo-200"
-      : "flex flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-[var(--play-shadow-card)] transition-[border-color,box-shadow] focus-within:border-indigo-400 focus-within:ring-2 focus-within:ring-indigo-200";
+      ? "flex flex-col overflow-hidden rounded-[12px] bg-card shadow-[var(--shadow-inset-stone)] transition-[box-shadow] focus-within:ring-2 focus-within:ring-midnight/15"
+      : "flex flex-col overflow-hidden rounded-[12px] bg-card shadow-[var(--shadow-inset-stone)] transition-[box-shadow] focus-within:ring-2 focus-within:ring-midnight/15";
 
   return (
     <div className="lexi-input-row w-full">
       <div className={shell}>
         <textarea
-          className="block min-h-[72px] max-h-40 w-full resize-none border-0 bg-transparent px-4 py-3 text-sm leading-relaxed text-zinc-900 outline-none placeholder:text-zinc-400 disabled:cursor-not-allowed disabled:opacity-50"
+          className="block min-h-[72px] max-h-40 w-full resize-none border-0 bg-transparent px-4 py-3 text-sm leading-relaxed text-charcoal-primary outline-none placeholder:text-ash disabled:cursor-not-allowed disabled:opacity-50"
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={onKeyDown}
@@ -152,11 +152,11 @@ export function LexiComposer({
           aria-label="Search or message"
           enterKeyHint="search"
         />
-        <div className="flex items-center justify-between border-t border-zinc-100 bg-zinc-50/90 px-2.5 py-2">
+        <div className="flex items-center justify-between border-t border-stone-surface bg-secondary-pill/80 px-2.5 py-2">
           {speechSupported ? (
             <button
               type="button"
-              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-zinc-200 bg-white text-indigo-600 shadow-sm transition hover:border-zinc-300 hover:bg-zinc-50 disabled:opacity-45 ${listening ? "ring-2 ring-indigo-300" : ""}`}
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-stone-surface bg-card text-midnight shadow-[var(--shadow-inset-stone)] transition hover:bg-stone-surface disabled:opacity-45 ${listening ? "ring-2 ring-midnight/20" : ""}`}
               disabled={disabled}
               onClick={() => void toggleSpeech()}
               aria-label={listening ? "Stop dictation" : "Speak to type"}
@@ -169,7 +169,7 @@ export function LexiComposer({
           )}
           <button
             type="button"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-md shadow-indigo-500/25 transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-40"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-midnight text-white transition hover:bg-charcoal-primary disabled:cursor-not-allowed disabled:opacity-40"
             disabled={sendDisabled}
             onClick={() => onSubmit?.()}
             aria-label="Submit"

@@ -45,25 +45,27 @@ export function DeckDetailClient({
   return (
     <div className="space-y-10">
       <section>
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-ash">
           Words in deck ({members.length})
         </h2>
         {!members.length ? (
           <PlayCard className="mt-3 px-4 py-8 text-center" tint="lavender">
-            <p className="text-sm text-[var(--play-muted)]">
+            <p className="text-sm text-ash">
               Add words below — your saved vocabulary from the extension.
             </p>
           </PlayCard>
         ) : (
-          <PlayCard className="mt-4 divide-y divide-zinc-100 overflow-hidden p-0">
+          <PlayCard className="mt-4 divide-y divide-stone-surface overflow-hidden p-0">
             {members.map(({ deckWordId, word }) => (
               <div
                 key={deckWordId}
                 className="flex items-center justify-between gap-4 px-4 py-3"
               >
                 <div className="min-w-0">
-                  <p className="font-semibold text-zinc-900">{word.word}</p>
-                  <p className="truncate text-sm text-zinc-500">
+                  <p className="font-semibold text-charcoal-primary">
+                    {word.word}
+                  </p>
+                  <p className="truncate text-sm text-ash">
                     {word.translation ?? "—"}
                   </p>
                 </div>
@@ -71,7 +73,7 @@ export function DeckDetailClient({
                   type="button"
                   disabled={pending}
                   onClick={() => onRemove(deckWordId)}
-                  className="shrink-0 rounded-xl border border-zinc-200 bg-white p-2 text-zinc-400 shadow-sm hover:border-red-200 hover:bg-red-50 hover:text-red-600"
+                  className="shrink-0 rounded-full border border-stone-surface bg-card p-2 text-ash shadow-[var(--shadow-inset-stone)] hover:border-red-200 hover:bg-red-50 hover:text-red-700"
                   aria-label={`Remove ${word.word}`}
                 >
                   <Trash2 size={18} aria-hidden />
@@ -83,11 +85,11 @@ export function DeckDetailClient({
       </section>
 
       <section>
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-ash">
           Add from saved words
         </h2>
         {!available.length ? (
-          <p className="mt-3 text-sm text-[var(--play-muted)]">
+          <p className="mt-3 text-sm text-ash">
             All saved words are in this deck, or you haven&apos;t saved any yet.
           </p>
         ) : (
@@ -99,12 +101,12 @@ export function DeckDetailClient({
                     type="button"
                     disabled={pending}
                     onClick={() => onAdd(w.id)}
-                    className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-sm transition hover:bg-indigo-50"
+                    className="flex w-full items-center justify-between rounded-[10px] px-3 py-2.5 text-left text-sm transition hover:bg-stone-surface"
                   >
-                    <span className="font-medium text-zinc-900">{w.word}</span>
-                    <span className="text-xs font-semibold text-indigo-600">
-                      Add
+                    <span className="font-medium text-charcoal-primary">
+                      {w.word}
                     </span>
+                    <span className="lexi-link text-xs font-semibold">Add</span>
                   </button>
                 </li>
               ))}

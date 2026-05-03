@@ -25,7 +25,7 @@ export default async function WatchHistoryPage() {
 
   if (error) {
     return (
-      <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+      <p className="rounded-[10px] border border-amber-200/80 bg-amber-50 px-4 py-3 text-sm text-amber-950">
         Could not load history: {error.message}
       </p>
     );
@@ -36,16 +36,13 @@ export default async function WatchHistoryPage() {
   return (
     <div className="space-y-8">
       <div>
-        <Link
-          href="/dashboard"
-          className="text-xs font-semibold text-indigo-600 hover:text-indigo-500"
-        >
+        <Link href="/dashboard" className="lexi-link text-xs font-semibold">
           ← Overview
         </Link>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight text-[var(--play-text)]">
+        <h1 className="mt-2 font-display text-2xl font-semibold tracking-tight text-charcoal-primary">
           Watch history
         </h1>
-        <p className="mt-1 text-sm text-[var(--play-muted)]">
+        <p className="mt-1 text-sm text-ash">
           Words grouped by video session (from URLs saved with each word in the
           extension). Same architecture as the Chrome popup: one card per show
           or clip.
@@ -55,10 +52,10 @@ export default async function WatchHistoryPage() {
       {!groups.length ? (
         <PlayCard className="px-6 py-12 text-center" tint="peach">
           <Clapperboard
-            className="mx-auto mb-3 h-10 w-10 text-indigo-400"
+            className="mx-auto mb-3 h-10 w-10 text-ash"
             aria-hidden
           />
-          <p className="text-sm text-[var(--play-muted)]">
+          <p className="text-sm text-ash">
             Nothing here yet. Save words while watching — we&apos;ll tie them to
             each video automatically.
           </p>
@@ -68,11 +65,11 @@ export default async function WatchHistoryPage() {
           {groups.map((g) => (
             <li key={g.key} id={videoAnchorId(g.key)}>
               <PlayCard tint="white" className="overflow-hidden">
-                <div className="border-b border-[var(--play-border)] bg-gradient-to-r from-indigo-50/80 to-violet-50/50 px-5 py-4">
-                  <h2 className="text-lg font-semibold text-[var(--play-text)]">
+                <div className="border-b border-stone-surface bg-parchment-card px-5 py-4">
+                  <h2 className="text-lg font-semibold text-charcoal-primary">
                     {g.displayTitle}
                   </h2>
-                  <p className="mt-1 text-xs text-[var(--play-muted)]">
+                  <p className="mt-1 text-xs text-ash">
                     Last saved{" "}
                     {new Date(g.lastSavedAt).toLocaleString(undefined, {
                       dateStyle: "medium",
@@ -86,29 +83,29 @@ export default async function WatchHistoryPage() {
                       href={g.sourceUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="mt-2 inline-block truncate text-xs font-medium text-indigo-600 hover:underline"
+                      className="lexi-link mt-2 inline-block max-w-full truncate text-xs"
                     >
                       {g.sourceUrl}
                     </a>
                   ) : null}
                 </div>
-                <ul className="divide-y divide-[var(--play-border)]">
+                <ul className="divide-y divide-stone-surface">
                   {g.words.map((w) => (
                     <li
                       key={w.id}
                       className="flex flex-wrap items-baseline justify-between gap-2 px-5 py-3"
                     >
                       <div>
-                        <span className="font-semibold text-[var(--play-text)]">
+                        <span className="font-semibold text-charcoal-primary">
                           {w.word}
                         </span>
                         {w.translation ? (
-                          <span className="ml-2 text-sm text-[var(--play-muted)]">
+                          <span className="ml-2 text-sm text-ash">
                             {w.translation}
                           </span>
                         ) : null}
                       </div>
-                      <time className="text-xs text-zinc-400">
+                      <time className="text-xs text-smoke">
                         {new Date(w.created_at).toLocaleDateString()}
                       </time>
                     </li>

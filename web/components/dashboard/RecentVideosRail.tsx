@@ -22,13 +22,19 @@ const tintCycle: Array<"lavender" | "peach" | "mint"> = [
   "mint",
 ];
 
+const iconAccents = [
+  "bg-midnight text-white",
+  "bg-sky-blue text-white",
+  "bg-meadow-green text-white",
+] as const;
+
 export function RecentVideosRail({ groups }: { groups: VideoWordGroup[] }) {
   const slice = groups.slice(0, 10);
 
   if (!slice.length) {
     return (
       <PlayCard className="px-5 py-10 text-center" tint="lavender">
-        <p className="text-sm text-[var(--play-muted)]">
+        <p className="text-sm text-ash">
           Watch with the LexiBites extension and save words — your shows will
           appear here with the vocabulary you collected.
         </p>
@@ -43,9 +49,14 @@ export function RecentVideosRail({ groups }: { groups: VideoWordGroup[] }) {
           key={g.key}
           className="w-[min(300px,85vw)] shrink-0 snap-start scroll-ml-4"
         >
-          <PlayCard tint={tintCycle[i % tintCycle.length]} className="flex h-full flex-col overflow-hidden">
-            <div className="flex items-start gap-3 border-b border-[var(--play-border)] px-4 py-3">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/25">
+          <PlayCard
+            tint={tintCycle[i % tintCycle.length]}
+            className="flex h-full flex-col overflow-hidden transition-[box-shadow] hover:shadow-[var(--shadow-elevated)]"
+          >
+            <div className="flex items-start gap-3 border-b border-stone-surface px-4 py-3">
+              <div
+                className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${iconAccents[i % iconAccents.length]}`}
+              >
                 {g.platform === "youtube" ? (
                   <Tv className="h-6 w-6" strokeWidth={2} aria-hidden />
                 ) : (
@@ -53,10 +64,10 @@ export function RecentVideosRail({ groups }: { groups: VideoWordGroup[] }) {
                 )}
               </div>
               <div className="min-w-0 flex-1">
-                <h3 className="line-clamp-2 font-semibold leading-snug text-[var(--play-text)]">
+                <h3 className="line-clamp-2 font-semibold leading-snug text-charcoal-primary">
                   {g.displayTitle}
                 </h3>
-                <p className="mt-1 text-xs text-[var(--play-muted)]">
+                <p className="mt-1 text-xs text-ash">
                   {g.words.length} words · {timeAgo(g.lastSavedAt)}
                 </p>
               </div>
@@ -65,21 +76,21 @@ export function RecentVideosRail({ groups }: { groups: VideoWordGroup[] }) {
               {g.words.slice(0, 8).map((w) => (
                 <span
                   key={w.id}
-                  className="rounded-full bg-[var(--play-accent-soft)] px-2.5 py-1 text-xs font-medium text-indigo-900"
+                  className="rounded-full bg-secondary-pill px-2.5 py-1 text-xs font-medium text-charcoal-primary"
                 >
                   {w.word}
                 </span>
               ))}
               {g.words.length > 8 ? (
-                <span className="rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-600">
+                <span className="rounded-full bg-stone-surface px-2.5 py-1 text-xs font-medium text-graphite">
                   +{g.words.length - 8}
                 </span>
               ) : null}
             </div>
-            <div className="mt-auto border-t border-[var(--play-border)] px-4 py-2">
+            <div className="mt-auto border-t border-stone-surface px-4 py-2">
               <Link
                 href={`/dashboard/watch#${videoAnchorId(g.key)}`}
-                className="text-xs font-semibold text-indigo-600 hover:text-indigo-500"
+                className="lexi-link text-xs"
               >
                 Open session →
               </Link>

@@ -55,21 +55,19 @@ export function WordsPageClient({ words, initialQuery }: Props) {
     <div className="space-y-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-[var(--play-text)]">
-            Words
-          </h1>
-          <p className="mt-1 text-sm text-[var(--play-muted)]">
+          <h1 className="lexi-heading font-display">Words</h1>
+          <p className="mt-1 text-sm text-ash">
             Card stack or sheet view — same vocabulary from the extension.
           </p>
         </div>
-        <div className="flex rounded-2xl border border-zinc-200 bg-white p-1 shadow-sm">
+        <div className="flex rounded-[32px] border border-stone-surface bg-card p-1 shadow-[var(--shadow-inset-stone)]">
           <button
             type="button"
             onClick={() => setViewMode("cards")}
-            className={`flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition ${
+            className={`flex items-center gap-2 rounded-full px-3 py-2 text-sm font-medium transition-colors duration-200 ${
               view === "cards"
-                ? "bg-indigo-100 text-indigo-800 shadow-sm"
-                : "text-zinc-500 hover:bg-zinc-50 hover:text-zinc-800"
+                ? "bg-midnight text-white"
+                : "text-ash hover:bg-stone-surface hover:text-charcoal-primary"
             }`}
           >
             <LayoutGrid size={18} aria-hidden />
@@ -78,10 +76,10 @@ export function WordsPageClient({ words, initialQuery }: Props) {
           <button
             type="button"
             onClick={() => setViewMode("list")}
-            className={`flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition ${
+            className={`flex items-center gap-2 rounded-full px-3 py-2 text-sm font-medium transition-colors duration-200 ${
               view === "list"
-                ? "bg-indigo-100 text-indigo-800 shadow-sm"
-                : "text-zinc-500 hover:bg-zinc-50 hover:text-zinc-800"
+                ? "bg-midnight text-white"
+                : "text-ash hover:bg-stone-surface hover:text-charcoal-primary"
             }`}
           >
             <List size={18} aria-hidden />
@@ -98,7 +96,7 @@ export function WordsPageClient({ words, initialQuery }: Props) {
       />
 
       {!filtered.length ? (
-        <p className="rounded-[var(--play-radius)] border-2 border-dashed border-zinc-200 bg-white/60 px-4 py-12 text-center text-sm text-zinc-500">
+        <p className="rounded-[10px] border-2 border-dashed border-stone-surface bg-parchment-card/60 px-4 py-12 text-center text-sm text-ash">
           {words.length === 0
             ? "No saved words yet."
             : "No matches — try another search."}

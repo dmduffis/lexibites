@@ -52,7 +52,7 @@ export default async function DeckDetailPage({
 
   if (rowErr) {
     return (
-      <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+      <p className="rounded-[10px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900">
         Could not load deck words: {rowErr.message}
       </p>
     );
@@ -88,16 +88,13 @@ export default async function DeckDetailPage({
     <div className="space-y-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <Link
-            href="/dashboard/decks"
-            className="text-sm font-semibold text-indigo-600 hover:text-indigo-500"
-          >
+          <Link href="/dashboard/decks" className="lexi-link text-sm">
             ← All decks
           </Link>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight text-[var(--play-text)]">
+          <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-charcoal-primary">
             {deck.name}
           </h1>
-          <p className="mt-1 text-sm text-[var(--play-muted)]">
+          <p className="mt-1 text-sm text-ash">
             Updated{" "}
             {new Date(deck.updated_at).toLocaleString(undefined, {
               dateStyle: "medium",
@@ -108,7 +105,7 @@ export default async function DeckDetailPage({
           <input type="hidden" name="deckId" value={id} />
           <button
             type="submit"
-            className="rounded-xl border border-red-200 bg-white px-4 py-2 text-sm font-medium text-red-700 shadow-sm hover:bg-red-50"
+            className="rounded-full border border-red-200/80 bg-card px-4 py-2 text-sm font-medium text-red-800 shadow-[var(--shadow-inset-stone)] hover:bg-red-50"
           >
             Delete deck
           </button>
