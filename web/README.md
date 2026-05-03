@@ -55,13 +55,14 @@ Deploy to Vercel, Netlify, etc.; set the same `NEXT_PUBLIC_*` env vars and add t
 
 ### Vercel (monorepo)
 
-The repo root **`vercel.json`** runs `npm install --prefix web` and `cd web && npm run build`, so the Next app builds **without** requiring **Root Directory → `web`** in the dashboard. If Root Directory **is** set to `web`, clear custom **Build Command** overrides so they don’t run the Chrome extension (`vite`) build.
+1. **Settings → General → Root Directory:** set to **`web`** (required).  
+   The root of the Git repo is the **extension**; Next.js only lives under `web/`. If Root Directory stays **`.`** or empty at repo root, Vercel reads the root `package.json` and errors: *“No Next.js version detected.”*
 
-1. **Environment Variables:** `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (Production + Preview as needed).
+2. **Build & Development:** leave **Framework** as Next.js, default **install** / **build** (or empty so Vercel auto-detects from `web/package.json`). Remove any custom **Build Command** that runs the **repo root** `npm run build` (that is the Vite extension build).
 
-2. **Supabase → Authentication → Redirect URLs:**  
+3. **Environment Variables:** `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (Production + Preview as needed).
+
+4. **Supabase → Authentication → Redirect URLs:**  
    `https://<your-project>.vercel.app/auth/callback` (+ custom domains).
 
-3. Redeploy after changing env vars or `vercel.json`.
-
-If builds still use Vite, open **Settings → Build & Development** and remove any **Build Command** that maps to the root `npm run build` (extension).
+5. Redeploy.

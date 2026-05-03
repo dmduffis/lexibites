@@ -21,14 +21,13 @@ Load the `dist` folder as an unpacked extension in Chrome (`chrome://extensions`
 
 ## Vercel (Next.js site in `web/`)
 
-The marketing site and dashboard live in **`web/`** (Next.js). The repo includes a root **`vercel.json`** that runs:
+The marketing site and dashboard live in **`web/`** (Next.js). On Vercel you **must** set **Project → Settings → General → Root Directory** to **`web`** (not the repo root).
 
-- `npm install --prefix web`
-- `npm run build --prefix web`
+Vercel detects Next.js from **`web/package.json`**. If Root Directory is `.` / `./`, the root `package.json` has no `next` dependency and the build fails with “No Next.js version detected.”
 
-So Vercel can build from the **repository root** without setting **Root Directory** in the dashboard. If you previously set Root Directory to `web`, either leave it, or clear it and rely on `vercel.json`—avoid conflicting custom Build Commands that run the Chrome extension build (`vite`) instead.
+Use default **Install** / **Build** (`npm install`, `npm run build`) inside `web/`, and do **not** set a custom build command to the root `npm run build` (that runs the Chrome extension with Vite).
 
-Env vars on Vercel must match `web/.env.local` (`NEXT_PUBLIC_SUPABASE_*`).
+Env vars on the Vercel project must match `web/.env.local` (`NEXT_PUBLIC_SUPABASE_*`).
 
 ## Tech
 
