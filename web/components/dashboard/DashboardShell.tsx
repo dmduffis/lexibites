@@ -1,14 +1,48 @@
 "use client";
 
 import Link from "next/link";
+import {
+  BookMarked,
+  LayoutDashboard,
+  Layers,
+  Menu,
+  Video,
+  X,
+} from "lucide-react";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 
-const links = [
-  { href: "/dashboard", label: "Overview" },
-  { href: "/dashboard/watch", label: "Watch" },
-  { href: "/dashboard/words", label: "Words" },
-  { href: "/dashboard/decks", label: "Decks" },
+const nav = [
+  {
+    href: "/dashboard",
+    label: "Overview",
+    icon: LayoutDashboard,
+    match: "exact" as const,
+  },
+  {
+    href: "/dashboard/watch",
+    label: "Watch",
+    icon: Video,
+    match: "prefix" as const,
+  },
+  {
+    href: "/dashboard/words",
+    label: "Words",
+    icon: BookMarked,
+    match: "prefix" as const,
+  },
+  {
+    href: "/dashboard/decks",
+    label: "Decks",
+    icon: Layers,
+    match: "prefix" as const,
+  },
 ];
+
+function navActive(pathname: string, href: string, match: "exact" | "prefix") {
+  if (match === "exact") return pathname === href;
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
 
 export function DashboardShell({
   email,
@@ -18,50 +52,116 @@ export function DashboardShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [mobileOpen]);
+
+  useEffect(() => {
+    if (mobileOpen) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [mobileOpen]);
 
   return (
-    <div className="min-h-full bg-light-linen text-pitch-black">
-      <header className="sticky top-0 z-40 border-b border-graphite-border bg-light-linen">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
-          <div className="flex flex-wrap items-center gap-3 sm:gap-6">
-            <Link
-              href="/dashboard"
-              className="text-[15px] font-bold tracking-[-0.02em] text-pitch-black no-underline"
-            >
-              Lexi
-            </Link>
-            <nav className="flex flex-wrap gap-1">
-              {links.map(({ href, label }) => {
-                const active =
-                  href === "/dashboard"
-                    ? pathname === "/dashboard"
-                    : pathname.startsWith(href);
-                return (
-                  <Link
-                    key={href}
-                    href={href}
-                    data-active={active}
-                    className="gm-nav-link"
-                  >
-                    {label}
-                  </Link>
-                );
-              })}
-            </nav>
-          </div>
-          <div className="flex items-center gap-3">
-            <span className="hidden max-w-[220px] truncate text-[14px] leading-[1.43] text-graphite-border sm:inline">
-              {email}
-            </span>
-            <form action="/auth/signout" method="post">
-              <button type="submit" className="gm-btn-outline-pill text-[14px]">
-                Sign out
-              </button>
-            </form>
-          </div>
+    <div className="flex min-h-full bg-light-linen text-pitch-black md:min-h-screen">
+      {mobileOpen ? (
+        <button
+          type="button"
+          aria-label="Close menu"
+          className="fixed inset-0 z-40 bg-pitch-black/40 md:hidden"
+          onClick={() => setMobileOpen(false)}
+        />
+      ) : null}
+
+      <aside
+        className={
+          "fixed inset-y-0 left-0 z-50 flex w-[min(17rem,85vw)] flex-col border-r border-graphite-border bg-light-linen transition-transform duration-200 ease-out md:static md:w-56 md:translate-x-0 md:shrink-0 " +
+          (mobileOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0")
+        }
+      >
+        <div className="flex h-14 shrink-0 items-center justify-between border-b border-graphite-border px-4 md:h-auto md:flex-col md:items-stretch md:gap-0 md:border-b-0 md:p-0 md:pt-6">
+          <Link
+            href="/dashboard"
+            className="text-[17px] font-bold tracking-[-0.02em] text-pitch-black no-underline md:px-5"
+            onClick={() => setMobileOpen(false)}
+          >
+            Lexi
+          </Link>
+          <button
+            type="button"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-graphite-border bg-marketplace-gray text-pitch-black md:hidden"
+            onClick={() => setMobileOpen(false)}
+            aria-label="Close menu"
+          >
+            <X size={20} strokeWidth={2} aria-hidden />
+          </button>
         </div>
-      </header>
-      <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6">{children}</main>
+
+        <nav className="flex flex-1 flex-col gap-0.5 p-3 md:px-3 md:pt-2" aria-label="Dashboard">
+          {nav.map(({ href, label, icon: Icon, match }) => {
+            const active = navActive(pathname, href, match);
+            return (
+              <Link
+                key={href}
+                href={href}
+                data-active={active}
+                className="gm-sidebar-link"
+                onClick={() => setMobileOpen(false)}
+              >
+                <Icon size={20} strokeWidth={2} aria-hidden />
+                {label}
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="mt-auto border-t border-graphite-border p-4">
+          {email ? (
+            <p className="mb-3 truncate text-[13px] leading-snug text-graphite-border">
+              {email}
+            </p>
+          ) : null}
+          <form action="/auth/signout" method="post">
+            <button type="submit" className="gm-btn-outline-pill w-full text-[14px]">
+              Sign out
+            </button>
+          </form>
+        </div>
+      </aside>
+
+      <div className="flex min-h-full min-w-0 flex-1 flex-col md:min-h-screen">
+        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-3 border-b border-graphite-border bg-light-linen px-4 md:hidden">
+          <button
+            type="button"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-graphite-border bg-marketplace-gray text-pitch-black"
+            onClick={() => setMobileOpen(true)}
+            aria-label="Open menu"
+          >
+            <Menu size={20} strokeWidth={2} aria-hidden />
+          </button>
+          <span className="text-[15px] font-semibold text-pitch-black">Dashboard</span>
+        </header>
+
+        <main className="flex-1">
+          <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10">{children}</div>
+        </main>
+      </div>
     </div>
   );
 }
