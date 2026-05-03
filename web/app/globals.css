@@ -1,26 +1,220 @@
 @import "tailwindcss";
 
+/*
+ * Gumroad-style reference: high-contrast B/W, neon accents for illustration only.
+ * No shadow elevation — borders and flat color planes. Inter = ABC Favorit substitute.
+ */
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --color-pitch-black: #000000;
+  --color-light-linen: #ffffff;
+  --color-marketplace-gray: #f4f4f0;
+  --color-graphite-border: #242423;
+  --color-subtle-ash: #d1d5dc;
+  --color-creator-pink: #ff90e8;
+  --color-sunshine-yellow: #ffc900;
+  --color-lime-glow: #f1f333;
+  /* Source brief had #dc341 (invalid hex); bold tertiary accent: */
+  --color-firecracker-orange: #ff5c2e;
+
+  --text-caption: 14px;
+  --leading-caption: 1.43;
+  --tracking-caption: -0.406px;
+  --text-body: 16px;
+  --leading-body: 1.4;
+  --tracking-body: -0.32px;
+  --text-subheading: 20px;
+  --leading-subheading: 1.33;
+  --tracking-subheading: -0.34px;
+  --text-heading: 36px;
+  --leading-heading: 1.25;
+  --tracking-heading: -0.396px;
+  --text-heading-lg: 72px;
+  --leading-heading-lg: 1;
+  --tracking-heading-lg: -1.44px;
+  --text-display: 96px;
+  --leading-display: 0.9;
+  --tracking-display: -1.92px;
+
+  --section-gap: 48px;
+  --element-gap: 8px;
+
+  --radius-cards: 16px;
+  --radius-buttons-primary: 4px;
+  --radius-large-block: 24px;
+
+  --background: var(--color-light-linen);
+  --foreground: var(--color-pitch-black);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-pitch-black: #000000;
+  --color-light-linen: #ffffff;
+  --color-marketplace-gray: #f4f4f0;
+  --color-graphite-border: #242423;
+  --color-subtle-ash: #d1d5dc;
+  --color-creator-pink: #ff90e8;
+  --color-sunshine-yellow: #ffc900;
+  --color-lime-glow: #f1f333;
+  --color-firecracker-orange: #ff5c2e;
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  --radius-card: 16px;
+  --radius-pill: 9999px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  color-scheme: light;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  margin: 0;
+  background: var(--color-light-linen);
+  color: var(--color-pitch-black);
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  letter-spacing: var(--tracking-body);
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Primary CTA — solid black, 4px radius, 40px horizontal padding, 16px / 400 */
+.gm-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-pitch-black);
+  color: var(--color-light-linen);
+  border: 1px solid var(--color-pitch-black);
+  border-radius: var(--radius-buttons-primary);
+  padding: 12px 40px;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.25;
+  text-decoration: none;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.gm-btn-primary:hover {
+  background: var(--color-graphite-border);
+  border-color: var(--color-graphite-border);
+  color: var(--color-light-linen);
+}
+
+.gm-btn-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Ghost header / nav link — pill, black text */
+.gm-btn-ghost-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  color: var(--color-pitch-black);
+  border: none;
+  border-radius: var(--radius-pill);
+  padding: 8px 16px;
+  font-size: 16px;
+  font-weight: 400;
+  text-decoration: none;
+  transition: background 0.15s ease;
+}
+
+.gm-btn-ghost-pill:hover {
+  background: var(--color-marketplace-gray);
+}
+
+/* Outline pill — white bg, ash border */
+.gm-btn-outline-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-light-linen);
+  color: var(--color-pitch-black);
+  border: 1px solid var(--color-subtle-ash);
+  border-radius: var(--radius-pill);
+  padding: 8px 16px;
+  font-size: 16px;
+  font-weight: 400;
+  text-decoration: none;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.gm-btn-outline-pill:hover {
+  border-color: var(--color-graphite-border);
+  background: var(--color-marketplace-gray);
+}
+
+/* Search-style input */
+.gm-input {
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--color-marketplace-gray);
+  color: var(--color-pitch-black);
+  border: 1px solid var(--color-graphite-border);
+  border-radius: 4px;
+  padding: 12px 16px;
+  font-size: 16px;
+  font-weight: 400;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+.gm-input::placeholder {
+  color: var(--color-graphite-border);
+  opacity: 0.7;
+}
+
+.gm-input:focus {
+  border-color: var(--color-pitch-black);
+}
+
+/* Card surface — no shadow, border optional */
+.gm-card {
+  background: var(--color-light-linen);
+  border: 1px solid var(--color-graphite-border);
+  border-radius: var(--radius-cards);
+}
+
+/* Text links — black, no underline by default; underline on hover optional */
+.gm-link {
+  color: var(--color-pitch-black);
+  text-decoration: none;
+  font-size: 16px;
+  font-weight: 400;
+}
+
+.gm-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Heading scale utilities */
+.gm-heading {
+  font-size: var(--text-heading);
+  line-height: var(--leading-heading);
+  letter-spacing: var(--tracking-heading);
+  font-weight: 700;
+  color: var(--color-pitch-black);
+  margin: 0;
+}
+
+.gm-heading-lg {
+  font-size: clamp(2.25rem, 8vw, var(--text-heading-lg));
+  line-height: var(--leading-heading-lg);
+  letter-spacing: var(--tracking-heading-lg);
+  font-weight: 700;
+  color: var(--color-pitch-black);
+  margin: 0;
+}
+
+.gm-caption {
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+  letter-spacing: var(--tracking-caption);
+  color: var(--color-graphite-border);
 }

@@ -40,8 +40,11 @@ export function LoginForm({ nextPath }: Props) {
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex w-full max-w-sm flex-col gap-4">
-      <label className="flex flex-col gap-1 text-sm font-medium text-zinc-700">
+    <form
+      onSubmit={onSubmit}
+      className="gm-card flex w-full max-w-sm flex-col gap-4 p-6"
+    >
+      <label className="flex flex-col gap-2 text-[14px] font-medium leading-[1.43] tracking-[-0.406px] text-pitch-black">
         Email
         <input
           type="email"
@@ -49,14 +52,14 @@ export function LoginForm({ nextPath }: Props) {
           autoComplete="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className="rounded-lg border border-zinc-300 px-3 py-2 text-base text-zinc-900 outline-none ring-indigo-500 focus:ring-2"
+          className="gm-input"
           placeholder="you@example.com"
         />
       </label>
       <button
         type="submit"
         disabled={status === "sending" || status === "sent"}
-        className="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+        className="gm-btn-primary w-full sm:w-auto"
       >
         {status === "sending"
           ? "Sending…"
@@ -67,13 +70,15 @@ export function LoginForm({ nextPath }: Props) {
       {message ? (
         <div
           className={
-            status === "error" ? "text-sm text-red-600" : "text-sm text-zinc-600"
+            status === "error"
+              ? "text-[14px] leading-[1.43] text-red-700"
+              : "text-[14px] leading-[1.43] text-graphite-border"
           }
         >
           <p>{message}</p>
           {status === "error" &&
           /invalid api key/i.test(message) ? (
-            <p className="mt-2 text-xs text-red-700">
+            <p className="mt-3 text-[12px] leading-[1.5] text-red-800">
               In <code className="font-mono">web/.env.local</code> (and Vercel),
               set <code className="font-mono">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> (or
               Vercel’s <code className="font-mono">NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY</code>) to

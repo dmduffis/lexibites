@@ -13,18 +13,13 @@ export default async function LoginPage({
   const { next } = await searchParams;
   const nextPath = next?.startsWith("/") ? next : "/dashboard";
   return (
-    <div className="mx-auto flex min-h-[70vh] max-w-lg flex-col justify-center gap-8 px-6 py-16">
+    <div className="mx-auto flex min-h-[70vh] max-w-lg flex-col justify-center gap-12 bg-light-linen px-6 py-16">
       <div>
-        <Link
-          href="/"
-          className="text-sm font-medium text-indigo-600 hover:text-indigo-800"
-        >
+        <Link href="/" className="gm-link text-[14px] leading-[1.43]">
           ← Lexi home
         </Link>
-        <h1 className="mt-4 text-2xl font-semibold tracking-tight text-zinc-900">
-          Sign in
-        </h1>
-        <p className="mt-2 text-zinc-600">
+        <h1 className="gm-heading mt-4 text-[36px]">Sign in</h1>
+        <p className="mt-3 text-[16px] leading-[1.4] tracking-[-0.32px] text-pitch-black">
           We&apos;ll email you a magic link — same account as the LexiBites
           extension when you use this URL in Supabase redirect settings.
         </p>
