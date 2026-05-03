@@ -242,6 +242,13 @@ body {
   background: var(--color-marketplace-gray);
 }
 
+/* Word study cards only — soft lift (vocabulary ≠ deck stack) */
+.gm-shadow-word {
+  box-shadow:
+    0 2px 14px rgba(0, 0, 0, 0.07),
+    0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
 /* Compact primary (toolbar / icon row) */
 .gm-btn-primary--sm {
   padding: 8px 16px;

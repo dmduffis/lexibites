@@ -1,4 +1,5 @@
 import { createDeckFromForm } from "@/app/dashboard/actions";
+import { DeckTile } from "@/components/dashboard/DeckTile";
 import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -80,18 +81,18 @@ export default async function DecksPage() {
             const n = d.deck_words?.[0]?.count ?? 0;
             return (
               <li key={d.id}>
-                <Link href={`/dashboard/decks/${d.id}`} className="group block">
-                  <div className="gm-card flex h-full flex-col p-5 transition-colors group-hover:bg-marketplace-gray">
+                <Link href={`/dashboard/decks/${d.id}`} className="group block h-full">
+                  <DeckTile>
                     <span className="text-[17px] font-semibold text-pitch-black">
                       {d.name}
                     </span>
                     <span className="mt-1 text-[14px] text-graphite-border">
                       {n} {n === 1 ? "word" : "words"}
                     </span>
-                    <span className="gm-link mt-4 inline-block text-[12px] font-semibold">
+                    <span className="gm-link mt-auto inline-block pt-4 text-[12px] font-semibold">
                       Open deck →
                     </span>
-                  </div>
+                  </DeckTile>
                 </Link>
               </li>
             );

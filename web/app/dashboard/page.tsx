@@ -1,3 +1,4 @@
+import { DeckTile } from "@/components/dashboard/DeckTile";
 import { OverviewRecentWords } from "@/components/dashboard/OverviewRecentWords";
 import { RecentVideosRail } from "@/components/dashboard/RecentVideosRail";
 import { createClient } from "@/lib/supabase/server";
@@ -75,31 +76,31 @@ export default async function DashboardOverviewPage() {
       </section>
 
       <section className="grid gap-4 sm:grid-cols-2">
-        <Link href="/dashboard/words" className="group block no-underline">
-          <div className="gm-card h-full p-6 transition-colors group-hover:bg-marketplace-gray">
+        <Link href="/dashboard/words" className="group block h-full no-underline">
+          <div className="gm-card gm-shadow-word flex h-full min-h-40 flex-col p-6 transition-colors group-hover:bg-marketplace-gray">
             <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-graphite-border">
               Saved words
             </p>
             <p className="mt-2 text-[40px] font-bold tabular-nums leading-none tracking-tight text-pitch-black">
               {wordCount ?? 0}
             </p>
-            <p className="gm-link mt-4 inline-block text-[14px] font-medium">
+            <p className="gm-link mt-auto inline-block pt-4 text-[14px] font-medium">
               Word library →
             </p>
           </div>
         </Link>
-        <Link href="/dashboard/decks" className="group block no-underline">
-          <div className="gm-card h-full border-dashed p-6 transition-colors group-hover:bg-marketplace-gray">
+        <Link href="/dashboard/decks" className="group block h-full no-underline">
+          <DeckTile>
             <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-graphite-border">
               Decks
             </p>
             <p className="mt-2 text-[40px] font-bold tabular-nums leading-none tracking-tight text-pitch-black">
               {deckCount ?? 0}
             </p>
-            <p className="gm-link mt-4 inline-block text-[14px] font-medium">
+            <p className="gm-link mt-auto inline-block pt-4 text-[14px] font-medium">
               Study sets →
             </p>
-          </div>
+          </DeckTile>
         </Link>
       </section>
 
