@@ -21,7 +21,9 @@ export function LoginForm({ nextPath }: Props) {
     setMessage(null);
     const supabase = createClient();
     const next = encodeURIComponent(nextPath.startsWith("/") ? nextPath : "/dashboard");
-    const redirectUrl = `https://lexibites.vercel.app/auth/callback?next=${next}`;
+    const fromEnv = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/$/, "") ?? "";
+    const origin = fromEnv || window.location.origin;
+    const redirectUrl = `${origin}/auth/callback?next=${next}`;
     const { error } = await supabase.auth.signInWithOtp({
       email: email.trim(),
       options: {

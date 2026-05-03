@@ -28,6 +28,14 @@ export default async function DashboardPage() {
     .order("created_at", { ascending: false })
     .limit(100);
 
+  let supabaseHost = "(NEXT_PUBLIC_SUPABASE_URL not set)";
+  try {
+    const u = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    if (u) supabaseHost = new URL(u).hostname;
+  } catch {
+    supabaseHost = "(invalid NEXT_PUBLIC_SUPABASE_URL)";
+  }
+
   return (
     <div className="mx-auto max-w-3xl px-6 py-12">
       <div className="mb-8 flex flex-wrap items-start justify-between gap-4">
@@ -54,9 +62,32 @@ export default async function DashboardPage() {
       </div>
 
       {error ? (
-        <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          Could not load words: {error.message}
-        </p>
+        <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <p>Could not load words: {error.message}</p>
+          <p className="mt-2 text-xs text-amber-800">
+            The Next.js app is calling{" "}
+            <code className="rounded bg-amber-100 px-1 py-0.5 font-mono text-[11px]">
+              {supabaseHost}
+            </code>
+            . In the Supabase dashboard, open that project → Table Editor and confirm the{" "}
+            <code className="rounded bg-amber-100 px-1 py-0.5 font-mono text-[11px]">
+              saved_words
+            </code>{" "}
+            table exists. If it does not, run{" "}
+            <code className="rounded bg-amber-100 px-1 py-0.5 font-mono text-[11px]">
+              npm run db:push
+            </code>{" "}
+            from the repo root using a root{" "}
+            <code className="rounded bg-amber-100 px-1 py-0.5 font-mono text-[11px]">
+              .env
+            </code>{" "}
+            that points at this same project (same URL as{" "}
+            <code className="rounded bg-amber-100 px-1 py-0.5 font-mono text-[11px]">
+              web/.env.local
+            </code>{" "}
+            / Vercel env).
+          </p>
+        </div>
       ) : !words?.length ? (
         <p className="text-zinc-600">
           No saved words yet. Save words from the extension while watching
