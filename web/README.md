@@ -39,7 +39,10 @@ Companion site for **LexiBites**: magic-link auth redirects, and a simple **save
 | `/` | Landing + links |
 | `/login` | Email magic link |
 | `/auth/callback` | OAuth / PKCE code exchange (Supabase redirects here) |
-| `/dashboard` | Lists `saved_words` for the signed-in user |
+| `/dashboard` | Overview (stats + Lexi-style search → `/dashboard/words`) |
+| `/dashboard/words` | Saved words — **card stack** or **list** (`?view=list`), search (`?q=`) |
+| `/dashboard/decks` | Study decks; create deck |
+| `/dashboard/decks/[id]` | Deck detail — add/remove saved words |
 | `POST /auth/signout` | Ends session |
 
 ## Build for production
