@@ -335,7 +335,7 @@ Deno.serve(async (req: Request) => {
 
   const { data: savedRows } = await admin
     .from("saved_words")
-    .select("word, translation, language, created_at")
+    .select("word, translation, language, source_language, created_at")
     .eq("user_id", user.id)
     .order("created_at", { ascending: false })
     .limit(10);
@@ -374,6 +374,7 @@ Deno.serve(async (req: Request) => {
       word: w.word,
       translation: w.translation,
       language: w.language,
+      source_language: w.source_language,
     })),
   };
 
@@ -458,6 +459,7 @@ Deno.serve(async (req: Request) => {
         source_url: sess.source_url ?? null,
         video_title: sess.video_title ?? null,
         language: sess.language ?? null,
+        source_language: sess.source_language ?? null,
       });
       if (saveErr) {
         console.error("saved_words insert", saveErr);

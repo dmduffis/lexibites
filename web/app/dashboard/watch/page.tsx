@@ -22,7 +22,7 @@ export default async function WatchHistoryPage() {
   const { data: rows, error } = await supabase
     .from("saved_words")
     .select(
-      "id, word, translation, context_sentence, language, created_at, video_title, source_url",
+      "id, word, translation, context_sentence, language, source_language, created_at, video_title, source_url",
     )
     .order("created_at", { ascending: false })
     .limit(800);

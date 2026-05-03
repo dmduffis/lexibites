@@ -15,7 +15,10 @@ export type SavedWordRow = {
   context_sentence: string | null;
   source_url: string | null;
   video_title: string | null;
+  /** Learner gloss / UI language (e.g. en) — not the subtitle language. */
   language: string | null;
+  /** Subtitle / tapped-word language (e.g. ar, es). */
+  source_language: string | null;
   created_at: string;
 };
 
@@ -156,7 +159,10 @@ export async function insertSavedWord(row: {
   context_sentence?: string;
   source_url?: string;
   video_title?: string;
+  /** Gloss / UI language (targetLang). */
   language?: string;
+  /** Subtitle language (sourceLang), e.g. ar, es. */
+  source_language?: string | null;
 }): Promise<
   { ok: true; id: string } | { ok: false; error: string }
 > {
@@ -177,6 +183,7 @@ export async function insertSavedWord(row: {
       source_url: row.source_url ?? null,
       video_title: row.video_title ?? null,
       language: row.language ?? null,
+      source_language: row.source_language ?? null,
     })
     .select("id")
     .single();

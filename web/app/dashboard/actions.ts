@@ -66,3 +66,51 @@ export async function removeWordFromDeck(deckId: string, deckWordId: string) {
   await supabase.from("deck_words").delete().eq("id", deckWordId);
   revalidatePath(`/dashboard/decks/${deckId}`);
 }
+
+function emptyToNull(v: string | undefined | null): string | null {
+  const t = (v ?? "").trim();
+  return t.length ? t : null;
+}
+
+export async function updateSavedWord(input: {
+  id: string;
+  word: string;
+  translation?: string | null;
+  context_sentence?: string | null;
+  language?: string | null;
+  source_language?: string | null;
+  video_title?: string | null;
+  source_url?: string | null;
+}): Promise<{ ok: true } | { error: string }> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "Sign in to edit words." };
+
+  const word = input.word.trim();
+  if (!word) return { error: "Word is required." };
+
+  const { error } = await supabase
+    .from("saved_words")
+    .update({
+      word,
+      translation: emptyToNull(input.translation),
+      context_sentence: emptyToNull(input.context_sentence),
+      language: emptyToNull(input.language),
+      source_language: emptyToNull(input.source_language),
+      video_title: emptyToNull(input.video_title),
+      source_url: emptyToNull(input.source_url),
+    })
+    .eq("id", input.id)
+    .eq("user_id", user.id);
+
+  if (error) return { error: error.message };
+
+  revalidatePath("/dashboard");
+  revalidatePath("/dashboard/words");
+  revalidatePath("/dashboard/watch");
+  revalidatePath("/dashboard/decks", "layout");
+
+  return { ok: true };
+}

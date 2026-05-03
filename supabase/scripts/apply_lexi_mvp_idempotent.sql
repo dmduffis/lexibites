@@ -36,6 +36,9 @@ CREATE TABLE IF NOT EXISTS public.saved_words (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
+ALTER TABLE public.saved_words
+  ADD COLUMN IF NOT EXISTS source_language text;
+
 CREATE INDEX IF NOT EXISTS saved_words_user_id_created_at_idx
   ON public.saved_words (user_id, created_at DESC);
 

@@ -1,10 +1,10 @@
 "use client";
 
-import { LexiComposer } from "@/components/dashboard/LexiComposer";
+import { SavedWordEditorModal } from "@/components/dashboard/SavedWordEditorModal";
 import { WordCardStack } from "@/components/dashboard/WordCardStack";
 import { WordsTable } from "@/components/dashboard/WordsTable";
 import type { SavedWordRow } from "@/lib/types";
-import { LayoutGrid, List } from "lucide-react";
+import { LayoutGrid, List, Search } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 
@@ -18,6 +18,7 @@ export function WordsPageClient({ words, initialQuery }: Props) {
   const params = useSearchParams();
   const view = params.get("view") === "list" ? "list" : "cards";
   const [q, setQ] = useState(initialQuery);
+  const [editing, setEditing] = useState<SavedWordRow | null>(null);
 
   const filtered = useMemo(() => {
     const s = q.trim().toLowerCase();
@@ -28,6 +29,7 @@ export function WordsPageClient({ words, initialQuery }: Props) {
         (w.translation?.toLowerCase().includes(s) ?? false) ||
         (w.context_sentence?.toLowerCase().includes(s) ?? false) ||
         (w.language?.toLowerCase().includes(s) ?? false) ||
+        (w.source_language?.toLowerCase().includes(s) ?? false) ||
         (w.video_title?.toLowerCase().includes(s) ?? false) ||
         (w.source_url?.toLowerCase().includes(s) ?? false),
     );
@@ -52,6 +54,12 @@ export function WordsPageClient({ words, initialQuery }: Props) {
   }
 
   return (
+    <>
+      <SavedWordEditorModal
+        word={editing}
+        open={editing !== null}
+        onClose={() => setEditing(null)}
+      />
     <div className="space-y-10">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
@@ -59,7 +67,7 @@ export function WordsPageClient({ words, initialQuery }: Props) {
             Words
           </h1>
           <p className="mt-2 text-[14px] leading-[1.43] text-graphite-border">
-            Card stack or list — same vocabulary from the extension.
+            Cards or list — same vocabulary from the extension.
           </p>
         </div>
         <div className="flex gap-1 rounded-full border border-graphite-border bg-marketplace-gray p-1">
@@ -84,12 +92,25 @@ export function WordsPageClient({ words, initialQuery }: Props) {
         </div>
       </div>
 
-      <LexiComposer
-        value={q}
-        onChange={setQ}
-        onSubmit={submitSearch}
-        placeholder="Search words, translations, or context…"
-      />
+      <div className="relative max-w-xl">
+        <Search
+          className="pointer-events-none absolute top-1/2 left-3 z-[1] h-[18px] w-[18px] -translate-y-1/2 text-graphite-border"
+          strokeWidth={2}
+          aria-hidden
+        />
+        <input
+          type="search"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") submitSearch();
+          }}
+          placeholder="Search words, translations, or context…"
+          className="gm-input py-2.5 pr-4 pl-10"
+          enterKeyHint="search"
+          aria-label="Search words"
+        />
+      </div>
 
       {!filtered.length ? (
         <p className="border border-dashed border-graphite-border bg-marketplace-gray px-4 py-12 text-center text-[14px] text-graphite-border">
@@ -98,14 +119,20 @@ export function WordsPageClient({ words, initialQuery }: Props) {
             : "No matches — try another search."}
         </p>
       ) : view === "list" ? (
-        <WordsTable words={filtered} />
+        <WordsTable words={filtered} onEdit={(w) => setEditing(w)} />
       ) : (
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((w, i) => (
-            <WordCardStack key={w.id} word={w} index={i} />
+            <WordCardStack
+              key={w.id}
+              word={w}
+              index={i}
+              onEdit={() => setEditing(w)}
+            />
           ))}
         </div>
       )}
     </div>
+    </>
   );
 }

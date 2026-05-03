@@ -1,3 +1,4 @@
+import { OverviewRecentWords } from "@/components/dashboard/OverviewRecentWords";
 import { RecentVideosRail } from "@/components/dashboard/RecentVideosRail";
 import { createClient } from "@/lib/supabase/server";
 import { groupSavedWordsByVideo } from "@/lib/groupSavedWordsByVideo";
@@ -29,14 +30,16 @@ export default async function DashboardOverviewPage() {
 
   const { data: recent } = await supabase
     .from("saved_words")
-    .select("id, word, translation, created_at")
+    .select(
+      "id, word, translation, context_sentence, language, source_language, created_at, video_title, source_url",
+    )
     .order("created_at", { ascending: false })
     .limit(5);
 
   const { data: forVideos } = await supabase
     .from("saved_words")
     .select(
-      "id, word, translation, context_sentence, language, created_at, video_title, source_url",
+      "id, word, translation, context_sentence, language, source_language, created_at, video_title, source_url",
     )
     .order("created_at", { ascending: false })
     .limit(800);
@@ -116,24 +119,7 @@ export default async function DashboardOverviewPage() {
             </p>
           </div>
         ) : (
-          <ul className="gm-card divide-y divide-graphite-border p-0">
-            {recent.map((w) => (
-              <li
-                key={w.id}
-                className="flex items-center justify-between gap-4 px-5 py-3"
-              >
-                <div className="min-w-0">
-                  <p className="font-semibold text-pitch-black">{w.word}</p>
-                  <p className="truncate text-[14px] text-graphite-border">
-                    {w.translation ?? "—"}
-                  </p>
-                </div>
-                <time className="shrink-0 text-[12px] text-graphite-border">
-                  {new Date(w.created_at).toLocaleDateString()}
-                </time>
-              </li>
-            ))}
-          </ul>
+          <OverviewRecentWords words={(recent ?? []) as SavedWordRow[]} />
         )}
       </section>
     </div>

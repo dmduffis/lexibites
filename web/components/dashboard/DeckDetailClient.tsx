@@ -1,10 +1,11 @@
 "use client";
 
 import { addWordToDeck, removeWordFromDeck } from "@/app/dashboard/actions";
+import { SavedWordEditorModal } from "@/components/dashboard/SavedWordEditorModal";
 import type { SavedWordRow } from "@/lib/types";
-import { Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 
 type Member = {
   deckWordId: string;
@@ -22,6 +23,7 @@ export function DeckDetailClient({
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const [editing, setEditing] = useState<SavedWordRow | null>(null);
 
   function onAdd(savedWordId: string) {
     startTransition(async () => {
@@ -42,6 +44,12 @@ export function DeckDetailClient({
   }
 
   return (
+    <>
+      <SavedWordEditorModal
+        word={editing}
+        open={editing !== null}
+        onClose={() => setEditing(null)}
+      />
     <div className="space-y-12">
       <section>
         <h2 className="text-[12px] font-semibold uppercase tracking-[0.08em] text-graphite-border">
@@ -66,15 +74,26 @@ export function DeckDetailClient({
                     {word.translation ?? "—"}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  disabled={pending}
-                  onClick={() => onRemove(deckWordId)}
-                  className="shrink-0 rounded-full border border-graphite-border bg-light-linen p-2 text-graphite-border hover:bg-marketplace-gray hover:text-pitch-black"
-                  aria-label={`Remove ${word.word}`}
-                >
-                  <Trash2 size={18} aria-hidden />
-                </button>
+                <div className="flex shrink-0 items-center gap-1">
+                  <button
+                    type="button"
+                    disabled={pending}
+                    onClick={() => setEditing(word)}
+                    className="rounded-full border border-graphite-border bg-light-linen p-2 text-graphite-border hover:bg-marketplace-gray hover:text-pitch-black"
+                    aria-label={`Edit ${word.word}`}
+                  >
+                    <Pencil size={18} aria-hidden />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={pending}
+                    onClick={() => onRemove(deckWordId)}
+                    className="rounded-full border border-graphite-border bg-light-linen p-2 text-graphite-border hover:bg-marketplace-gray hover:text-pitch-black"
+                    aria-label={`Remove ${word.word}`}
+                  >
+                    <Trash2 size={18} aria-hidden />
+                  </button>
+                </div>
               </li>
             ))}
           </ul>
@@ -112,5 +131,6 @@ export function DeckDetailClient({
         )}
       </section>
     </div>
+    </>
   );
 }

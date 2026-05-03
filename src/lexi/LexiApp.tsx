@@ -219,6 +219,7 @@ export default function LexiApp() {
         source_url: d.sourceUrl,
         video_title: d.videoTitle,
         language: d.language,
+        source_language: (d.sourceLanguage ?? "").trim() || null,
       });
       if (!r.ok) {
         console.warn("[Lexi] saved_words:", r.error);
