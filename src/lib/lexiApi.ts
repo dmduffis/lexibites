@@ -20,6 +20,9 @@ export type SavedWordRow = {
   /** Subtitle / tapped-word language (e.g. ar, es). */
   source_language: string | null;
   created_at: string;
+  /** Video time in seconds when saved (extension). */
+  media_time_seconds?: number | null;
+  media_end_seconds?: number | null;
 };
 
 export type ChatSessionRow = {
@@ -163,6 +166,10 @@ export async function insertSavedWord(row: {
   language?: string;
   /** Subtitle language (sourceLang), e.g. ar, es. */
   source_language?: string | null;
+  /** Segment start (seconds). */
+  media_time_seconds?: number | null;
+  /** Segment end (seconds). */
+  media_end_seconds?: number | null;
 }): Promise<
   { ok: true; id: string } | { ok: false; error: string }
 > {
@@ -172,6 +179,21 @@ export async function insertSavedWord(row: {
     data: { user },
   } = await sb.auth.getUser();
   if (!user) return { ok: false, error: "Sign in to save words to the cloud." };
+
+  const mediaStart =
+    typeof row.media_time_seconds === "number" &&
+    Number.isFinite(row.media_time_seconds)
+      ? row.media_time_seconds
+      : null;
+  let mediaEnd =
+    typeof row.media_end_seconds === "number" &&
+    Number.isFinite(row.media_end_seconds)
+      ? row.media_end_seconds
+      : null;
+  if (mediaStart != null && mediaEnd == null) mediaEnd = mediaStart + 4;
+  if (mediaStart != null && mediaEnd != null && mediaEnd <= mediaStart) {
+    mediaEnd = mediaStart + 2;
+  }
 
   const { data, error } = await sb
     .from("saved_words")
@@ -184,6 +206,8 @@ export async function insertSavedWord(row: {
       video_title: row.video_title ?? null,
       language: row.language ?? null,
       source_language: row.source_language ?? null,
+      media_time_seconds: mediaStart,
+      media_end_seconds: mediaEnd,
     })
     .select("id")
     .single();

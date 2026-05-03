@@ -43,6 +43,12 @@ export type OpenChatDetail = {
   language: string;
   /** Subtitle / word language — examples should match this. Omitted in older builds → treat as `auto`. */
   sourceLanguage?: string;
+  /** Playback time in seconds when saving (YouTube / video). */
+  videoTimestampSeconds?: number | null;
+  /** Segment start (seconds) for bounded replay; falls back to videoTimestampSeconds. */
+  videoTimestampStartSeconds?: number | null;
+  /** Segment end (seconds). */
+  videoTimestampEndSeconds?: number | null;
   /** Opened from the in-player floating control (not a word tap). */
   fromFloatingButton?: boolean;
 };
@@ -212,6 +218,24 @@ export default function LexiApp() {
       const ce = e as CustomEvent<OpenChatDetail>;
       const d = ce.detail;
       if (!d?.word) return;
+      const startRaw =
+        typeof d.videoTimestampStartSeconds === "number" &&
+        Number.isFinite(d.videoTimestampStartSeconds)
+          ? d.videoTimestampStartSeconds
+          : typeof d.videoTimestampSeconds === "number" &&
+              Number.isFinite(d.videoTimestampSeconds)
+            ? d.videoTimestampSeconds
+            : null;
+      let endRaw =
+        typeof d.videoTimestampEndSeconds === "number" &&
+        Number.isFinite(d.videoTimestampEndSeconds)
+          ? d.videoTimestampEndSeconds
+          : null;
+      if (startRaw != null && endRaw == null) endRaw = startRaw + 4;
+      if (startRaw != null && endRaw != null && endRaw <= startRaw) {
+        endRaw = startRaw + 2;
+      }
+
       const r = await insertSavedWord({
         word: d.word,
         translation: d.translation,
@@ -220,6 +244,8 @@ export default function LexiApp() {
         video_title: d.videoTitle,
         language: d.language,
         source_language: (d.sourceLanguage ?? "").trim() || null,
+        media_time_seconds: startRaw,
+        media_end_seconds: endRaw,
       });
       if (!r.ok) {
         console.warn("[Lexi] saved_words:", r.error);

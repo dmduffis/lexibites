@@ -24,6 +24,8 @@ Companion site for **LexiBites**: magic-link auth redirects, and a simple **save
    - `http://localhost:3000/auth/callback` (local)
    - Your production URL, e.g. `https://<your-app>.vercel.app/auth/callback` (and a custom domain if you use one)
 
+   **Magic link goes to production from `localhost`?** If `web/.env.local` sets `NEXT_PUBLIC_SITE_URL` to your prod URL, older behavior used that for every sign-in. The login form now always uses `http://localhost:3000` (or your current tab origin) when the host is `localhost` / `127.0.0.1`. You can still omit `NEXT_PUBLIC_SITE_URL` locally or set it to `http://localhost:3000` if you prefer.
+
 4. Run:
 
    ```bash
@@ -69,7 +71,7 @@ Deploy to Vercel, Netlify, etc.; set the same `NEXT_PUBLIC_*` env vars and add t
    - **Manual:** In [Supabase](https://supabase.com/dashboard) → **Project Settings → API**, copy **Project URL** and the **anon** or **publishable** key. In Vercel → **Project → Settings → Environment Variables**, add for **Production** (and **Preview** if you use it):
      - `NEXT_PUBLIC_SUPABASE_URL`
      - `NEXT_PUBLIC_SUPABASE_ANON_KEY` *or* `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (at least one must be set; same project as the URL)
-     - Optional: `NEXT_PUBLIC_SITE_URL` = your production origin (e.g. `https://lexibites.vercel.app`) for consistent magic-link redirects.
+     - Optional: `NEXT_PUBLIC_SITE_URL` = production origin for magic links when users are **not** on localhost (set on Vercel only, or omit locally).
 
 4. **Redeploy** after adding or changing env vars (Next inlines `NEXT_PUBLIC_*` at build time).
 

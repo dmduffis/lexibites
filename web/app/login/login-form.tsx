@@ -8,6 +8,18 @@ type Props = {
   nextPath: string;
 };
 
+/** Magic-link target: on local dev always use the tab origin so `.env.local` can keep a prod `NEXT_PUBLIC_SITE_URL` for builds without hijacking OTP. */
+function otpRedirectOrigin(): string {
+  const { hostname, origin } = window.location;
+  const localHost =
+    hostname === "localhost" ||
+    hostname === "127.0.0.1" ||
+    hostname === "[::1]";
+  if (localHost) return origin;
+  const fromEnv = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/$/, "") ?? "";
+  return fromEnv || origin;
+}
+
 export function LoginForm({ nextPath }: Props) {
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">(
@@ -21,8 +33,7 @@ export function LoginForm({ nextPath }: Props) {
     setMessage(null);
     const supabase = createClient();
     const next = encodeURIComponent(nextPath.startsWith("/") ? nextPath : "/dashboard");
-    const fromEnv = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/$/, "") ?? "";
-    const origin = fromEnv || window.location.origin;
+    const origin = otpRedirectOrigin();
     const redirectUrl = `${origin}/auth/callback?next=${next}`;
     const { error } = await supabase.auth.signInWithOtp({
       email: email.trim(),

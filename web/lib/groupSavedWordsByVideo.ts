@@ -16,17 +16,25 @@ export function videoAnchorId(key: string) {
 function youtubeVideoId(url: string): string | null {
   try {
     const u = new URL(url);
-    if (u.hostname.includes("youtu.be")) {
+    const host = u.hostname.replace(/^www\./, "");
+    if (host === "youtu.be") {
       const id = u.pathname.replace(/^\//, "").split("/")[0];
       return id || null;
     }
-    if (u.hostname.includes("youtube")) {
-      return u.searchParams.get("v");
+    if (host === "youtube.com" || host === "m.youtube.com" || host.endsWith(".youtube.com")) {
+      if (u.pathname === "/watch") return u.searchParams.get("v");
+      if (u.pathname.startsWith("/shorts/")) return u.pathname.split("/")[2] || null;
+      if (u.pathname.startsWith("/live/")) return u.pathname.split("/")[2] || null;
     }
   } catch {
     return null;
   }
   return null;
+}
+
+/** YouTube video id for embeds (watch, shorts, youtu.be). */
+export function extractYoutubeVideoIdFromUrl(url: string | null | undefined): string | null {
+  return youtubeVideoId((url ?? "").trim());
 }
 
 function netflixPath(url: string): string | null {

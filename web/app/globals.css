@@ -16,6 +16,9 @@
   --color-lime-glow: #f1f333;
   /* Source brief had #dc341 (invalid hex); bold tertiary accent: */
   --color-firecracker-orange: #ff5c2e;
+  /* Deck tiles — solid “hard” shadow (neo-brutalist), indigo block */
+  --color-deck-brutal-shadow: #3b368c;
+  --color-deck-muted: #7a6fae;
 
   --text-caption: 14px;
   --leading-caption: 1.43;
@@ -57,6 +60,8 @@
   --color-sunshine-yellow: #ffc900;
   --color-lime-glow: #f1f333;
   --color-firecracker-orange: #ff5c2e;
+  --color-deck-brutal-shadow: #3b368c;
+  --color-deck-muted: #7a6fae;
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 
@@ -247,10 +252,11 @@ body {
   background: var(--color-marketplace-gray);
 }
 
-/* Dashboard sidebar — icon + label row, flat active plane */
+/* Dashboard sidebar — icon + label in one row, left-aligned in the rail */
 .gm-sidebar-link {
   display: flex;
   align-items: center;
+  justify-content: flex-start;
   gap: 12px;
   width: 100%;
   border-radius: var(--radius-cards);

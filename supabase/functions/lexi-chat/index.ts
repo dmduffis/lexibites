@@ -460,6 +460,8 @@ Deno.serve(async (req: Request) => {
         video_title: sess.video_title ?? null,
         language: sess.language ?? null,
         source_language: sess.source_language ?? null,
+        media_time_seconds: null,
+        media_end_seconds: null,
       });
       if (saveErr) {
         console.error("saved_words insert", saveErr);

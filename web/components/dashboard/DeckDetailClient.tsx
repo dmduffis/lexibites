@@ -56,9 +56,9 @@ export function DeckDetailClient({
           Words in deck ({members.length})
         </h2>
         {!members.length ? (
-          <div className="gm-card mt-3 border-dashed px-4 py-8 text-center">
+          <div className="gm-card mt-3 border-dashed px-4 py-8 text-left">
             <p className="text-[14px] text-graphite-border">
-              Add words below — your saved vocabulary from the extension.
+              Add words from your saves below.
             </p>
           </div>
         ) : (

@@ -66,8 +66,8 @@ export function WordsPageClient({ words, initialQuery }: Props) {
           <h1 className="gm-heading text-[28px] leading-[1.2] sm:text-[36px]">
             Words
           </h1>
-          <p className="mt-2 text-[14px] leading-[1.43] text-graphite-border">
-            Cards or list — same vocabulary from the extension.
+          <p className="mt-2 max-w-xl text-[14px] text-graphite-border">
+            From Lexi—cards or list, your call.
           </p>
         </div>
         <div className="flex gap-1 rounded-full border border-graphite-border bg-marketplace-gray p-1">
@@ -113,7 +113,7 @@ export function WordsPageClient({ words, initialQuery }: Props) {
       </div>
 
       {!filtered.length ? (
-        <p className="border border-dashed border-graphite-border bg-marketplace-gray px-4 py-12 text-center text-[14px] text-graphite-border">
+        <p className="border border-dashed border-graphite-border bg-marketplace-gray px-4 py-12 text-left text-[14px] text-graphite-border">
           {words.length === 0
             ? "No saved words yet."
             : "No matches — try another search."}

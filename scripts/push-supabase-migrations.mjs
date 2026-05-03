@@ -104,6 +104,13 @@ run("npx", [
 ]);
 
 console.log("Running: supabase db push …");
-run("npx", ["supabase", "db", "push", "--password", password]);
+run("npx", [
+    "supabase",
+    "db",
+    "push",
+    "--password",
+    password,
+    "--include-all",
+  ]);
 
 console.log("\nDone. Reload http://localhost:3000/dashboard");

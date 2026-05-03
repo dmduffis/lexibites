@@ -6,6 +6,7 @@ import {
   LayoutDashboard,
   Layers,
   Menu,
+  UserRound,
   Video,
   X,
 } from "lucide-react";
@@ -36,6 +37,12 @@ const nav = [
     label: "Decks",
     icon: Layers,
     match: "prefix" as const,
+  },
+  {
+    href: "/dashboard/profile",
+    label: "Profile",
+    icon: UserRound,
+    match: "exact" as const,
   },
 ];
 
@@ -95,10 +102,10 @@ export function DashboardShell({
           (mobileOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0")
         }
       >
-        <div className="flex h-14 shrink-0 items-center justify-between border-b border-graphite-border px-4 md:h-auto md:flex-col md:items-stretch md:gap-0 md:border-b-0 md:p-0 md:pt-6">
+        <div className="flex h-14 shrink-0 items-center justify-between border-b border-graphite-border px-4 md:h-auto md:flex-col md:items-stretch md:gap-0 md:border-b-0 md:px-3 md:pb-2 md:pt-6">
           <Link
             href="/dashboard"
-            className="text-[17px] font-bold tracking-[-0.02em] text-pitch-black no-underline md:px-5"
+            className="text-left text-[17px] font-bold tracking-[-0.02em] text-pitch-black no-underline"
             onClick={() => setMobileOpen(false)}
           >
             Lexi
@@ -131,7 +138,7 @@ export function DashboardShell({
           })}
         </nav>
 
-        <div className="mt-auto border-t border-graphite-border p-4">
+        <div className="mt-auto border-t border-graphite-border p-4 text-left">
           {email ? (
             <p className="mb-3 truncate text-[13px] leading-snug text-graphite-border">
               {email}
@@ -158,8 +165,8 @@ export function DashboardShell({
           <span className="text-[15px] font-semibold text-pitch-black">Dashboard</span>
         </header>
 
-        <main className="flex-1">
-          <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10">{children}</div>
+        <main className="flex-1 text-left">
+          <div className="w-full max-w-5xl px-4 py-8 sm:px-6 sm:py-10">{children}</div>
         </main>
       </div>
     </div>

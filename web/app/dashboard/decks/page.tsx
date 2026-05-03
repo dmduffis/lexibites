@@ -44,16 +44,17 @@ export default async function DecksPage() {
         <h1 className="gm-heading text-[28px] leading-[1.2] sm:text-[36px]">
           Decks
         </h1>
-        <p className="mt-2 text-[14px] text-graphite-border">
-          Group saved words into study sets.
+        <p className="mt-2 max-w-xl text-[14px] text-graphite-border">
+          Bundle saved words into sets you can study anytime.
         </p>
       </div>
 
-      <div className="gm-card max-w-lg p-5">
+      <div id="new-deck" className="gm-card max-w-lg scroll-mt-8 p-5">
         <form
           action={createDeckFromForm}
           className="flex flex-col gap-3 sm:flex-row sm:items-end"
         >
+          <input type="hidden" name="returnTo" value="/dashboard/decks" />
           <label className="flex flex-1 flex-col gap-1 text-[14px]">
             <span className="font-medium text-pitch-black">New deck</span>
             <input
@@ -70,7 +71,7 @@ export default async function DecksPage() {
       </div>
 
       {!list.length ? (
-        <div className="gm-card border-dashed px-4 py-10 text-center">
+        <div className="gm-card border-dashed px-4 py-10 text-left">
           <p className="text-[14px] text-graphite-border">
             No decks yet. Create one above, then add words from a deck page.
           </p>
@@ -86,7 +87,7 @@ export default async function DecksPage() {
                     <span className="text-[17px] font-semibold text-pitch-black">
                       {d.name}
                     </span>
-                    <span className="mt-1 text-[14px] text-graphite-border">
+                    <span className="mt-1 text-[14px] text-deck-muted">
                       {n} {n === 1 ? "word" : "words"}
                     </span>
                     <span className="gm-link mt-auto inline-block pt-4 text-[12px] font-semibold">

@@ -4,6 +4,11 @@ console.log("[LexiBites] content script loaded");
 /** Applied when resolving cue time; extra nudge so replay lands closer to the spoken line */
 const CAPTION_TIMESTAMP_OFFSET = 0.5;
 const BITE_TIMESTAMP_EXTRA_OFFSET = 0.25;
+/** Saved-word segment: pad before / after anchor time `nowT` (seconds). */
+const WORD_SEGMENT_PAD_BEFORE = 2.5;
+const WORD_SEGMENT_PAD_AFTER = 3.5;
+const WORD_SEGMENT_MIN_DURATION = 2;
+const WORD_SEGMENT_MAX_DURATION = 45;
 const SEGMENT_HISTORY_MAX = 300;
 
 function hasDirectVisibleText(el) {
@@ -2112,6 +2117,26 @@ function openMenu(anchorEl, word, captionText) {
     cleanSentence ||
     lineContext;
 
+  let segmentStartSec = null;
+  let segmentEndSec = null;
+  if (typeof nowT === "number" && !Number.isNaN(nowT)) {
+    const lineStart = estimateSentenceStart(sentenceForTranslate, nowT);
+    const rawStart =
+      typeof lineStart === "number" && !Number.isNaN(lineStart)
+        ? lineStart
+        : nowT - WORD_SEGMENT_PAD_BEFORE;
+    segmentStartSec = Math.max(0, rawStart);
+    segmentEndSec = nowT + WORD_SEGMENT_PAD_AFTER;
+    if (segmentEndSec - segmentStartSec < WORD_SEGMENT_MIN_DURATION) {
+      segmentEndSec = segmentStartSec + WORD_SEGMENT_MIN_DURATION;
+    }
+    if (segmentEndSec - segmentStartSec > WORD_SEGMENT_MAX_DURATION) {
+      segmentEndSec = segmentStartSec + WORD_SEGMENT_MAX_DURATION;
+    }
+    segmentStartSec = Math.round(segmentStartSec * 10) / 10;
+    segmentEndSec = Math.round(segmentEndSec * 10) / 10;
+  }
+
   loadSettings(() => {
     const sourceIsRtl =
       isRtlLanguage(currentSettings.sourceLang) ||
@@ -2348,6 +2373,9 @@ function openMenu(anchorEl, word, captionText) {
               videoTitle: (document.title || "").trim(),
               language: lang,
               sourceLanguage: sourceLang,
+              videoTimestampSeconds: tEnd,
+              videoTimestampStartSeconds: segmentStartSec,
+              videoTimestampEndSeconds: segmentEndSec,
             },
           }),
         );

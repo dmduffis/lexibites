@@ -36,7 +36,7 @@ export function WordCardStack({
 }) {
   return (
     <article
-      className="gm-shadow-word flex min-h-[260px] w-full max-w-md flex-col overflow-hidden justify-self-center rounded-2xl border-2 border-pitch-black bg-light-linen"
+      className="gm-shadow-word flex min-h-[260px] w-full max-w-md flex-col overflow-hidden justify-self-start rounded-2xl border-2 border-pitch-black bg-light-linen"
     >
       <div className={`h-1.5 w-full shrink-0 ${stripClass(index)}`} aria-hidden />
       <div className="flex flex-1 flex-col p-5">
