@@ -52,3 +52,16 @@ npm run start
 ```
 
 Deploy to Vercel, Netlify, etc.; set the same `NEXT_PUBLIC_*` env vars and add the production `/auth/callback` URL in Supabase.
+
+### Vercel (this repo is a monorepo)
+
+1. **Settings → General → Root Directory:** set to **`web`**  
+   If this is left blank, Vercel builds from the repo root (`vite` extension bundle), not Next.js — `/` will not be this landing app.
+
+2. **Settings → Environment Variables:** add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` for Production (and Preview if you use it).
+
+3. **Supabase → Authentication → URL configuration:** add  
+   `https://<your-project>.vercel.app/auth/callback`  
+   (and any custom domain you attach.)
+
+4. Redeploy after changing Root Directory or env vars.
