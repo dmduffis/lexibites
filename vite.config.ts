@@ -1,12 +1,12 @@
 import path from "node:path";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin, type ViteDevServer } from "vite";
 import react from "@vitejs/plugin-react";
 
 /** Remind devs: this dev server is the *extension* shell, not the Next.js marketing site. */
-function extensionDevHint() {
+function extensionDevHint(): Plugin {
   return {
     name: "lexibites-extension-dev-hint",
-    configureServer(server: { httpServer?: { once: (e: string, fn: () => void) => void } }) {
+    configureServer(server: ViteDevServer) {
       server.httpServer?.once("listening", () => {
         // eslint-disable-next-line no-console
         console.log(
