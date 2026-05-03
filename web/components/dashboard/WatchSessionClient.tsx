@@ -154,8 +154,8 @@ export function WatchSessionClient({
         open={editingWord !== null}
         onClose={() => setEditingWord(null)}
       />
-      <div className="space-y-8">
-        <div>
+      <div className="w-full min-w-0 max-w-full space-y-8">
+        <div className="w-full min-w-0">
           <Link
             href="/dashboard/watch"
             className="gm-link text-[12px] font-semibold uppercase tracking-[0.06em]"
@@ -181,7 +181,7 @@ export function WatchSessionClient({
         {youtubeVideoId ? (
           <div
             id="watch-session-player"
-            className="overflow-hidden rounded-2xl border-2 border-pitch-black bg-pitch-black"
+            className="w-full min-w-0 max-w-full overflow-hidden rounded-2xl border-2 border-pitch-black bg-pitch-black"
           >
             <YoutubeSessionPlayer
               ref={ytPlayerRef}
@@ -201,7 +201,7 @@ export function WatchSessionClient({
           </div>
         )}
 
-        <section>
+        <section className="w-full min-w-0 max-w-full">
           <h2 className="text-[16px] font-semibold text-pitch-black">
             Words in this session
           </h2>
@@ -210,7 +210,7 @@ export function WatchSessionClient({
             mobile.
           </p>
 
-          <ul className="mt-4 divide-y divide-graphite-border overflow-hidden rounded-2xl border border-graphite-border p-0">
+          <ul className="mt-4 w-full min-w-0 max-w-full divide-y divide-graphite-border overflow-hidden rounded-2xl border border-graphite-border p-0">
             {sorted.map((w) => {
               const { start, end } = playbackSegmentForWord(w);
               const isActive = activeWordId === w.id;
@@ -222,13 +222,13 @@ export function WatchSessionClient({
                 <li
                   key={w.id}
                   data-active={isActive ? "true" : "false"}
-                  className="group relative bg-white transition-colors hover:bg-marketplace-gray/80 data-[active=true]:bg-marketplace-gray/60"
+                  className="group relative w-full min-w-0 bg-white transition-colors hover:bg-marketplace-gray/80 data-[active=true]:bg-marketplace-gray/60"
                 >
-                  <div className="flex flex-col sm:flex-row sm:items-stretch">
+                  <div className="flex w-full min-w-0 flex-col sm:flex-row sm:items-stretch">
                     <button
                       type="button"
                       onClick={() => seekToWord(w)}
-                      className="flex min-w-0 flex-1 flex-col gap-1 px-4 py-3 text-left sm:flex-row sm:flex-wrap sm:items-baseline sm:gap-x-4"
+                      className="flex min-w-0 w-full flex-1 flex-col gap-1 px-4 py-3 text-left sm:w-auto sm:flex-row sm:flex-wrap sm:items-baseline sm:gap-x-4"
                     >
                       <span className="inline-flex shrink-0 items-center gap-2 font-mono text-[12px] tabular-nums text-graphite-border sm:min-w-36">
                         <Play
@@ -257,7 +257,7 @@ export function WatchSessionClient({
 
                     <div
                       className={[
-                        "relative flex shrink-0 items-center justify-end gap-0.5 px-3 py-3 sm:pl-1 sm:pr-3",
+                        "relative flex w-full shrink-0 items-center justify-end gap-0.5 border-t border-graphite-border px-3 py-3 sm:w-auto sm:border-t-0 sm:pl-1 sm:pr-3",
                         "transition-opacity duration-150",
                         "max-sm:pointer-events-auto max-sm:opacity-100",
                         "pointer-events-none opacity-0 sm:pointer-events-none sm:opacity-0",

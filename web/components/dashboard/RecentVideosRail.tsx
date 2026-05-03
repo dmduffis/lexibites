@@ -19,9 +19,9 @@ export function RecentVideosRail({ groups }: { groups: VideoWordGroup[] }) {
   }
 
   return (
-    <ul className="grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3">
+    <ul className="grid w-full min-w-0 list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3">
       {slice.map((g, i) => (
-        <li key={g.key} className="min-w-0">
+        <li key={g.key} className="min-w-0 w-full">
           <VideoSessionCard
             group={g}
             accentIndex={i}

@@ -49,9 +49,12 @@ export function VideoSessionCard({
   const overflow = Math.max(0, group.words.length - chips.length);
 
   return (
-    <article id={id} className="flex h-full w-full min-w-0 scroll-mt-8 flex-col">
+    <article
+      id={id}
+      className="flex h-full w-full min-w-0 max-w-full scroll-mt-8 flex-col"
+    >
       <div
-        className={`gm-card flex h-full min-h-0 flex-col overflow-hidden ${railAccents[accentIndex % railAccents.length]}`}
+        className={`gm-card flex h-full min-h-0 w-full max-w-full flex-col overflow-hidden ${railAccents[accentIndex % railAccents.length]}`}
       >
         <div className="flex items-start gap-3 border-b border-graphite-border px-4 py-3">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center border border-graphite-border bg-light-linen text-pitch-black">

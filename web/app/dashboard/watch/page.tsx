@@ -61,9 +61,9 @@ export default async function WatchHistoryPage() {
           </p>
         </div>
       ) : (
-        <ul className="grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <ul className="grid w-full min-w-0 list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {groups.map((g, i) => (
-            <li key={g.key} className="flex min-h-0 min-w-0">
+            <li key={g.key} className="min-h-0 min-w-0 w-full">
               <VideoSessionCard
                 id={videoAnchorId(g.key)}
                 group={g}
