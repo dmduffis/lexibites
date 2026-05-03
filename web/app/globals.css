@@ -218,3 +218,32 @@ body {
   letter-spacing: var(--tracking-caption);
   color: var(--color-graphite-border);
 }
+
+/* Dashboard nav — pill links, border plane when active (no shadow) */
+.gm-nav-link {
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--radius-pill);
+  padding: 8px 16px;
+  font-size: 16px;
+  font-weight: 400;
+  color: var(--color-pitch-black);
+  text-decoration: none;
+  border: 1px solid transparent;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.gm-nav-link:hover {
+  background: var(--color-marketplace-gray);
+}
+
+.gm-nav-link[data-active="true"] {
+  border-color: var(--color-graphite-border);
+  background: var(--color-marketplace-gray);
+}
+
+/* Compact primary (toolbar / icon row) */
+.gm-btn-primary--sm {
+  padding: 8px 16px;
+  font-size: 14px;
+}
