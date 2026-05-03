@@ -94,6 +94,52 @@ export async function createDeckAndAddSavedWord(input: {
   return { ok: true as const, deckId: deck.id };
 }
 
+export async function createDeckWithWords(input: {
+  name: string;
+  savedWordIds: string[];
+}): Promise<{ ok: true; deckId: string } | { error: string }> {
+  const name = input.name.trim();
+  if (!name) return { error: "Deck name is required." };
+
+  const uniqueIds = [...new Set(input.savedWordIds.filter(Boolean))];
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "Sign in to create a deck." };
+
+  const { data: deck, error: deckErr } = await supabase
+    .from("study_decks")
+    .insert({ user_id: user.id, name })
+    .select("id")
+    .single();
+
+  if (deckErr || !deck?.id) {
+    return { error: deckErr?.message ?? "Could not create deck." };
+  }
+
+  if (uniqueIds.length > 0) {
+    const rows = uniqueIds.map((saved_word_id, sort_order) => ({
+      deck_id: deck.id,
+      saved_word_id,
+      sort_order,
+    }));
+    const { error: linkErr } = await supabase.from("deck_words").insert(rows);
+    if (linkErr) {
+      await supabase.from("study_decks").delete().eq("id", deck.id);
+      return { error: linkErr.message };
+    }
+  }
+
+  revalidatePath("/dashboard/decks");
+  revalidatePath(`/dashboard/decks/${deck.id}`);
+  revalidatePath("/dashboard");
+  revalidatePath("/dashboard/watch", "layout");
+
+  return { ok: true as const, deckId: deck.id };
+}
+
 export async function addWordToDeck(deckId: string, savedWordId: string) {
   const supabase = await createClient();
 

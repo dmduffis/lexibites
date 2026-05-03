@@ -50,8 +50,7 @@ export default async function ProfilePage() {
           Profile
         </h1>
         <p className="mt-2 max-w-xl text-[14px] text-graphite-border">
-          Native language, what you&apos;re learning, and how we greet you on the
-          overview.
+          Tell us about yourself and your goals.
         </p>
       </div>
 

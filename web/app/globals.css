@@ -183,6 +183,10 @@ body {
   padding-left: 2.75rem;
 }
 
+.gm-input.gm-input--pill {
+  border-radius: var(--radius-pill);
+}
+
 /* Card surface: no shadow, border optional */
 .gm-card {
   background: var(--color-light-linen);
@@ -285,13 +289,6 @@ body {
 
 .gm-sidebar-link[data-active="true"] svg {
   color: var(--color-pitch-black);
-}
-
-/* Word study cards only: soft lift (vocabulary, not deck stack) */
-.gm-shadow-word {
-  box-shadow:
-    0 2px 14px rgba(0, 0, 0, 0.07),
-    0 1px 3px rgba(0, 0, 0, 0.04);
 }
 
 /* Compact primary (toolbar / icon row) */

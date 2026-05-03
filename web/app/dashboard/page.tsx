@@ -34,11 +34,16 @@ export default async function DashboardOverviewPage() {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("display_name, native_language, target_language, learning_languages")
+    .select(
+      "display_name, native_language, target_language, learning_languages",
+    )
     .eq("id", user.id)
     .maybeSingle();
 
-  const rawLearning = profile?.learning_languages as string[] | null | undefined;
+  const rawLearning = profile?.learning_languages as
+    | string[]
+    | null
+    | undefined;
   const learningLanguages = normalizeLanguageCodes(
     Array.isArray(rawLearning) && rawLearning.length > 0
       ? rawLearning
@@ -82,7 +87,10 @@ export default async function DashboardOverviewPage() {
     <div className="space-y-12">
       <div>
         <DashboardGreeting
-          firstName={learnerFirstName(user, profile?.display_name as string | null)}
+          firstName={learnerFirstName(
+            user,
+            profile?.display_name as string | null,
+          )}
           nativeLanguage={(profile?.native_language as string | null) ?? null}
           learningLanguages={learningLanguagesSafe}
         />
@@ -187,7 +195,8 @@ export default async function DashboardOverviewPage() {
         {!recent?.length ? (
           <div className="gm-card border-dashed px-6 py-10 text-left">
             <p className="text-[14px] leading-relaxed text-graphite-border">
-              Save words with Lexi while you watch, and they&apos;ll show up here.
+              Save words with Lexi while you watch, and they&apos;ll show up
+              here.
             </p>
           </div>
         ) : (
