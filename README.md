@@ -19,6 +19,17 @@ Load the `dist` folder as an unpacked extension in Chrome (`chrome://extensions`
 
 **Publishing:** Translation is wired up when you build with `.env` — see `.env.example` (keep `.env` out of git). End users only adjust **languages** and **Netflix** options in the popup; they never configure the translation backend.
 
+## Vercel (Next.js site in `web/`)
+
+The marketing site and dashboard live in **`web/`** (Next.js). The repo includes a root **`vercel.json`** that runs:
+
+- `npm install --prefix web`
+- `npm run build --prefix web`
+
+So Vercel can build from the **repository root** without setting **Root Directory** in the dashboard. If you previously set Root Directory to `web`, either leave it, or clear it and rely on `vercel.json`—avoid conflicting custom Build Commands that run the Chrome extension build (`vite`) instead.
+
+Env vars on Vercel must match `web/.env.local` (`NEXT_PUBLIC_SUPABASE_*`).
+
 ## Tech
 
-React + TypeScript (popup UI), vanilla JS content script on video pages, Manifest V3.
+React + TypeScript (popup UI), vanilla JS content script on video pages, Manifest V3. Next.js app in **`web/`** for accounts and saved words.

@@ -53,15 +53,15 @@ npm run start
 
 Deploy to Vercel, Netlify, etc.; set the same `NEXT_PUBLIC_*` env vars and add the production `/auth/callback` URL in Supabase.
 
-### Vercel (this repo is a monorepo)
+### Vercel (monorepo)
 
-1. **Settings → General → Root Directory:** set to **`web`**  
-   If this is left blank, Vercel builds from the repo root (`vite` extension bundle), not Next.js — `/` will not be this landing app.
+The repo root **`vercel.json`** runs `npm install --prefix web` and `cd web && npm run build`, so the Next app builds **without** requiring **Root Directory → `web`** in the dashboard. If Root Directory **is** set to `web`, clear custom **Build Command** overrides so they don’t run the Chrome extension (`vite`) build.
 
-2. **Settings → Environment Variables:** add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` for Production (and Preview if you use it).
+1. **Environment Variables:** `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (Production + Preview as needed).
 
-3. **Supabase → Authentication → URL configuration:** add  
-   `https://<your-project>.vercel.app/auth/callback`  
-   (and any custom domain you attach.)
+2. **Supabase → Authentication → Redirect URLs:**  
+   `https://<your-project>.vercel.app/auth/callback` (+ custom domains).
 
-4. Redeploy after changing Root Directory or env vars.
+3. Redeploy after changing env vars or `vercel.json`.
+
+If builds still use Vite, open **Settings → Build & Development** and remove any **Build Command** that maps to the root `npm run build` (extension).
