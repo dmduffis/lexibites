@@ -106,7 +106,7 @@ export function WordsPageClient({ words, initialQuery }: Props) {
             if (e.key === "Enter") submitSearch();
           }}
           placeholder="Search words, translations, or context…"
-          className="gm-input py-2.5 pr-4 pl-10"
+          className="gm-input gm-input--leading-icon py-2.5 pr-4"
           enterKeyHint="search"
           aria-label="Search words"
         />

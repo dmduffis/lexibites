@@ -173,6 +173,11 @@ body {
   border-color: var(--color-pitch-black);
 }
 
+/* Leading icon — base `.gm-input` uses `padding` shorthand and wins over utility `pl-*`; explicit left pad clears the icon */
+.gm-input.gm-input--leading-icon {
+  padding-left: 2.75rem;
+}
+
 /* Card surface — no shadow, border optional */
 .gm-card {
   background: var(--color-light-linen);
