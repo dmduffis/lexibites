@@ -24,7 +24,7 @@ export function OverviewRecentWords({ words }: { words: SavedWordRow[] }) {
             <div className="min-w-0 flex-1">
               <p className="font-semibold text-pitch-black">{w.word}</p>
               <p className="truncate text-[14px] text-graphite-border">
-                {w.translation ?? "—"}
+                {w.translation ?? "-"}
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-3">

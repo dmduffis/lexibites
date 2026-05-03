@@ -47,31 +47,35 @@ function netflixPath(url: string): string | null {
   return null;
 }
 
+/** Same key as `groupSavedWordsByVideo` uses for `/dashboard/watch/[token]`. */
+export function watchSessionGroupKeyForWord(w: SavedWordRow): string {
+  const url = w.source_url?.trim() ?? "";
+  if (url) {
+    const yid = youtubeVideoId(url);
+    if (yid) return `yt:${yid}`;
+    const np = netflixPath(url);
+    if (np) return `nf:${np}`;
+    return `url:${url}`;
+  }
+  const title = w.video_title?.trim() || "Unknown video";
+  return `title:${title}`;
+}
+
 export function groupSavedWordsByVideo(rows: SavedWordRow[]): VideoWordGroup[] {
   const map = new Map<string, VideoWordGroup>();
 
   for (const w of rows) {
     const url = w.source_url?.trim() ?? "";
-    let key: string;
+    const key = watchSessionGroupKeyForWord(w);
     let platform: VideoWordGroup["platform"] = "other";
 
     if (url) {
       const yid = youtubeVideoId(url);
       if (yid) {
-        key = `yt:${yid}`;
         platform = "youtube";
-      } else {
-        const np = netflixPath(url);
-        if (np) {
-          key = `nf:${np}`;
-          platform = "netflix";
-        } else {
-          key = `url:${url}`;
-        }
+      } else if (netflixPath(url)) {
+        platform = "netflix";
       }
-    } else {
-      const title = w.video_title?.trim() || "Unknown video";
-      key = `title:${title}`;
     }
 
     const displayTitle =

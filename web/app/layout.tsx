@@ -10,7 +10,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Lexi — language learning from subtitles",
+  title: "Lexi · language learning from subtitles",
   description:
     "Sign in, manage saved words, and complete email magic links for the LexiBites extension.",
 };

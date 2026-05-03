@@ -86,11 +86,6 @@ export default async function DashboardOverviewPage() {
           nativeLanguage={(profile?.native_language as string | null) ?? null}
           learningLanguages={learningLanguagesSafe}
         />
-        <p className="mt-2 text-[13px] text-graphite-border">
-          <Link href="/dashboard/profile" className="gm-link">
-            Profile & languages
-          </Link>
-        </p>
       </div>
 
       <section>
@@ -186,13 +181,13 @@ export default async function DashboardOverviewPage() {
             </p>
           </div>
           <Link href="/dashboard/words" className="gm-link text-[14px]">
-            All words →
+            Saved words →
           </Link>
         </div>
         {!recent?.length ? (
           <div className="gm-card border-dashed px-6 py-10 text-left">
             <p className="text-[14px] leading-relaxed text-graphite-border">
-              Save words with Lexi while you watch—they&apos;ll show up here.
+              Save words with Lexi while you watch, and they&apos;ll show up here.
             </p>
           </div>
         ) : (

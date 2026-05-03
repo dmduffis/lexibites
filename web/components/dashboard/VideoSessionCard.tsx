@@ -33,7 +33,7 @@ type Props = {
 };
 
 /**
- * One video/session surface — same chrome as Recently watched on the dashboard.
+ * One video/session surface; same chrome as Recently watched on the dashboard.
  */
 export function VideoSessionCard({
   group,

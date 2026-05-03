@@ -1,6 +1,6 @@
 import type { User } from "@supabase/supabase-js";
 
-/** First token for greetings — prefers profile display_name, then OAuth fields, then email local part. */
+/** First token for greetings: prefers profile display_name, then OAuth fields, then email local part. */
 export function learnerFirstName(
   user: Pick<User, "email" | "user_metadata">,
   profileDisplayName: string | null | undefined,

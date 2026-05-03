@@ -71,7 +71,7 @@ export function DeckDetailClient({
                 <div className="min-w-0">
                   <p className="font-semibold text-pitch-black">{word.word}</p>
                   <p className="truncate text-[14px] text-graphite-border">
-                    {word.translation ?? "—"}
+                    {word.translation ?? "-"}
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-1">

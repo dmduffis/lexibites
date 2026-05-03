@@ -20,7 +20,7 @@ export default async function LoginPage({
         </Link>
         <h1 className="gm-heading mt-4 text-[36px]">Sign in</h1>
         <p className="mt-3 text-[16px] leading-[1.4] tracking-[-0.32px] text-pitch-black">
-          We&apos;ll email you a magic link — same account as the LexiBites
+          We&apos;ll email you a magic link. Same account as the LexiBites
           extension when you use this URL in Supabase redirect settings.
         </p>
       </div>

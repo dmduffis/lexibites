@@ -1,7 +1,7 @@
 /**
  * Human-friendly clip times: plain seconds, minutes:seconds, or hours:minutes:seconds.
  * Examples: "4.5" → 4.5s, "1:03.5" → 63.5s, "0:45" → 45s, "1:00:03" → 3603s.
- * Note: "04:05" is 4 min 5 s (245 s), not 4.5 s — use "4.5" or "00:04.5" after normalization.
+ * Note: "04:05" is 4 min 5 s (245 s), not 4.5 s; use "4.5" or "00:04.5" after normalization.
  */
 
 export function parseTimecodeToSeconds(raw: string): number | null {
@@ -42,7 +42,7 @@ export function roundClipSeconds(n: number): number {
 /**
  * Display: **`MM:SS`** or **`MM:SS.sss`** under one hour (both parts zero‑padded to 2 digits),
  * and **`H:MM:SS.sss`** when the clip is an hour or longer. You can still type plain seconds
- * (e.g. `4.5`) or `m:ss` in forms — values normalize to this display on blur.
+ * (e.g. `4.5`) or `m:ss` in forms; values normalize to this display on blur.
  */
 export function formatSecondsAsTimecode(total: number): string {
   if (!Number.isFinite(total) || total < 0) return "00:00";

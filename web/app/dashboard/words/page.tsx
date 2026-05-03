@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
 export const metadata = {
-  title: "Words · Lexi",
+  title: "Saved words · Lexi",
 };
 
 function WordsFallback() {

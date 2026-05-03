@@ -28,7 +28,7 @@ const nav = [
   },
   {
     href: "/dashboard/words",
-    label: "Words",
+    label: "Saved words",
     icon: BookMarked,
     match: "prefix" as const,
   },

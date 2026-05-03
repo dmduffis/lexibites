@@ -60,7 +60,7 @@ export default async function DecksPage() {
             <input
               name="name"
               required
-              placeholder="e.g. Netflix — January"
+              placeholder="e.g. Netflix, January"
               className="gm-input"
             />
           </label>

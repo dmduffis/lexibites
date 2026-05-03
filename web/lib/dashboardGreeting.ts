@@ -139,3 +139,34 @@ export function primaryStudyLanguageForGreeting(
   const first = learning[0]?.toLowerCase().split(/[-_]/)[0];
   return first && first !== n ? first : learning[0] ?? null;
 }
+
+/** Study phrases for the time slot (one per learning language we have copy for). */
+export function studyGreetingPhrases(
+  slot: TimeSlot,
+  learning: string[],
+  native: string | null,
+): string[] {
+  const n = (native ?? "").toLowerCase().split(/[-_]/)[0] ?? "";
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const code of learning) {
+    const b = (code.toLowerCase().split(/[-_]/)[0] ?? "").trim();
+    if (!b || seen.has(b)) continue;
+    seen.add(b);
+    if (b === "en" || b === n) continue;
+    const phrase = studyTimeGreeting(slot, b);
+    if (phrase) out.push(phrase);
+  }
+  return out;
+}
+
+/** Stable pseudo-random index (same on server and client) from a seed string. */
+export function pickGreetingPhraseIndex(seed: string, phraseCount: number): number {
+  if (phraseCount <= 1) return 0;
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < seed.length; i++) {
+    h ^= seed.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return Math.abs(h) % phraseCount;
+}

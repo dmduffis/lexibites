@@ -1,6 +1,6 @@
 /**
  * Resolve Supabase URL and browser-safe anon/publishable key.
- * Vercel Marketplace sync uses NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY; many docs use NEXT_PUBLIC_SUPABASE_ANON_KEY — both work.
+ * Vercel Marketplace sync uses NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY; many docs use NEXT_PUBLIC_SUPABASE_ANON_KEY (both work).
  */
 export function getSupabaseUrl(): string {
   const url =

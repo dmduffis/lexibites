@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 /**
- * Neo-brutalist deck card: white face, thin black stroke, solid indigo offset
+ * Neo-brutalist deck card: white face, thin black stroke, solid black offset
  * shadow (no blur). Parent link should use `className="group"` for hover lift.
  */
 export function DeckTile({ children }: { children: ReactNode }) {

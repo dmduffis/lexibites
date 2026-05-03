@@ -3,7 +3,7 @@ import Link from "next/link";
 export default function Home() {
   return (
     <div className="relative flex min-h-full flex-1 flex-col items-center justify-center overflow-hidden bg-light-linen px-6 py-24">
-      {/* Decorative accents only — not for interactive states */}
+      {/* Decorative accents only (not for interactive states) */}
       <div
         className="pointer-events-none absolute -right-8 top-24 h-40 w-40 rounded-full border-2 border-pitch-black bg-creator-pink opacity-90"
         style={{ transform: "rotate(-12deg)" }}

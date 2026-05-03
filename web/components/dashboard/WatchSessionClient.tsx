@@ -196,7 +196,7 @@ export function WatchSessionClient({
             id="watch-session-player"
             className="gm-card border-dashed px-5 py-8 text-left text-[14px] text-graphite-border"
           >
-            No inline preview for this source—open the page below and seek by
+            No inline preview for this source. Open the page below and seek by
             time if your player allows it.
           </div>
         )}
@@ -236,7 +236,7 @@ export function WatchSessionClient({
                           aria-hidden
                         />
                         <span>
-                          {formatSecondsAsTimecode(start)}–
+                          {formatSecondsAsTimecode(start)}-
                           {formatSecondsAsTimecode(end)}
                         </span>
                       </span>
@@ -244,13 +244,13 @@ export function WatchSessionClient({
                         {w.word}
                       </span>
                       <span className="min-w-0 flex-1 text-[14px] text-graphite-border">
-                        {w.translation ?? "—"}
+                        {w.translation ?? "-"}
                       </span>
                       <span className="w-full min-w-0 text-[13px] leading-snug text-graphite-border sm:pl-40">
                         {w.context_sentence ? (
                           <span className="line-clamp-2">{w.context_sentence}</span>
                         ) : (
-                          "—"
+                          "-"
                         )}
                       </span>
                     </button>

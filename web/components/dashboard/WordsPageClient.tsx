@@ -61,16 +61,36 @@ export function WordsPageClient({ words, initialQuery }: Props) {
         onClose={() => setEditing(null)}
       />
     <div className="space-y-10">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="gm-heading text-[28px] leading-[1.2] sm:text-[36px]">
-            Words
-          </h1>
-          <p className="mt-2 max-w-xl text-[14px] text-graphite-border">
-            From Lexi—cards or list, your call.
-          </p>
+      <div>
+        <h1 className="gm-heading text-[28px] leading-[1.2] sm:text-[36px]">
+          Saved words
+        </h1>
+        <p className="mt-2 max-w-xl text-[14px] text-graphite-border">
+          All the new vocabulary you&apos;ve picked up with Lexi, in one spot.
+        </p>
+      </div>
+
+      <div className="flex flex-row flex-wrap items-center gap-3 sm:gap-4">
+        <div className="relative min-w-0 flex-1">
+          <Search
+            className="pointer-events-none absolute top-1/2 left-3 z-1 h-[18px] w-[18px] -translate-y-1/2 text-graphite-border"
+            strokeWidth={2}
+            aria-hidden
+          />
+          <input
+            type="search"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") submitSearch();
+            }}
+            placeholder="Search words, translations, or context…"
+            className="gm-input gm-input--leading-icon w-full py-2.5 pr-4"
+            enterKeyHint="search"
+            aria-label="Search words"
+          />
         </div>
-        <div className="flex gap-1 rounded-full border border-graphite-border bg-marketplace-gray p-1">
+        <div className="flex shrink-0 gap-1 rounded-full border border-graphite-border bg-marketplace-gray p-1">
           <button
             type="button"
             onClick={() => setViewMode("cards")}
@@ -92,41 +112,20 @@ export function WordsPageClient({ words, initialQuery }: Props) {
         </div>
       </div>
 
-      <div className="relative max-w-xl">
-        <Search
-          className="pointer-events-none absolute top-1/2 left-3 z-[1] h-[18px] w-[18px] -translate-y-1/2 text-graphite-border"
-          strokeWidth={2}
-          aria-hidden
-        />
-        <input
-          type="search"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") submitSearch();
-          }}
-          placeholder="Search words, translations, or context…"
-          className="gm-input gm-input--leading-icon py-2.5 pr-4"
-          enterKeyHint="search"
-          aria-label="Search words"
-        />
-      </div>
-
       {!filtered.length ? (
         <p className="border border-dashed border-graphite-border bg-marketplace-gray px-4 py-12 text-left text-[14px] text-graphite-border">
           {words.length === 0
             ? "No saved words yet."
-            : "No matches — try another search."}
+            : "No matches. Try another search."}
         </p>
       ) : view === "list" ? (
         <WordsTable words={filtered} onEdit={(w) => setEditing(w)} />
       ) : (
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((w, i) => (
+          {filtered.map((w) => (
             <WordCardStack
               key={w.id}
               word={w}
-              index={i}
               onEdit={() => setEditing(w)}
             />
           ))}

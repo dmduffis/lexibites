@@ -46,7 +46,7 @@ export default async function WatchHistoryPage() {
           Watch history
         </h1>
         <p className="mt-2 max-w-xl text-[14px] text-graphite-border">
-          By video—open a session to replay or move words into decks.
+          Reopen a session to replay the clip or add words to a deck.
         </p>
       </div>
 
@@ -57,7 +57,7 @@ export default async function WatchHistoryPage() {
             aria-hidden
           />
           <p className="text-[14px] text-graphite-border">
-            Nothing yet—save with Lexi while watching and sessions appear here.
+            Nothing yet. Save with Lexi while watching and sessions appear here.
           </p>
         </div>
       ) : (

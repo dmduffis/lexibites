@@ -2,7 +2,7 @@
 
 /*
  * Gumroad-style reference: high-contrast B/W, neon accents for illustration only.
- * No shadow elevation — borders and flat color planes. Inter = ABC Favorit substitute.
+ * No shadow elevation; borders and flat color planes. Inter = ABC Favorit substitute.
  */
 
 :root {
@@ -16,9 +16,9 @@
   --color-lime-glow: #f1f333;
   /* Source brief had #dc341 (invalid hex); bold tertiary accent: */
   --color-firecracker-orange: #ff5c2e;
-  /* Deck tiles — solid “hard” shadow (neo-brutalist), indigo block */
-  --color-deck-brutal-shadow: #3b368c;
-  --color-deck-muted: #7a6fae;
+  /* Deck tiles: solid “hard” shadow (neo-brutalist), black block */
+  --color-deck-brutal-shadow: #000000;
+  --color-deck-muted: #000000;
 
   --text-caption: 14px;
   --leading-caption: 1.43;
@@ -60,8 +60,8 @@
   --color-sunshine-yellow: #ffc900;
   --color-lime-glow: #f1f333;
   --color-firecracker-orange: #ff5c2e;
-  --color-deck-brutal-shadow: #3b368c;
-  --color-deck-muted: #7a6fae;
+  --color-deck-brutal-shadow: #000000;
+  --color-deck-muted: #000000;
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 
@@ -85,7 +85,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Primary CTA — solid black, 4px radius, 40px horizontal padding, 16px / 400 */
+/* Primary CTA: solid black, 4px radius, 40px horizontal padding, 16px / 400 */
 .gm-btn-primary {
   display: inline-flex;
   align-items: center;
@@ -113,7 +113,7 @@ body {
   cursor: not-allowed;
 }
 
-/* Ghost header / nav link — pill, black text */
+/* Ghost header / nav link: pill, black text */
 .gm-btn-ghost-pill {
   display: inline-flex;
   align-items: center;
@@ -133,7 +133,7 @@ body {
   background: var(--color-marketplace-gray);
 }
 
-/* Outline pill — white bg, ash border */
+/* Outline pill: white bg, ash border */
 .gm-btn-outline-pill {
   display: inline-flex;
   align-items: center;
@@ -178,19 +178,19 @@ body {
   border-color: var(--color-pitch-black);
 }
 
-/* Leading icon — base `.gm-input` uses `padding` shorthand and wins over utility `pl-*`; explicit left pad clears the icon */
+/* Leading icon: base `.gm-input` uses `padding` shorthand and wins over utility `pl-*`; explicit left pad clears the icon */
 .gm-input.gm-input--leading-icon {
   padding-left: 2.75rem;
 }
 
-/* Card surface — no shadow, border optional */
+/* Card surface: no shadow, border optional */
 .gm-card {
   background: var(--color-light-linen);
   border: 1px solid var(--color-graphite-border);
   border-radius: var(--radius-cards);
 }
 
-/* Text links — black, no underline by default; underline on hover optional */
+/* Text links: black, no underline by default; underline on hover optional */
 .gm-link {
   color: var(--color-pitch-black);
   text-decoration: none;
@@ -229,7 +229,7 @@ body {
   color: var(--color-graphite-border);
 }
 
-/* Dashboard nav — pill links, border plane when active (no shadow) */
+/* Dashboard nav: pill links, border plane when active (no shadow) */
 .gm-nav-link {
   display: inline-flex;
   align-items: center;
@@ -252,7 +252,7 @@ body {
   background: var(--color-marketplace-gray);
 }
 
-/* Dashboard sidebar — icon + label in one row, left-aligned in the rail */
+/* Dashboard sidebar: icon + label in one row, left-aligned in the rail */
 .gm-sidebar-link {
   display: flex;
   align-items: center;
@@ -287,7 +287,7 @@ body {
   color: var(--color-pitch-black);
 }
 
-/* Word study cards only — soft lift (vocabulary ≠ deck stack) */
+/* Word study cards only: soft lift (vocabulary, not deck stack) */
 .gm-shadow-word {
   box-shadow:
     0 2px 14px rgba(0, 0, 0, 0.07),
@@ -300,7 +300,7 @@ body {
   font-size: 14px;
 }
 
-/* Modal overlay — flat planes, no shadow */
+/* Modal overlay: flat planes, no shadow */
 .gm-modal-backdrop {
   position: fixed;
   inset: 0;

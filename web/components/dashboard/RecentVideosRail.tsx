@@ -12,7 +12,7 @@ export function RecentVideosRail({ groups }: { groups: VideoWordGroup[] }) {
     return (
       <div className="gm-card border-dashed px-5 py-10 text-left">
         <p className="text-[14px] text-graphite-border">
-          Save with Lexi while you watch—sessions show up here.
+          Save with Lexi while you watch, and sessions show up here.
         </p>
       </div>
     );
