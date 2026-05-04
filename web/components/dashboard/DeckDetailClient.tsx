@@ -2,6 +2,7 @@
 
 import { addWordToDeck, removeWordFromDeck } from "@/app/dashboard/actions";
 import { SavedWordEditorModal } from "@/components/dashboard/SavedWordEditorModal";
+import type { TtsBackend } from "@/lib/tts/backend";
 import type { SavedWordRow } from "@/lib/types";
 import { Pencil, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -16,10 +17,12 @@ export function DeckDetailClient({
   deckId,
   members,
   available,
+  ttsBackend,
 }: {
   deckId: string;
   members: Member[];
   available: SavedWordRow[];
+  ttsBackend: TtsBackend;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -49,6 +52,7 @@ export function DeckDetailClient({
         word={editing}
         open={editing !== null}
         onClose={() => setEditing(null)}
+        ttsBackend={ttsBackend}
       />
     <div className="space-y-12">
       <section>

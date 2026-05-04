@@ -1,11 +1,19 @@
 "use client";
 
 import { SavedWordEditorModal } from "@/components/dashboard/SavedWordEditorModal";
+import { WordPronounceButton } from "@/components/dashboard/WordPronounceButton";
+import type { TtsBackend } from "@/lib/tts/backend";
 import type { SavedWordRow } from "@/lib/types";
 import { Pencil } from "lucide-react";
 import { useState } from "react";
 
-export function OverviewRecentWords({ words }: { words: SavedWordRow[] }) {
+export function OverviewRecentWords({
+  words,
+  ttsBackend,
+}: {
+  words: SavedWordRow[];
+  ttsBackend: TtsBackend;
+}) {
   const [editing, setEditing] = useState<SavedWordRow | null>(null);
 
   return (
@@ -14,6 +22,7 @@ export function OverviewRecentWords({ words }: { words: SavedWordRow[] }) {
         word={editing}
         open={editing !== null}
         onClose={() => setEditing(null)}
+        ttsBackend={ttsBackend}
       />
       <ul className="gm-card divide-y divide-graphite-border p-0">
         {words.map((w) => (
@@ -22,7 +31,16 @@ export function OverviewRecentWords({ words }: { words: SavedWordRow[] }) {
             className="flex items-center justify-between gap-4 px-5 py-3"
           >
             <div className="min-w-0 flex-1">
-              <p className="font-semibold text-pitch-black">{w.word}</p>
+              <div className="flex items-center gap-2">
+                <p className="min-w-0 flex-1 font-semibold text-pitch-black">
+                  {w.word}
+                </p>
+                <WordPronounceButton
+                  word={w.word}
+                  langHint={w.source_language ?? w.language}
+                  ttsBackend={ttsBackend}
+                />
+              </div>
               <p className="truncate text-[14px] text-graphite-border">
                 {w.translation ?? "-"}
               </p>

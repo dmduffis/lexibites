@@ -10,6 +10,7 @@ import {
   YoutubeSessionPlayer,
   type YoutubeSessionPlayerHandle,
 } from "@/components/dashboard/YoutubeSessionPlayer";
+import type { TtsBackend } from "@/lib/tts/backend";
 import { formatSecondsAsTimecode } from "@/lib/timecode";
 import { playbackSegmentForWord } from "@/lib/watchSegment";
 import type { SavedWordRow } from "@/lib/types";
@@ -32,6 +33,7 @@ type Props = {
   youtubeVideoId: string | null;
   words: SavedWordRow[];
   decks: StudyDeckLite[];
+  ttsBackend: TtsBackend;
 };
 
 export function WatchSessionClient({
@@ -40,6 +42,7 @@ export function WatchSessionClient({
   youtubeVideoId,
   words,
   decks,
+  ttsBackend,
 }: Props) {
   const router = useRouter();
   const sorted = useMemo(
@@ -153,6 +156,7 @@ export function WatchSessionClient({
         word={editingWord}
         open={editingWord !== null}
         onClose={() => setEditingWord(null)}
+        ttsBackend={ttsBackend}
       />
       <div className="w-full min-w-0 max-w-full space-y-8">
         <div className="w-full min-w-0">

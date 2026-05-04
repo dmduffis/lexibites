@@ -3,6 +3,7 @@
 import { SavedWordEditorModal } from "@/components/dashboard/SavedWordEditorModal";
 import { WordCardStack } from "@/components/dashboard/WordCardStack";
 import { WordsTable } from "@/components/dashboard/WordsTable";
+import type { TtsBackend } from "@/lib/tts/backend";
 import type { SavedWordRow } from "@/lib/types";
 import { LayoutGrid, List, Search } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -11,9 +12,10 @@ import { useMemo, useState } from "react";
 type Props = {
   words: SavedWordRow[];
   initialQuery: string;
+  ttsBackend: TtsBackend;
 };
 
-export function WordsPageClient({ words, initialQuery }: Props) {
+export function WordsPageClient({ words, initialQuery, ttsBackend }: Props) {
   const router = useRouter();
   const params = useSearchParams();
   const view = params.get("view") === "list" ? "list" : "cards";
@@ -59,6 +61,7 @@ export function WordsPageClient({ words, initialQuery }: Props) {
         word={editing}
         open={editing !== null}
         onClose={() => setEditing(null)}
+        ttsBackend={ttsBackend}
       />
       <div className="space-y-10">
         <div>
@@ -119,11 +122,20 @@ export function WordsPageClient({ words, initialQuery }: Props) {
               : "No matches. Try another search."}
           </p>
         ) : view === "list" ? (
-          <WordsTable words={filtered} onEdit={(w) => setEditing(w)} />
+          <WordsTable
+            words={filtered}
+            onEdit={(w) => setEditing(w)}
+            ttsBackend={ttsBackend}
+          />
         ) : (
           <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-3">
             {filtered.map((w) => (
-              <WordCardStack key={w.id} word={w} onEdit={() => setEditing(w)} />
+              <WordCardStack
+                key={w.id}
+                word={w}
+                onEdit={() => setEditing(w)}
+                ttsBackend={ttsBackend}
+              />
             ))}
           </div>
         )}

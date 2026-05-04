@@ -8,13 +8,9 @@ export default defineConfig({
   plugins: [react()],
   build: {
     rollupOptions: {
-      input: {
-        main: path.resolve(__dirname, "index.html"),
-        background: path.resolve(__dirname, "src/background.ts"),
-      },
+      input: path.resolve(__dirname, "index.html"),
       output: {
-        entryFileNames: (chunkInfo) =>
-          chunkInfo.name === "background" ? "background.js" : "assets/[name]-[hash].js",
+        entryFileNames: "assets/[name]-[hash].js",
         chunkFileNames: "assets/[name]-[hash].js",
         assetFileNames: "assets/[name]-[hash][extname]",
       },

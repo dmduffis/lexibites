@@ -1,3 +1,5 @@
+import { WordPronounceButton } from "@/components/dashboard/WordPronounceButton";
+import type { TtsBackend } from "@/lib/tts/backend";
 import { watchSessionGroupKeyForWord } from "@/lib/groupSavedWordsByVideo";
 import type { SavedWordRow } from "@/lib/types";
 import { encodeWatchSessionKey } from "@/lib/watchSessionKey";
@@ -20,9 +22,11 @@ function languageBadge(w: SavedWordRow): string {
 export function WordCardStack({
   word,
   onEdit,
+  ttsBackend,
 }: {
   word: SavedWordRow;
   onEdit?: () => void;
+  ttsBackend: TtsBackend;
 }) {
   return (
     <article
@@ -59,9 +63,18 @@ export function WordCardStack({
             />
           </div>
         </div>
-        <h3 className="mt-3 text-[26px] font-bold tracking-[-0.02em] text-pitch-black">
-          {word.word}
-        </h3>
+        <div className="mt-3 flex items-start gap-2">
+          <h3 className="min-w-0 flex-1 text-[26px] font-bold tracking-[-0.02em] text-pitch-black">
+            {word.word}
+          </h3>
+          <WordPronounceButton
+            word={word.word}
+            langHint={word.source_language ?? word.language}
+            ttsBackend={ttsBackend}
+            iconSize={20}
+            className="mt-1"
+          />
+        </div>
         <p className="mt-3 text-[14px] leading-[1.43] text-pitch-black">
           {word.translation?.trim()
             ? word.translation

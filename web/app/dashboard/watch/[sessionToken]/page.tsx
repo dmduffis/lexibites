@@ -8,6 +8,7 @@ import {
   groupSavedWordsByVideo,
 } from "@/lib/groupSavedWordsByVideo";
 import type { SavedWordRow } from "@/lib/types";
+import { getTtsBackendFromEnv } from "@/lib/tts/backend";
 import { decodeWatchSessionKey } from "@/lib/watchSessionKey";
 import { notFound, redirect } from "next/navigation";
 
@@ -60,6 +61,7 @@ export default async function WatchSessionPage({
     .order("name", { ascending: true });
 
   const youtubeVideoId = extractYoutubeVideoIdFromUrl(group.sourceUrl);
+  const ttsBackend = getTtsBackendFromEnv();
 
   return (
     <WatchSessionClient
@@ -68,6 +70,7 @@ export default async function WatchSessionPage({
       youtubeVideoId={youtubeVideoId}
       words={group.words}
       decks={(deckRows ?? []) as StudyDeckLite[]}
+      ttsBackend={ttsBackend}
     />
   );
 }

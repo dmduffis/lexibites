@@ -1,4 +1,5 @@
 import { WordsPageClient } from "@/components/dashboard/WordsPageClient";
+import { getTtsBackendFromEnv } from "@/lib/tts/backend";
 import { createClient } from "@/lib/supabase/server";
 import type { SavedWordRow } from "@/lib/types";
 import { redirect } from "next/navigation";
@@ -40,6 +41,7 @@ export default async function WordsPage({
   const sp = await searchParams;
   const initialQuery = sp.q ?? "";
   const urlKey = `${initialQuery}|${sp.view ?? ""}`;
+  const ttsBackend = getTtsBackendFromEnv();
 
   const { data: words, error } = await supabase
     .from("saved_words")
@@ -63,6 +65,7 @@ export default async function WordsPage({
         key={urlKey}
         words={(words ?? []) as SavedWordRow[]}
         initialQuery={initialQuery}
+        ttsBackend={ttsBackend}
       />
     </Suspense>
   );

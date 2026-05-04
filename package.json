@@ -7,7 +7,7 @@
     "dev": "npm run dev --prefix web",
     "dev:extension": "vite",
     "dev:web": "npm run dev --prefix web",
-    "build": "tsc -b && vite build && vite build --config vite.lexi.config.ts",
+    "build": "tsc -b && vite build && vite build --config vite.background.config.ts && vite build --config vite.lexi.config.ts",
     "build:web": "npm run build --prefix web",
     "icons": "node scripts/build-extension-icons.mjs",
     "db:push": "node scripts/push-supabase-migrations.mjs",

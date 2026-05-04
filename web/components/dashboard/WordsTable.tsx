@@ -1,3 +1,5 @@
+import { WordPronounceButton } from "@/components/dashboard/WordPronounceButton";
+import type { TtsBackend } from "@/lib/tts/backend";
 import { watchSessionGroupKeyForWord } from "@/lib/groupSavedWordsByVideo";
 import type { SavedWordRow } from "@/lib/types";
 import { encodeWatchSessionKey } from "@/lib/watchSessionKey";
@@ -7,9 +9,11 @@ import Link from "next/link";
 export function WordsTable({
   words,
   onEdit,
+  ttsBackend,
 }: {
   words: SavedWordRow[];
   onEdit: (w: SavedWordRow) => void;
+  ttsBackend: TtsBackend;
 }) {
   return (
     <div className="gm-card overflow-hidden p-0">
@@ -33,7 +37,14 @@ export function WordsTable({
                 className={i % 2 === 0 ? "bg-light-linen" : "bg-marketplace-gray/60"}
               >
                 <td className="px-4 py-3 font-semibold text-pitch-black">
-                  {w.word}
+                  <span className="inline-flex max-w-[220px] items-center gap-2 sm:max-w-none">
+                    <span className="min-w-0 truncate">{w.word}</span>
+                    <WordPronounceButton
+                      word={w.word}
+                      langHint={w.source_language ?? w.language}
+                      ttsBackend={ttsBackend}
+                    />
+                  </span>
                 </td>
                 <td className="max-w-xs px-4 py-3 text-graphite-border">
                   {w.translation ?? "-"}

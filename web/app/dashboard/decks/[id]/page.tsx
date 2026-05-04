@@ -1,6 +1,7 @@
 import { deleteDeckForm } from "@/app/dashboard/actions";
 import { DeckDetailClient } from "@/components/dashboard/DeckDetailClient";
 import { createClient } from "@/lib/supabase/server";
+import { getTtsBackendFromEnv } from "@/lib/tts/backend";
 import type { SavedWordRow } from "@/lib/types";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -87,6 +88,7 @@ export default async function DeckDetailPage({
   const available =
     (allSaved as SavedWordRow[] | null)?.filter((w) => !inDeckIds.has(w.id)) ??
     [];
+  const ttsBackend = getTtsBackendFromEnv();
 
   return (
     <div className="space-y-10">
@@ -120,6 +122,7 @@ export default async function DeckDetailPage({
         deckId={id}
         members={members}
         available={available}
+        ttsBackend={ttsBackend}
       />
     </div>
   );

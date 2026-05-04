@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { groupSavedWordsByVideo } from "@/lib/groupSavedWordsByVideo";
 import { learnerFirstName } from "@/lib/learnerFirstName";
 import { normalizeLanguageCodes } from "@/lib/languageOptions";
+import { getTtsBackendFromEnv } from "@/lib/tts/backend";
 import type { SavedWordRow } from "@/lib/types";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -82,6 +83,7 @@ export default async function DashboardOverviewPage() {
     .limit(6);
 
   const deckList = (decksRows ?? []) as DeckRow[];
+  const ttsBackend = getTtsBackendFromEnv();
 
   return (
     <div className="space-y-12">
@@ -200,7 +202,10 @@ export default async function DashboardOverviewPage() {
             </p>
           </div>
         ) : (
-          <OverviewRecentWords words={(recent ?? []) as SavedWordRow[]} />
+          <OverviewRecentWords
+            words={(recent ?? []) as SavedWordRow[]}
+            ttsBackend={ttsBackend}
+          />
         )}
       </section>
     </div>

@@ -7,6 +7,9 @@ import {
   roundClipSeconds,
 } from "@/lib/timecode";
 import { playbackSegmentForWord } from "@/lib/watchSegment";
+import { LanguageAutocompleteField } from "@/components/dashboard/LanguageAutocompleteField";
+import { WordPronounceButton } from "@/components/dashboard/WordPronounceButton";
+import type { TtsBackend } from "@/lib/tts/backend";
 import type { SavedWordRow } from "@/lib/types";
 import { Minus, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -16,11 +19,17 @@ type Props = {
   word: SavedWordRow | null;
   open: boolean;
   onClose: () => void;
+  ttsBackend: TtsBackend;
 };
 
 const CLIP_STEP_SEC = 1;
 
-export function SavedWordEditorModal({ word, open, onClose }: Props) {
+export function SavedWordEditorModal({
+  word,
+  open,
+  onClose,
+  ttsBackend,
+}: Props) {
   const router = useRouter();
   const panelRef = useRef<HTMLDivElement>(null);
   const [pending, setPending] = useState(false);
@@ -183,9 +192,16 @@ export function SavedWordEditorModal({ word, open, onClose }: Props) {
           className="flex min-w-0 flex-col gap-4"
         >
           <div>
-            <label className="gm-label" htmlFor="sw-word">
-              Word
-            </label>
+            <div className="mb-1 flex items-center justify-between gap-3">
+              <label className="gm-label mb-0" htmlFor="sw-word">
+                Word
+              </label>
+              <WordPronounceButton
+                word={form.word}
+                langHint={form.source_language || form.language}
+                ttsBackend={ttsBackend}
+              />
+            </div>
             <input
               id="sw-word"
               required
@@ -224,34 +240,22 @@ export function SavedWordEditorModal({ word, open, onClose }: Props) {
             />
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="gm-label" htmlFor="sw-src-lang">
-                Subtitle language
-              </label>
-              <input
-                id="sw-src-lang"
-                className="gm-input"
-                placeholder="e.g. ar, es"
-                value={form.source_language}
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, source_language: e.target.value }))
-                }
-              />
-            </div>
-            <div>
-              <label className="gm-label" htmlFor="sw-gloss-lang">
-                Gloss / UI language
-              </label>
-              <input
-                id="sw-gloss-lang"
-                className="gm-input"
-                placeholder="e.g. en"
-                value={form.language}
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, language: e.target.value }))
-                }
-              />
-            </div>
+            <LanguageAutocompleteField
+              id="sw-src-lang"
+              label="Subtitle language"
+              placeholder="Search or type code (ar, es, zh-Hans…)"
+              value={form.source_language}
+              onChange={(v) =>
+                setForm((f) => ({ ...f, source_language: v }))
+              }
+            />
+            <LanguageAutocompleteField
+              id="sw-gloss-lang"
+              label="Gloss / UI language"
+              placeholder="Search or type code (e.g. en)"
+              value={form.language}
+              onChange={(v) => setForm((f) => ({ ...f, language: v }))}
+            />
           </div>
           <div>
             <label className="gm-label" htmlFor="sw-video">
