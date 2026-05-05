@@ -1,47 +1,48 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
-import {
-  BookMarked,
-  LayoutDashboard,
-  Layers,
-  Menu,
-  UserRound,
-  Video,
-  X,
-} from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import {
+  Card2Icon,
+  CrossIcon,
+  DashboardIcon,
+  ListIcon,
+  MenuIcon,
+  PlayIcon,
+  UserIcon,
+} from "react-doodle-icons";
 
 const nav = [
   {
     href: "/dashboard",
     label: "Overview",
-    icon: LayoutDashboard,
+    Icon: DashboardIcon,
     match: "exact" as const,
   },
   {
     href: "/dashboard/watch",
     label: "Watch",
-    icon: Video,
+    Icon: PlayIcon,
     match: "prefix" as const,
   },
   {
     href: "/dashboard/words",
     label: "Saved words",
-    icon: BookMarked,
+    Icon: ListIcon,
     match: "prefix" as const,
   },
   {
     href: "/dashboard/decks",
     label: "Decks",
-    icon: Layers,
+    Icon: Card2Icon,
     match: "prefix" as const,
   },
   {
     href: "/dashboard/profile",
     label: "Profile",
-    icon: UserRound,
+    Icon: UserIcon,
     match: "exact" as const,
   },
 ];
@@ -105,10 +106,18 @@ export function DashboardShell({
         <div className="flex h-14 shrink-0 items-center justify-between border-b border-graphite-border px-4 md:h-auto md:flex-col md:items-stretch md:gap-0 md:border-b-0 md:px-3 md:pb-2 md:pt-6">
           <Link
             href="/dashboard"
-            className="text-left text-[17px] font-bold tracking-[-0.02em] text-pitch-black no-underline"
+            className="flex items-center gap-2 text-left text-[17px] font-bold tracking-[-0.02em] text-pitch-black no-underline md:gap-2"
             onClick={() => setMobileOpen(false)}
           >
-            Lexi
+            <Image
+              src="/logo/lexicat_round_icon.png"
+              alt=""
+              width={32}
+              height={32}
+              className="h-7 w-7 shrink-0 object-contain md:h-8 md:w-8"
+              priority
+            />
+            <span className="font-lexi text-[28px]">Lexi</span>
           </Link>
           <button
             type="button"
@@ -116,12 +125,15 @@ export function DashboardShell({
             onClick={() => setMobileOpen(false)}
             aria-label="Close menu"
           >
-            <X size={20} strokeWidth={2} aria-hidden />
+            <CrossIcon size={20} aria-hidden />
           </button>
         </div>
 
-        <nav className="flex flex-1 flex-col gap-0.5 p-3 md:px-3 md:pt-2" aria-label="Dashboard">
-          {nav.map(({ href, label, icon: Icon, match }) => {
+        <nav
+          className="flex flex-1 flex-col gap-0.5 p-3 md:px-3 md:pt-2"
+          aria-label="Dashboard"
+        >
+          {nav.map(({ href, label, Icon, match }) => {
             const active = navActive(pathname, href, match);
             return (
               <Link
@@ -131,7 +143,9 @@ export function DashboardShell({
                 className="gm-sidebar-link"
                 onClick={() => setMobileOpen(false)}
               >
-                <Icon size={20} strokeWidth={2} aria-hidden />
+                <span className="gm-sidebar-link-icon" aria-hidden>
+                  <Icon size={20} />
+                </span>
                 {label}
               </Link>
             );
@@ -145,7 +159,10 @@ export function DashboardShell({
             </p>
           ) : null}
           <form action="/auth/signout" method="post">
-            <button type="submit" className="gm-btn-outline-pill w-full text-[14px]">
+            <button
+              type="submit"
+              className="gm-btn-outline-pill w-full text-[14px]"
+            >
               Sign out
             </button>
           </form>
@@ -160,13 +177,17 @@ export function DashboardShell({
             onClick={() => setMobileOpen(true)}
             aria-label="Open menu"
           >
-            <Menu size={20} strokeWidth={2} aria-hidden />
+            <MenuIcon size={20} aria-hidden />
           </button>
-          <span className="text-[15px] font-semibold text-pitch-black">Dashboard</span>
+          <span className="text-[15px] font-semibold text-pitch-black">
+            Dashboard
+          </span>
         </header>
 
         <main className="flex-1 text-left">
-          <div className="w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-10">{children}</div>
+          <div className="w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-10">
+            {children}
+          </div>
         </main>
       </div>
     </div>
