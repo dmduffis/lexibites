@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 
 export default function Home() {
@@ -19,15 +20,30 @@ export default function Home() {
       />
 
       <main className="relative z-10 w-full max-w-2xl text-center">
-        <p className="gm-caption font-medium text-pitch-black">
-          Lexi · LexiBites
-        </p>
-        <h1 className="gm-heading-lg mt-6 max-w-xl text-balance">
+        <div className="flex flex-col items-center gap-2">
+          <div className="flex items-center justify-center gap-2.5 sm:gap-3">
+            <Image
+              src="/logo/lexicat_round_icon.png"
+              alt=""
+              width={40}
+              height={40}
+              className="h-10 w-10 shrink-0 object-contain sm:h-11 sm:w-11"
+              priority
+            />
+            <span className="font-lexi text-[32px] leading-none tracking-[-0.02em] text-pitch-black sm:text-[36px]">
+              Lexi
+            </span>
+          </div>
+          <p className="gm-caption font-medium text-graphite-border">
+            LexiBites
+          </p>
+        </div>
+        <h1 className="gm-heading-lg mt-6 max-w-xl text-balance text-center">
           Learn from the shows you love
         </h1>
         <p className="mx-auto mt-6 max-w-lg text-[20px] leading-[1.33] tracking-[-0.34px] text-pitch-black">
-          Sign in to see words you&apos;ve saved from the extension, and use
-          this site as your email magic-link destination.
+          With Lexi by your side, subtitles become a playful way to pick up
+          words and phrases as you watch.
         </p>
         <div className="mt-12 flex flex-col items-stretch justify-center gap-2 sm:flex-row sm:justify-center">
           <Link href="/login" className="gm-btn-primary">
@@ -36,25 +52,6 @@ export default function Home() {
           <Link href="/dashboard" className="gm-btn-outline-pill py-3">
             Your words
           </Link>
-        </div>
-
-        <div className="gm-card mx-auto mt-12 max-w-xl px-6 py-5 text-left">
-          <p className="text-[14px] leading-[1.43] tracking-[-0.406px] text-graphite-border">
-            Add{" "}
-            <code className="rounded border border-graphite-border bg-marketplace-gray px-1.5 py-0.5 font-mono text-[13px] text-pitch-black">
-              /auth/callback
-            </code>{" "}
-            to Supabase → Authentication → URL configuration → Redirect URLs
-            (e.g.{" "}
-            <code className="rounded border border-graphite-border bg-marketplace-gray px-1.5 py-0.5 font-mono text-[13px] text-pitch-black">
-              https://your-domain.com/auth/callback
-            </code>{" "}
-            and{" "}
-            <code className="rounded border border-graphite-border bg-marketplace-gray px-1.5 py-0.5 font-mono text-[13px] text-pitch-black">
-              http://localhost:3000/auth/callback
-            </code>{" "}
-            for dev).
-          </p>
         </div>
       </main>
     </div>
