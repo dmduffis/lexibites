@@ -106,7 +106,7 @@ export function DashboardShell({
         <div className="flex h-14 shrink-0 items-center justify-between border-b border-graphite-border px-4 md:h-auto md:flex-col md:items-stretch md:gap-0 md:border-b-0 md:px-3 md:pb-2 md:pt-6">
           <Link
             href="/dashboard"
-            className="flex items-center gap-2 text-left text-[17px] font-bold tracking-[-0.02em] text-pitch-black no-underline md:gap-2"
+            className="ml-1 flex items-center gap-2 text-left text-[17px] font-bold tracking-[-0.02em] text-pitch-black no-underline md:ml-4 md:gap-2"
             onClick={() => setMobileOpen(false)}
           >
             <Image

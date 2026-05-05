@@ -3,7 +3,7 @@ import type { TtsBackend } from "@/lib/tts/backend";
 import { watchSessionGroupKeyForWord } from "@/lib/groupSavedWordsByVideo";
 import type { SavedWordRow } from "@/lib/types";
 import { encodeWatchSessionKey } from "@/lib/watchSessionKey";
-import { Bookmark, Pencil, Play } from "lucide-react";
+import { Pencil, Play } from "lucide-react";
 import Link from "next/link";
 
 function languageBadge(w: SavedWordRow): string {
@@ -38,6 +38,12 @@ export function WordCardStack({
             {languageBadge(word)}
           </span>
           <div className="flex shrink-0 items-center gap-1">
+            <WordPronounceButton
+              word={word.word}
+              langHint={word.source_language ?? word.language}
+              ttsBackend={ttsBackend}
+              iconSize={16}
+            />
             <Link
               href={`/dashboard/watch/${encodeWatchSessionKey(watchSessionGroupKeyForWord(word))}`}
               className="inline-flex items-center justify-center rounded-full border border-graphite-border bg-light-linen p-1.5 text-graphite-border no-underline hover:bg-marketplace-gray hover:text-pitch-black"
@@ -56,24 +62,12 @@ export function WordCardStack({
                 <Pencil size={16} strokeWidth={2} aria-hidden />
               </button>
             ) : null}
-            <Bookmark
-              className="h-5 w-5 text-graphite-border"
-              strokeWidth={1.75}
-              aria-hidden
-            />
           </div>
         </div>
         <div className="mt-3 flex items-start gap-2">
           <h3 className="min-w-0 flex-1 text-[26px] font-bold tracking-[-0.02em] text-pitch-black">
             {word.word}
           </h3>
-          <WordPronounceButton
-            word={word.word}
-            langHint={word.source_language ?? word.language}
-            ttsBackend={ttsBackend}
-            iconSize={20}
-            className="mt-1"
-          />
         </div>
         <p className="mt-3 text-[14px] leading-[1.43] text-pitch-black">
           {word.translation?.trim()

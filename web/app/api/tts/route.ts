@@ -65,12 +65,20 @@ export async function POST(request: Request) {
 
   const useGpt4oMiniTts = model.startsWith("gpt-4o-mini-tts");
   if (useGpt4oMiniTts) {
-    if (langPrimary) {
+    if (bcp47) {
+      payload.language = bcp47;
+    } else if (langPrimary) {
       payload.language = langPrimary;
     }
     if (langPrimary === "ar" || bcp47?.startsWith("ar")) {
       payload.instructions =
         "Speak in natural Modern Standard Arabic with clear pronunciation.";
+    } else if (bcp47?.toLowerCase() === "pt-br") {
+      payload.instructions =
+        "Speak in natural Brazilian Portuguese (pt-BR) with a clear Brazilian accent.";
+    } else if (bcp47?.toLowerCase() === "pt-pt") {
+      payload.instructions =
+        "Speak in natural European Portuguese (pt-PT) with a clear Portugal accent.";
     }
   }
 

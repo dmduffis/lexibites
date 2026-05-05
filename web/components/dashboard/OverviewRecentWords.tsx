@@ -31,32 +31,31 @@ export function OverviewRecentWords({
             className="flex items-center justify-between gap-4 px-5 py-3"
           >
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2">
-                <p className="min-w-0 flex-1 font-semibold text-pitch-black">
-                  {w.word}
-                </p>
-                <WordPronounceButton
-                  word={w.word}
-                  langHint={w.source_language ?? w.language}
-                  ttsBackend={ttsBackend}
-                />
-              </div>
+              <p className="min-w-0 font-semibold text-pitch-black">{w.word}</p>
               <p className="truncate text-[14px] text-graphite-border">
                 {w.translation ?? "-"}
               </p>
             </div>
-            <div className="flex shrink-0 items-center gap-3">
-              <time className="text-[12px] text-graphite-border">
+            <div className="flex shrink-0 items-center gap-5">
+              <time className="min-w-20 text-right text-[12px] tabular-nums text-graphite-border">
                 {new Date(w.created_at).toLocaleDateString()}
               </time>
-              <button
-                type="button"
-                onClick={() => setEditing(w)}
-                className="inline-flex items-center justify-center rounded-full border border-graphite-border bg-light-linen p-2 text-graphite-border hover:bg-marketplace-gray hover:text-pitch-black"
-                aria-label={`Edit ${w.word}`}
-              >
-                <Pencil size={16} strokeWidth={2} aria-hidden />
-              </button>
+              <div className="flex items-center gap-2">
+                <WordPronounceButton
+                  word={w.word}
+                  langHint={w.source_language ?? w.language}
+                  ttsBackend={ttsBackend}
+                  className="p-2"
+                />
+                <button
+                  type="button"
+                  onClick={() => setEditing(w)}
+                  className="inline-flex items-center justify-center rounded-full border border-graphite-border bg-light-linen p-2 text-graphite-border hover:bg-marketplace-gray hover:text-pitch-black"
+                  aria-label={`Edit ${w.word}`}
+                >
+                  <Pencil size={16} strokeWidth={2} aria-hidden />
+                </button>
+              </div>
             </div>
           </li>
         ))}

@@ -32,6 +32,8 @@ export const LANGUAGE_OPTIONS: { code: string; label: string }[] = [
  * Extra ISO 639-1 languages for subtitle/gloss fields (merged with {@link LANGUAGE_OPTIONS}, deduped by code).
  */
 const EXTRA_LANGUAGE_AUTOCOMPLETE: { code: string; label: string }[] = [
+  { code: "pt-BR", label: "Portuguese (Brazil)" },
+  { code: "pt-PT", label: "Portuguese (Portugal)" },
   { code: "th", label: "Thai" },
   { code: "tl", label: "Filipino / Tagalog" },
   { code: "ms", label: "Malay" },
