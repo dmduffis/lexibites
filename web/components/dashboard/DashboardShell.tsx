@@ -2,14 +2,13 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { Menu, X } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   Card2Icon,
-  CrossIcon,
   DashboardIcon,
   ListIcon,
-  MenuIcon,
   PlayIcon,
   UserIcon,
 } from "react-doodle-icons";
@@ -125,7 +124,7 @@ export function DashboardShell({
             onClick={() => setMobileOpen(false)}
             aria-label="Close menu"
           >
-            <CrossIcon size={20} aria-hidden />
+            <X size={20} strokeWidth={2} aria-hidden />
           </button>
         </div>
 
@@ -177,7 +176,7 @@ export function DashboardShell({
             onClick={() => setMobileOpen(true)}
             aria-label="Open menu"
           >
-            <MenuIcon size={20} aria-hidden />
+            <Menu size={20} strokeWidth={2} aria-hidden />
           </button>
           <span className="text-[15px] font-semibold text-pitch-black">
             Dashboard

@@ -32,6 +32,18 @@ export const LANGUAGE_OPTIONS: { code: string; label: string }[] = [
  * Extra ISO 639-1 languages for subtitle/gloss fields (merged with {@link LANGUAGE_OPTIONS}, deduped by code).
  */
 const EXTRA_LANGUAGE_AUTOCOMPLETE: { code: string; label: string }[] = [
+  { code: "ar", label: "Arabic (Modern Standard)" },
+  { code: "ar-EG", label: "Arabic (Egyptian)" },
+  { code: "ar-SA", label: "Arabic (Saudi / Gulf)" },
+  { code: "ar-AE", label: "Arabic (Emirati)" },
+  { code: "ar-IQ", label: "Arabic (Iraqi)" },
+  { code: "ar-SY", label: "Arabic (Syrian / Levantine)" },
+  { code: "ar-LB", label: "Arabic (Lebanese / Levantine)" },
+  { code: "ar-JO", label: "Arabic (Jordanian / Levantine)" },
+  { code: "ar-PS", label: "Arabic (Palestinian / Levantine)" },
+  { code: "ar-MA", label: "Arabic (Moroccan)" },
+  { code: "ar-TN", label: "Arabic (Tunisian)" },
+  { code: "ar-DZ", label: "Arabic (Algerian)" },
   { code: "pt-BR", label: "Portuguese (Brazil)" },
   { code: "pt-PT", label: "Portuguese (Portugal)" },
   { code: "th", label: "Thai" },

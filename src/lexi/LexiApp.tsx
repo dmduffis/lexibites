@@ -1,6 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { isSupabaseConfigured } from "../lib/supabase";
+import {
+  openUrlInNewExtensionTab,
+  signInWithGoogleExtension,
+} from "../lib/extensionGoogleSignIn";
+import {
+  getSupabaseClient,
+  getWebAppLoginPageUrl,
+  isSupabaseConfigured,
+} from "../lib/supabase";
 import {
   createChatSession,
   insertSavedWord,
@@ -54,6 +62,8 @@ export type OpenChatDetail = {
 };
 
 export default function LexiApp() {
+  const pendingAuthRetryRef = useRef<OpenChatDetail | null>(null);
+  const [googleAuthBusy, setGoogleAuthBusy] = useState(false);
   const [open, setOpen] = useState(false);
   const openRef = useRef(false);
   const [sessionId, setSessionId] = useState<string | null>(null);
@@ -116,12 +126,16 @@ export default function LexiApp() {
       });
 
       if (!created.ok) {
+        if (created.error && /\bsign\s*in\b/i.test(created.error)) {
+          pendingAuthRetryRef.current = detail;
+        }
         setError(created.error);
         setOpen(true);
         return;
       }
 
       setSessionId(created.session.id);
+      pendingAuthRetryRef.current = null;
       setOpen(true);
 
       if (detail.fromFloatingButton) {
@@ -289,9 +303,35 @@ export default function LexiApp() {
     setOpen(false);
     setPromptVariant(null);
     setSessionWordSaved(false);
+    pendingAuthRetryRef.current = null;
     document.dispatchEvent(
       new CustomEvent("lexi:chat-closed", { bubbles: true, composed: true }),
     );
+  }, []);
+
+  const handleGoogleSignIn = useCallback(async () => {
+    if (!isSupabaseConfigured()) return;
+    setGoogleAuthBusy(true);
+    setError(null);
+    const r = await signInWithGoogleExtension();
+    if (!r.ok) {
+      setGoogleAuthBusy(false);
+      setError(r.error ?? "Google sign-in failed.");
+      return;
+    }
+    const sb = getSupabaseClient();
+    if (sb) {
+      await sb.auth.refreshSession().catch(() => {});
+    }
+    setGoogleAuthBusy(false);
+    const pending = pendingAuthRetryRef.current;
+    if (pending) {
+      void runBootstrap(pending);
+    }
+  }, [runBootstrap]);
+
+  const handleOpenWebSignIn = useCallback(() => {
+    openUrlInNewExtensionTab(getWebAppLoginPageUrl());
   }, []);
 
   useEffect(() => {
@@ -332,6 +372,13 @@ export default function LexiApp() {
         promptVariant === "word" && subtitle?.trim() ? subtitle : null
       }
       onClearComposerContext={() => setSubtitle(undefined)}
+      onGoogleSignIn={
+        isSupabaseConfigured() ? () => void handleGoogleSignIn() : undefined
+      }
+      googleSignInBusy={googleAuthBusy}
+      onOpenWebSignIn={
+        isSupabaseConfigured() ? () => handleOpenWebSignIn() : undefined
+      }
     />
   );
 }

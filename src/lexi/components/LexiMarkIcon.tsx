@@ -1,8 +1,16 @@
-import { Bot } from "lucide-react";
-
-/** Lexi header mark — Lucide (ISC / MIT, https://lucide.dev). */
+/** Lexi header mark (shared brand icon). */
 export function LexiMarkIcon() {
+  const iconSrc =
+    typeof chrome !== "undefined" && chrome?.runtime?.getURL
+      ? chrome.runtime.getURL("logo/lexicat_round_icon.png")
+      : "/logo/lexicat_round_icon.png";
+
   return (
-    <Bot className="lexi-mark-icon" size={22} strokeWidth={1.75} aria-hidden />
+    <img
+      src={iconSrc}
+      className="lexi-mark-icon"
+      alt=""
+      aria-hidden
+    />
   );
 }

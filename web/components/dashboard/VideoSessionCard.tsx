@@ -1,4 +1,7 @@
-import type { VideoWordGroup } from "@/lib/groupSavedWordsByVideo";
+import {
+  extractYoutubeVideoIdFromUrl,
+  type VideoWordGroup,
+} from "@/lib/groupSavedWordsByVideo";
 import { Clapperboard, Tv } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -47,6 +50,10 @@ export function VideoSessionCard({
     wordChipLimit === null ? group.words.length : (wordChipLimit ?? 8);
   const chips = group.words.slice(0, limit);
   const overflow = Math.max(0, group.words.length - chips.length);
+  const ytId = extractYoutubeVideoIdFromUrl(group.sourceUrl);
+  const ytThumb = ytId
+    ? `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`
+    : null;
 
   return (
     <article
@@ -56,24 +63,36 @@ export function VideoSessionCard({
       <div
         className={`gm-card flex h-full min-h-0 w-full max-w-full flex-col overflow-hidden ${railAccents[accentIndex % railAccents.length]}`}
       >
-        <div className="flex items-start gap-3 border-b border-graphite-border px-4 py-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center border border-graphite-border bg-light-linen text-pitch-black">
-            {group.platform === "youtube" ? (
-              <Tv className="h-5 w-5" strokeWidth={2} aria-hidden />
-            ) : (
-              <Clapperboard className="h-5 w-5" strokeWidth={2} aria-hidden />
-            )}
-          </div>
-          <div className="min-w-0 flex-1">
-            <h3 className="line-clamp-2 text-left text-[15px] font-semibold leading-snug text-pitch-black">
+        <div className="border-b border-graphite-border px-4 py-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <h3 className="line-clamp-2 min-h-8 min-w-0 flex-1 text-left text-[15px] font-semibold leading-snug text-pitch-black">
               {group.displayTitle}
             </h3>
-            <p className="mt-1 text-left text-[12px] text-graphite-border">
-              {group.words.length} words · {timeAgo(group.lastSavedAt)}
-            </p>
-            {metaExtra ? (
-              <div className="mt-2 min-w-0 text-left">{metaExtra}</div>
-            ) : null}
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-graphite-border bg-light-linen text-pitch-black">
+              {group.platform === "youtube" ? (
+                <Tv className="h-5 w-5" strokeWidth={2} aria-hidden />
+              ) : (
+                <Clapperboard className="h-5 w-5" strokeWidth={2} aria-hidden />
+              )}
+            </div>
+          </div>
+          <div className="mt-2 overflow-hidden rounded-xl border border-graphite-border bg-marketplace-gray">
+            {ytThumb ? (
+              <img
+                src={ytThumb}
+                alt=""
+                className="block h-44 w-full object-cover"
+                loading="lazy"
+              />
+            ) : (
+              <div className="flex h-44 w-full items-center justify-center bg-marketplace-gray text-graphite-border">
+                {group.platform === "youtube" ? (
+                  <Tv className="h-9 w-9" strokeWidth={1.8} aria-hidden />
+                ) : (
+                  <Clapperboard className="h-9 w-9" strokeWidth={1.8} aria-hidden />
+                )}
+              </div>
+            )}
           </div>
         </div>
         <div className="flex flex-wrap gap-1.5 px-4 py-3">
@@ -92,7 +111,12 @@ export function VideoSessionCard({
           ) : null}
         </div>
         {footer ? (
-          <div className="mt-auto border-t border-graphite-border px-4 py-2">{footer}</div>
+          <div className="mt-auto flex items-center justify-between gap-3 border-t border-graphite-border px-4 py-2">
+            <p className="text-[12px] text-graphite-border">
+              {group.words.length} words · {timeAgo(group.lastSavedAt)}
+            </p>
+            {footer}
+          </div>
         ) : null}
       </div>
     </article>

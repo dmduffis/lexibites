@@ -9,6 +9,7 @@ import {
   fetchLexiProfile,
   upsertLexiProfile,
 } from "./lib/lexiApi";
+import { signInWithGoogleExtension } from "./lib/extensionGoogleSignIn";
 import {
   getAuthEmailRedirectTo,
   getSupabaseClient,
@@ -400,6 +401,7 @@ export default function App() {
   const [adjustingBiteId, setAdjustingBiteId] = useState<string | null>(null);
   const [authEmail, setAuthEmail] = useState<string | null>(null);
   const [authBusy, setAuthBusy] = useState(false);
+  const [googleAuthBusy, setGoogleAuthBusy] = useState(false);
   const [authMessage, setAuthMessage] = useState("");
   const [accountEmail, setAccountEmail] = useState("");
   const [accountPassword, setAccountPassword] = useState("");
@@ -897,7 +899,7 @@ export default function App() {
     if (s === "Replay moment") return "lb-status lb-status--accent";
     if (
       s === "Saved" ||
-      s === "Bite saved" ||
+      s === "Word saved" ||
       s === "Timestamp saved"
     ) {
       return "lb-status lb-status--success";
@@ -908,9 +910,16 @@ export default function App() {
   return (
     <div ref={popupRef} className="lb-app">
       <header className="lb-header">
-        <span className="lb-wordmark" lang="en">
-          <span className="lb-wordmark-main">Lexi</span>
-          <span className="lb-wordmark-accent">Bites</span>
+        <span className="lb-brand-lockup" lang="en">
+          <img
+            src="/logo/lexicat_round_icon.png"
+            alt=""
+            className="lb-brand-icon"
+            aria-hidden
+          />
+          <span className="lb-wordmark">
+            <span className="lb-wordmark-main">Lexi</span>
+          </span>
         </span>
         <div className="lb-header-actions">
           <button
@@ -949,10 +958,10 @@ export default function App() {
             <strong>{cloudSyncBanner.focusWord}</strong>
             {!cloudSyncBanner.needsSignInHint
               ? cloudSyncBanner.pending > 1
-                ? ` and ${cloudSyncBanner.pending - 1} other bite(s) are queued for cloud sync — we’ll retry automatically.`
+                ? ` and ${cloudSyncBanner.pending - 1} other word(s) are queued for cloud sync — we’ll retry automatically.`
                 : " is queued for cloud sync — we’ll retry automatically."
               : cloudSyncBanner.pending > 1
-                ? ` and ${cloudSyncBanner.pending - 1} other bite(s) are saved locally — sign in below and we sync them automatically.`
+                ? ` and ${cloudSyncBanner.pending - 1} other word(s) are saved locally — sign in below and we sync them automatically.`
                 : " is saved locally — sign in below and we sync it automatically."}
           </span>
           <div className="lb-banner-actions">
@@ -988,54 +997,7 @@ export default function App() {
             tab === "bites" ? "lb-tab lb-tab--active" : "lb-tab"
           }
         >
-          <span className="lb-tab-icon" aria-hidden>
-            <svg viewBox="0 0 24 24" focusable="false">
-              <path
-                d="M12 2a10 10 0 1 0 10 10 4 4 0 0 1-5-5 4 4 0 0 1-5-5"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M8.5 8.5v.01"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-              />
-              <path
-                d="M16 15.5v.01"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-              />
-              <path
-                d="M12 12v.01"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-              />
-              <path
-                d="M11 17v.01"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-              />
-              <path
-                d="M7 14v.01"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-              />
-            </svg>
-          </span>{" "}
-          Bites ({bites.length})
+          Words ({bites.length})
         </button>
         <button
           type="button"
@@ -1128,7 +1090,7 @@ export default function App() {
 
           {bites.length === 0 ? (
             <div className="lb-empty">
-              <div className="lb-empty-title">No bites yet.</div>
+              <div className="lb-empty-title">No words yet.</div>
               <div className="lb-empty-body">
                 Tap a word you like in the subtitles—your first bite saves here.
               </div>
@@ -1370,7 +1332,7 @@ export default function App() {
           <div className="lb-divider">
             <div className="lb-settings-section-title">Cloud (optional)</div>
             <label className="lb-checkbox-row">
-              <span>Sync bites to cloud backup</span>
+              <span>Sync words to cloud backup</span>
               <input
                 type="checkbox"
                 checked={settings.cloudSyncEnabled}
@@ -1401,7 +1363,7 @@ export default function App() {
               />
             </label>
             <p className="lb-help">
-              YouTube bites stay in your library right away; they wait in a short
+              YouTube words stay in your library right away; they wait in a short
               queue until you open the extension and sign in, so you don’t lose the
               word.
             </p>
@@ -1420,7 +1382,7 @@ export default function App() {
               />
             </label>
             <p className="lb-help">
-              When enabled, your saved bites can increment anonymous counts
+              When enabled, your saved words can increment anonymous counts
               (e.g. “popular in this video”). No email, name, or browsing history
               is collected—only word, language, and video id tied to a random
               anonymous id.
@@ -1520,6 +1482,35 @@ export default function App() {
                 Sign in to attach cloud saves to your account, or use Sign up to
                 create one. If we ask you to confirm your email, use the link we
                 send you.
+              </p>
+              <button
+                type="button"
+                className="lb-btn lb-btn--secondary"
+                style={{ marginTop: "var(--space-2)" }}
+                disabled={authBusy || googleAuthBusy}
+                onClick={() => {
+                  setAuthMessage("");
+                  setGoogleAuthBusy(true);
+                  void signInWithGoogleExtension()
+                    .then(async (r) => {
+                      if (!r.ok) {
+                        setAuthMessage(r.error ?? "Google sign-in failed.");
+                        return;
+                      }
+                      const sb = getSupabaseClient();
+                      if (sb)
+                        await sb.auth.refreshSession().catch(() => {});
+                    })
+                    .finally(() => setGoogleAuthBusy(false));
+                }}
+              >
+                {googleAuthBusy ? "Connecting…" : "Continue with Google"}
+              </button>
+              <p
+                className="lb-help"
+                style={{ marginTop: "var(--space-3)", marginBottom: 0 }}
+              >
+                Or use email and password:
               </p>
               <div className="lb-field-label">Email</div>
               <input

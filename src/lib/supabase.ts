@@ -71,6 +71,25 @@ export function getAuthEmailRedirectTo(): string {
   return DEFAULT_AUTH_EMAIL_REDIRECT;
 }
 
+/** Lexi web app login page (magic link / Google). Override with `VITE_WEB_LOGIN_URL`. */
+export function getWebAppLoginPageUrl(): string {
+  const raw = (
+    typeof import.meta.env.VITE_WEB_LOGIN_URL === "string"
+      ? import.meta.env.VITE_WEB_LOGIN_URL
+      : ""
+  ).trim();
+  if (raw) {
+    try {
+      const u = new URL(raw);
+      if (u.protocol === "https:" || u.protocol === "http:") return u.href;
+    } catch {
+      /* fall through */
+    }
+  }
+  const base = getAuthEmailRedirectTo().replace(/\/$/, "");
+  return `${base}/login`;
+}
+
 /**
  * Single client for the extension UI: persists Supabase Auth in chrome.storage.local
  * so the service worker can read the same session for cloud save RPCs.

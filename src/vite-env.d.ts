@@ -10,6 +10,8 @@ interface ImportMetaEnv {
   readonly VITE_SUPABASE_ANON_KEY?: string;
   /** Optional: HTTPS URL for email confirmation links (must be in Supabase Redirect URLs) */
   readonly VITE_SUPABASE_AUTH_REDIRECT_URL?: string;
+  /** Optional: full URL to Lexi web `/login` from extension chat (defaults to auth redirect + `/login`) */
+  readonly VITE_WEB_LOGIN_URL?: string;
 }
 
 interface ImportMeta {

@@ -19,7 +19,7 @@
       "128": "icons/icon-128.png"
     }
   },
-  "permissions": ["storage", "tabs", "scripting", "downloads"],
+  "permissions": ["identity", "storage", "tabs", "scripting", "downloads"],
   "host_permissions": [
     "https://www.youtube.com/*",
     "https://youtube.com/*",
@@ -63,7 +63,8 @@
     {
       "resources": [
         "icons/ai-flaticon-17653338.png",
-        "icons/lexibites-youtube-toggle-icon.png"
+        "icons/lexibites-youtube-toggle-icon.png",
+        "logo/lexicat_round_icon.png"
       ],
       "matches": [
         "https://www.youtube.com/*",

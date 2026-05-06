@@ -1,5 +1,6 @@
 "use client";
 
+import { deleteSavedWord } from "@/app/dashboard/actions";
 import { SavedWordEditorModal } from "@/components/dashboard/SavedWordEditorModal";
 import { WordCardStack } from "@/components/dashboard/WordCardStack";
 import { WordsTable } from "@/components/dashboard/WordsTable";
@@ -21,6 +22,7 @@ export function WordsPageClient({ words, initialQuery, ttsBackend }: Props) {
   const view = params.get("view") === "list" ? "list" : "cards";
   const [q, setQ] = useState(initialQuery);
   const [editing, setEditing] = useState<SavedWordRow | null>(null);
+  const [deleteBusyId, setDeleteBusyId] = useState<string | null>(null);
 
   const filtered = useMemo(() => {
     const s = q.trim().toLowerCase();
@@ -53,6 +55,21 @@ export function WordsPageClient({ words, initialQuery, ttsBackend }: Props) {
 
   function setViewMode(next: "cards" | "list") {
     router.replace(buildWordsUrl({ view: next }));
+  }
+
+  async function onDeleteWord(id: string) {
+    if (!window.confirm("Delete this saved word? This cannot be undone.")) {
+      return;
+    }
+    setDeleteBusyId(id);
+    const r = await deleteSavedWord(id);
+    setDeleteBusyId(null);
+    if ("error" in r) {
+      window.alert(r.error);
+      return;
+    }
+    setEditing((cur) => (cur?.id === id ? null : cur));
+    router.refresh();
   }
 
   return (
@@ -125,6 +142,8 @@ export function WordsPageClient({ words, initialQuery, ttsBackend }: Props) {
           <WordsTable
             words={filtered}
             onEdit={(w) => setEditing(w)}
+            onDelete={onDeleteWord}
+            deleteBusyId={deleteBusyId}
             ttsBackend={ttsBackend}
           />
         ) : (

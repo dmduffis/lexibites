@@ -289,16 +289,6 @@ export function SavedWordEditorModal({
             <p className="mb-1 text-[12px] font-semibold uppercase tracking-[0.06em] text-graphite-border">
               Watch clip
             </p>
-            <p className="mb-3 text-[12px] leading-snug text-graphite-border">
-              Times show as <span className="font-mono">00:04.5</span> (zero-padded{" "}
-              <span className="font-mono">MM:SS</span>) or{" "}
-              <span className="font-mono">1:03:05</span> when over an hour. You can
-              still type seconds (<span className="font-mono">4.5</span>),{" "}
-              <span className="font-mono">m:ss</span>, or{" "}
-              <span className="font-mono">h:m:s</span>.{" "}
-              <span className="font-mono">04:05</span> means 4 min 5 s, not 4.5 s.
-              Tab out to tidy. ± adjusts by 1 second.
-            </p>
             <div className="grid min-w-0 grid-cols-1 gap-4">
               <div className="min-w-0">
                 <label className="gm-label" htmlFor="sw-clip-start">

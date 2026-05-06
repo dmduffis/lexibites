@@ -11,6 +11,7 @@ import {
 import {
   extractYoutubeVideoId,
   getPersistedAccessTokenForRpc,
+  getSupabaseClient,
   isSupabaseConfigured,
   saveBiteToBackend,
 } from "./lib/supabase";
@@ -26,6 +27,8 @@ const OPENAI_KEY_FROM_ENV = (
     : ""
 ).trim();
 const OPENAI_RESPONSES_ENDPOINT = "https://api.openai.com/v1/responses";
+const OPENAI_TRANSLATE_MODEL = "gpt-4o";
+const OPENAI_LEXI_MODEL = "gpt-4o-mini";
 
 function normalizeSpaces(s: string) {
   return (s || "").replace(/\s+/g, " ").trim();
@@ -123,7 +126,7 @@ async function openAiTranslateRequest({
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      model: "gpt-4o-mini",
+      model: OPENAI_TRANSLATE_MODEL,
       input: [
         { role: "system", content: systemInstruction },
         { role: "user", content: text },
@@ -253,7 +256,7 @@ async function openAiTranslateContextWord({
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "gpt-4o-mini",
+        model: OPENAI_TRANSLATE_MODEL,
         input: [
           {
             role: "system",
@@ -395,7 +398,7 @@ async function openAiLexiContextExplain({
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "gpt-4o-mini",
+        model: OPENAI_LEXI_MODEL,
         input: [
           {
             role: "system",
@@ -488,6 +491,80 @@ function queuedPayloadFromBiteItem(
     shareAnonymousData: settings.shareAnonymousData,
     enqueuedAt: new Date().toISOString(),
   };
+}
+
+/**
+ * Google OAuth in the service worker: Supabase returns an authorize URL; Chrome opens it and
+ * returns the extension redirect URL carrying `?code=` for PKCE exchange.
+ * Add `chrome.identity.getRedirectURL()` to Supabase → Authentication → Redirect URLs.
+ */
+async function googleOAuthSignIn(): Promise<{ ok: boolean; error?: string }> {
+  if (!isSupabaseConfigured()) {
+    return { ok: false, error: "Supabase is not configured in this build." };
+  }
+  const sb = getSupabaseClient();
+  if (!sb) {
+    return { ok: false, error: "Could not create Supabase client." };
+  }
+
+  const redirectTo =
+    typeof chrome.identity?.getRedirectURL === "function"
+      ? chrome.identity.getRedirectURL()
+      : "";
+
+  if (!redirectTo) {
+    return {
+      ok: false,
+      error: "Chrome identity redirect URL unavailable (missing identity permission?).",
+    };
+  }
+
+  const { data, error } = await sb.auth.signInWithOAuth({
+    provider: "google",
+    options: {
+      redirectTo,
+      skipBrowserRedirect: true,
+    },
+  });
+
+  if (error) {
+    return { ok: false, error: error.message };
+  }
+
+  const url = data?.url;
+  if (!url) {
+    return { ok: false, error: "No OAuth URL returned from Supabase." };
+  }
+
+  return await new Promise((resolve) => {
+    chrome.identity.launchWebAuthFlow(
+      { url, interactive: true },
+      async (responseUrl) => {
+        if (chrome.runtime.lastError) {
+          resolve({
+            ok: false,
+            error:
+              chrome.runtime.lastError.message ||
+              "Sign-in was cancelled or failed.",
+          });
+          return;
+        }
+        if (!responseUrl) {
+          resolve({ ok: false, error: "Sign-in was cancelled." });
+          return;
+        }
+
+        const { error: sessionError } =
+          await sb.auth.exchangeCodeForSession(responseUrl);
+
+        if (sessionError) {
+          resolve({ ok: false, error: sessionError.message });
+          return;
+        }
+        resolve({ ok: true });
+      },
+    );
+  });
 }
 
 async function flushPendingCloudSyncFromQueue() {
@@ -624,6 +701,27 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
           cacheSet(cacheKey, result.contextNote);
         }
 
+        sendResponse(result);
+        return;
+      }
+
+      if (
+        msg?.type === "OPEN_URL_IN_NEW_TAB" &&
+        typeof (msg as { url?: string }).url === "string"
+      ) {
+        const rawUrl = (msg as { url: string }).url.trim();
+        if (
+          rawUrl.startsWith("https://") ||
+          rawUrl.startsWith("http://")
+        ) {
+          chrome.tabs.create({ url: rawUrl });
+        }
+        sendResponse({ ok: true });
+        return;
+      }
+
+      if (msg?.type === "LEXIBITES_GOOGLE_SIGN_IN") {
+        const result = await googleOAuthSignIn();
         sendResponse(result);
         return;
       }

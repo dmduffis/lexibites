@@ -6,6 +6,7 @@ import {
   deleteSavedWord,
 } from "@/app/dashboard/actions";
 import { SavedWordEditorModal } from "@/components/dashboard/SavedWordEditorModal";
+import { WordPronounceButton } from "@/components/dashboard/WordPronounceButton";
 import {
   YoutubeSessionPlayer,
   type YoutubeSessionPlayerHandle,
@@ -229,11 +230,19 @@ export function WatchSessionClient({
                   className="group relative w-full min-w-0 bg-white transition-colors hover:bg-marketplace-gray/80 data-[active=true]:bg-marketplace-gray/60"
                 >
                   <div className="flex w-full min-w-0 flex-col sm:flex-row sm:items-stretch">
-                    <button
-                      type="button"
-                      onClick={() => seekToWord(w)}
-                      className="flex min-w-0 w-full flex-1 flex-col gap-1 px-4 py-3 text-left sm:w-auto sm:flex-row sm:flex-wrap sm:items-baseline sm:gap-x-4"
-                    >
+                    <div className="min-w-0 w-full flex-1">
+                      <div
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => seekToWord(w)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            seekToWord(w);
+                          }
+                        }}
+                        className="flex min-w-0 w-full flex-1 cursor-pointer flex-col gap-1 px-4 py-3 text-left sm:w-auto sm:flex-row sm:flex-nowrap sm:items-start sm:gap-x-4"
+                      >
                       <span className="inline-flex shrink-0 items-center gap-2 font-mono text-[12px] tabular-nums text-graphite-border sm:min-w-36">
                         <Play
                           className="h-3.5 w-3.5 shrink-0 text-pitch-black"
@@ -244,20 +253,30 @@ export function WatchSessionClient({
                           {formatSecondsAsTimecode(end)}
                         </span>
                       </span>
+                      <span className="inline-flex shrink-0 items-center sm:min-w-10">
+                        <WordPronounceButton
+                          word={w.word}
+                          langHint={w.source_language ?? w.language}
+                          ttsBackend={ttsBackend}
+                          iconSize={16}
+                          className="p-2"
+                        />
+                      </span>
                       <span className="min-w-0 font-semibold text-pitch-black sm:w-32 sm:shrink-0">
                         {w.word}
                       </span>
-                      <span className="min-w-0 flex-1 text-[14px] text-graphite-border">
+                      <span className="min-w-0 text-[14px] text-graphite-border sm:w-44 sm:shrink-0">
                         {w.translation ?? "-"}
                       </span>
-                      <span className="w-full min-w-0 text-[13px] leading-snug text-graphite-border sm:pl-40">
+                      <span className="min-w-0 text-[13px] leading-snug text-graphite-border sm:flex-1">
                         {w.context_sentence ? (
                           <span className="line-clamp-2">{w.context_sentence}</span>
                         ) : (
                           "-"
                         )}
                       </span>
-                    </button>
+                      </div>
+                    </div>
 
                     <div
                       className={[

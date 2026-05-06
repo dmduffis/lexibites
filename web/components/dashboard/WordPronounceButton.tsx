@@ -134,7 +134,11 @@ export function WordPronounceButton({
   return (
     <button
       type="button"
-      onClick={() => void play()}
+      onMouseDown={(e) => e.stopPropagation()}
+      onClick={(e) => {
+        e.stopPropagation();
+        void play();
+      }}
       onKeyDown={onKeyDown}
       disabled={busy}
       className={btnClass}

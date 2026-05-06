@@ -20,6 +20,10 @@ if (existsSync(pngPath)) {
 }
 
 for (const size of sizes) {
-  await pipeline().resize(size, size).png().toFile(join(outDir, `icon-${size}.png`));
+  await pipeline()
+    .resize(size, size, { fit: "contain", background: { r: 255, g: 255, b: 255, alpha: 1 } })
+    .flatten({ background: "#ffffff" })
+    .png()
+    .toFile(join(outDir, `icon-${size}.png`));
 }
 console.log("Wrote", sizes.map((s) => `icon-${s}.png`).join(", "));

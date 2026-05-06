@@ -182,7 +182,7 @@ body {
   font-family: var(--font-logo);
   font-size: 22px;
   line-height: 28px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.02em;
 }
 
@@ -192,6 +192,22 @@ body {
 
 .lb-wordmark-accent {
   color: var(--color-violet);
+}
+
+.lb-brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.lb-brand-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  object-fit: contain;
+  flex-shrink: 0;
+  display: block;
 }
 
 .lb-header-actions {
@@ -223,9 +239,9 @@ body {
 }
 
 .lb-icon-btn--active {
-  background: var(--color-tint-lavender);
-  border-color: var(--color-tint-lavender-border);
-  color: var(--color-violet);
+  background: #f4f4f0;
+  border-color: #242423;
+  color: var(--color-text-primary);
 }
 
 .lb-status {
@@ -236,7 +252,7 @@ body {
 }
 
 .lb-status--accent {
-  color: var(--color-violet);
+  color: var(--color-text-primary);
 }
 
 .lb-status--success {
@@ -257,8 +273,8 @@ body {
 }
 
 .lb-banner--info {
-  background: color-mix(in srgb, var(--color-violet) 12%, var(--color-surface));
-  border: 1px solid color-mix(in srgb, var(--color-violet) 35%, var(--color-border));
+  background: #f4f4f0;
+  border: 1px solid #242423;
 }
 
 .lb-banner-text {
@@ -304,8 +320,8 @@ body {
 }
 
 .lb-tab--active {
-  background: var(--color-tint-lavender);
-  border-color: var(--color-tint-lavender-border);
+  background: #f4f4f0;
+  border-color: #242423;
   color: var(--color-text-primary);
   font-weight: 600;
   box-shadow: none;
@@ -315,7 +331,7 @@ body {
   display: inline-flex;
   width: 14px;
   height: 14px;
-  color: #7c3aed;
+  color: var(--color-text-secondary);
   vertical-align: -2px;
 }
 

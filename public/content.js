@@ -370,6 +370,205 @@ function highlightFocusWordInContext(sentence, focusWord) {
   return escapeHtml(s);
 }
 
+function stripWordForMatch(w) {
+  return (w || "")
+    .normalize("NFKC")
+    .replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "")
+    .trim();
+}
+
+/** Start index of `focusWord` in `haystack`, or -1 (Unicode-safe, tolerant of punctuation). */
+function findFocusWordIndex(haystack, focusWord) {
+  const h = normalizeSpaces(haystack || "");
+  const w = normalizeSpaces(focusWord || "");
+  if (!h || !w) return -1;
+  const hl = h.toLowerCase();
+  const wl = w.toLowerCase();
+  let idx = hl.indexOf(wl);
+  if (idx >= 0) return idx;
+  const ws = stripWordForMatch(w);
+  if (ws) {
+    idx = hl.indexOf(ws.toLowerCase());
+    if (idx >= 0) return idx;
+  }
+  const re = /[\p{L}\p{N}]+/gu;
+  let m;
+  while ((m = re.exec(h)) !== null) {
+    const tok = m[0];
+    const tkl = tok.toLowerCase();
+    if (tkl === wl || (ws && tkl === ws.toLowerCase())) return m.index;
+    if (tkl.startsWith(wl) || wl.startsWith(tkl)) return m.index;
+  }
+  return -1;
+}
+
+/** When the target language string does not contain the gloss, align roughly to the word position in the source. */
+function excerptAroundProportional(target, source, focusWord, maxChars = 120) {
+  const s = normalizeSpaces(source || "");
+  const t = normalizeSpaces(target || "");
+  if (!t) return "";
+  if (t.length <= maxChars) return t;
+  const idx = findFocusWordIndex(s, focusWord);
+  if (idx < 0 || !s.length) {
+    return `${t.slice(0, maxChars - 1).trimEnd()}…`;
+  }
+  const centerChar = idx + Math.floor(Math.max(1, focusWord.length) / 2);
+  const ratio = Math.min(1, Math.max(0, centerChar / s.length));
+  const center = Math.floor(ratio * t.length);
+  let start = Math.max(0, center - Math.floor(maxChars / 2));
+  let end = Math.min(t.length, start + maxChars);
+  if (end - start < maxChars) start = Math.max(0, end - maxChars);
+  const chunk = t.slice(start, end).trim();
+  return `${start > 0 ? "…" : ""}${chunk}${end < t.length ? "…" : ""}`;
+}
+
+/** Keep the visible excerpt centered around the focus word. */
+function excerptAroundFocusWord(sentence, focusWord, maxChars = 120) {
+  const s = normalizeSpaces(sentence || "");
+  const w = normalizeSpaces(focusWord || "");
+  if (!s) return "";
+  if (!w || s.length <= maxChars) return s;
+  const idx = findFocusWordIndex(s, w);
+  if (idx < 0)
+    return s.length <= maxChars ? s : `${s.slice(0, maxChars - 1).trimEnd()}…`;
+
+  const center = idx + Math.floor(Math.max(1, w.length) / 2);
+  let start = Math.max(0, center - Math.floor(maxChars / 2));
+  let end = Math.min(s.length, start + maxChars);
+  if (end - start < maxChars) start = Math.max(0, end - maxChars);
+
+  const chunk = s.slice(start, end).trim();
+  return `${start > 0 ? "…" : ""}${chunk}${end < s.length ? "…" : ""}`;
+}
+
+/** Word-token spans in `str` (Unicode letters/numbers). */
+function tokenSpansInString(str) {
+  const s = normalizeSpaces(str || "");
+  const re = /[\p{L}\p{N}]+/gu;
+  const out = [];
+  let m;
+  while ((m = re.exec(s)) !== null) {
+    out.push({ w: m[0], start: m.index, end: m.index + m[0].length });
+  }
+  return { text: s, tokens: out };
+}
+
+const LEXI_PHRASAL_PARTICLES = new Set([
+  "in",
+  "on",
+  "up",
+  "at",
+  "to",
+  "of",
+  "off",
+  "out",
+  "away",
+  "back",
+  "down",
+  "over",
+  "about",
+  "into",
+  "onto",
+]);
+
+/**
+ * Roughly where the source-word maps in the target sentence (for non–1:1 translations).
+ * Picks the nearest target token to a proportional position, then may include a short particle ("mixed in").
+ */
+function highlightSpanForSourceWordInTarget(source, target, sourceWord) {
+  const s = normalizeSpaces(source || "");
+  const t = normalizeSpaces(target || "");
+  const w = normalizeSpaces(sourceWord || "");
+  if (!s || !t || !w) return null;
+  const srcIdx = findFocusWordIndex(s, w);
+  if (srcIdx < 0) return null;
+
+  const wCore = stripWordForMatch(w) || w;
+  const centerSrc = srcIdx + Math.max(1, wCore.length) / 2;
+  const ratio = Math.min(1, Math.max(0, centerSrc / s.length));
+  const centerTgt = ratio * t.length;
+
+  const { tokens } = tokenSpansInString(t);
+  if (!tokens.length) return null;
+
+  let nearest = 0;
+  let best = Infinity;
+  for (let i = 0; i < tokens.length; i++) {
+    const mid = (tokens[i].start + tokens[i].end) / 2;
+    const d = Math.abs(mid - centerTgt);
+    if (d < best) {
+      best = d;
+      nearest = i;
+    }
+  }
+
+  let startTok = nearest;
+  let endTok = nearest;
+  if (endTok + 1 < tokens.length) {
+    const next = tokens[endTok + 1].w.toLowerCase();
+    if (LEXI_PHRASAL_PARTICLES.has(next)) endTok++;
+  }
+  if (
+    startTok > 0 &&
+    tokens[startTok - 1].w.toLowerCase() === "to" &&
+    /ed$/iu.test(tokens[startTok].w)
+  ) {
+    startTok--;
+  }
+
+  return {
+    start: tokens[startTok].start,
+    end: tokens[endTok].end,
+  };
+}
+
+/** Map a [start,end) range in `full` onto `snippet` (excerpt may add …). Returns local offsets or null. */
+function mapGlobalSpanOntoSnippet(snippet, full, span) {
+  if (!span || span.start >= span.end) return null;
+  const sn = normalizeSpaces(snippet || "");
+  const f = normalizeSpaces(full || "");
+  if (!sn || !f) return null;
+
+  const leadEl = sn.startsWith("…") ? 1 : 0;
+  const trailEl = sn.endsWith("…") ? 1 : 0;
+  const rest = sn.slice(leadEl, trailEl ? -1 : undefined);
+  const core = rest.trim();
+  if (!core) return null;
+  const coreStartInSnippet = sn.indexOf(core);
+  if (coreStartInSnippet < 0) return null;
+
+  let coreStartInFull = f.indexOf(core);
+  if (coreStartInFull < 0) {
+    const tryLen = Math.min(core.length, 72);
+    for (let len = tryLen; len >= 10; len -= 3) {
+      const prefix = core.slice(0, len);
+      coreStartInFull = f.indexOf(prefix);
+      if (coreStartInFull >= 0) break;
+    }
+  }
+  if (coreStartInFull < 0) return null;
+
+  const coreEndInFull = Math.min(f.length, coreStartInFull + core.length);
+  const hs = Math.max(span.start, coreStartInFull);
+  const he = Math.min(span.end, coreEndInFull);
+  if (he <= hs) return null;
+
+  const localStart = coreStartInSnippet + (hs - coreStartInFull);
+  const localEnd = coreStartInSnippet + (he - coreStartInFull);
+  if (localStart < 0 || localEnd > sn.length || localEnd <= localStart) return null;
+  return { start: localStart, end: localEnd };
+}
+
+function htmlWithHighlightRange(text, start, end) {
+  const t = text || "";
+  if (start < 0 || end > t.length || start >= end) return escapeHtml(t);
+  return (
+    escapeHtml(t.slice(0, start)) +
+    `<span class="sniplex-word-highlight">${escapeHtml(t.slice(start, end))}</span>` +
+    escapeHtml(t.slice(end))
+  );
+}
+
 function loadSettings(cb) {
   storageGet(["settings"], (data) => {
     cb(readSettings(data));
@@ -504,8 +703,8 @@ function ensureStyles() {
         top: 0;
         left: 0;
         right: 0;
-        height: 3px;
-        background: #6d28d9;
+        height: 2px;
+        background: #242423;
         border-radius: 16px 16px 0 0;
       }
   
@@ -516,6 +715,22 @@ function ensureStyles() {
         gap: 8px;
         margin-bottom: 10px;
       }
+
+      .sniplex-brand-lockup {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        min-width: 0;
+      }
+
+      .sniplex-brand-icon {
+        width: 22px;
+        height: 22px;
+        border-radius: 999px;
+        object-fit: contain;
+        display: block;
+        flex: 0 0 auto;
+      }
   
       .sniplex-brand {
         font-family: 'Excon', 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
@@ -525,11 +740,11 @@ function ensureStyles() {
         color: #111111;
       }
       .sniplex-brand-a { color: #111111; }
-      .sniplex-brand-b { color: #6d28d9; }
+      .sniplex-brand-b { color: #111111; }
   
       .sniplex-close {
-        border: 1px solid #e2e8f0;
-        background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+        border: 1px solid #242423;
+        background: #f4f4f0;
         color: #111111;
         width: 32px;
         height: 32px;
@@ -543,10 +758,7 @@ function ensureStyles() {
         font-weight: 600;
         padding: 0;
         flex: 0 0 auto;
-        box-shadow:
-          inset 0 1px 0 rgba(255, 255, 255, 0.95),
-          0 2px 0 #e2e8f0,
-          0 4px 10px rgba(15, 23, 42, 0.07);
+        box-shadow: none;
         transition:
           background 0.15s ease,
           border-color 0.15s ease,
@@ -555,20 +767,13 @@ function ensureStyles() {
           transform 0.12s ease;
       }
       .sniplex-close:hover {
-        background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
-        border-color: #cbd5e1;
-        box-shadow:
-          inset 0 1px 0 #ffffff,
-          0 3px 0 #cbd5e1,
-          0 6px 14px rgba(15, 23, 42, 0.09);
-        transform: translateY(-1px);
+        background: #ecece8;
+        border-color: #242423;
+        transform: none;
       }
       .sniplex-close:active {
-        transform: translateY(1px);
-        box-shadow:
-          inset 0 2px 4px rgba(148, 163, 184, 0.25),
-          0 1px 0 #e2e8f0,
-          0 2px 6px rgba(15, 23, 42, 0.06);
+        transform: none;
+        background: #e6e6e1;
       }
   
       .sniplex-wordtitle {
@@ -601,11 +806,16 @@ function ensureStyles() {
         border-top: 1px solid #e5e7eb;
       }
       .sniplex-line-translation {
-        white-space: pre-wrap;
-        line-height: 1.5;
-        color: #374151;
-        font-size: 14px;
-        font-weight: 500;
+        max-height: 40px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        line-height: 18px;
+        color: #6b7280;
+        font-size: 12px;
+        font-weight: 400;
       }
       .sniplex-word-translation {
         font-size: 12px;
@@ -620,14 +830,14 @@ function ensureStyles() {
         gap: 6px;
         font-size: 12px;
         line-height: 17px;
-        color: #6d28d9;
+        color: #6b7280;
         margin: -4px 0 8px 0;
         font-weight: 500;
       }
       .sniplex-context-note-icon {
         width: 14px;
         height: 14px;
-        color: #7c3aed;
+        color: #6b7280;
         flex-shrink: 0;
         margin-top: 1px;
       }
@@ -683,8 +893,8 @@ function ensureStyles() {
         font-size: 13px;
         font-weight: 700;
         letter-spacing: 0.01em;
-        border: 1px solid #c2410c;
-        background: linear-gradient(180deg, #fb923c 0%, #f97316 48%, #ea580c 100%);
+        border: 1px solid #000000;
+        background: #000000;
         color: #ffffff;
         padding: 14px 20px;
         min-height: 48px;
@@ -692,35 +902,21 @@ function ensureStyles() {
         cursor: pointer;
         user-select: none;
         min-width: 0;
-        box-shadow:
-          inset 0 1px 0 rgba(255, 255, 255, 0.28),
-          0 2px 0 #c2410c,
-          0 7px 18px rgba(249, 115, 22, 0.38);
+        box-shadow: none;
         transition:
           background 0.15s ease,
           border-color 0.15s ease,
           box-shadow 0.15s ease,
-          transform 0.12s ease,
-          filter 0.15s ease;
+          transform 0.12s ease;
       }
       .sniplex-btn:hover {
-        background: linear-gradient(180deg, #fdba74 0%, #fb923c 50%, #f97316 100%);
-        border-color: #ea580c;
-        box-shadow:
-          inset 0 1px 0 rgba(255, 255, 255, 0.35),
-          0 3px 0 #9a3412,
-          0 10px 22px rgba(249, 115, 22, 0.42);
-        transform: translateY(-1px);
-        filter: saturate(1.05);
+        background: #1f1f1f;
+        border-color: #000000;
+        transform: none;
       }
       .sniplex-btn:active {
-        transform: translateY(1px);
-        background: linear-gradient(180deg, #f97316 0%, #ea580c 55%, #c2410c 100%);
-        box-shadow:
-          inset 0 2px 5px rgba(0, 0, 0, 0.12),
-          0 1px 0 #c2410c,
-          0 2px 8px rgba(194, 65, 12, 0.28);
-        filter: saturate(0.98);
+        transform: none;
+        background: #111111;
       }
       .sniplex-btn .lexi-toast-icon {
         color: #ffffff;
@@ -742,7 +938,7 @@ function ensureStyles() {
         font-family: inherit;
         font-size: 12px;
         font-weight: 600;
-        color: #6d28d9;
+        color: #111111;
         cursor: pointer;
         user-select: none;
         -webkit-appearance: none;
@@ -762,10 +958,10 @@ function ensureStyles() {
         text-underline-offset: 3px;
       }
       .sniplex-ask-lexi-link:hover:not(:disabled) {
-        color: #5b21b6;
+        color: #111111;
       }
       .sniplex-ask-lexi-link:active:not(:disabled) {
-        color: #4c1d95;
+        color: #111111;
       }
       .sniplex-ask-lexi-link:disabled {
         opacity: 0.5;
@@ -822,7 +1018,7 @@ function ensureStyles() {
         flex-shrink: 0;
         width: 18px;
         height: 18px;
-        color: #6d28d9;
+        color: #111111;
       }
       .lexi-toast-text {
         text-align: center;
@@ -1010,11 +1206,11 @@ function lexiIconSvg(iconKey) {
   );
 }
 
-/** LexiBites mark for YouTube overlay toggle badge (replaces cookie SVG). */
+/** Lexi mark for the YouTube overlay toggle badge. */
 function lexiYoutubeToggleBadgeImg() {
   if (!hasChromeRuntime()) return lexiIconSvg("cookie");
   try {
-    const url = chrome.runtime.getURL("icons/lexibites-youtube-toggle-icon.png");
+    const url = chrome.runtime.getURL("logo/lexicat_round_icon.png");
     return (
       '<img src="' +
       escapeHtml(url) +
@@ -1022,6 +1218,21 @@ function lexiYoutubeToggleBadgeImg() {
     );
   } catch {
     return lexiIconSvg("cookie");
+  }
+}
+
+/** Lexi mark for subtitle popup header. */
+function lexiMenuBrandImg() {
+  if (!hasChromeRuntime()) return "";
+  try {
+    const url = chrome.runtime.getURL("logo/lexicat_round_icon.png");
+    return (
+      '<img src="' +
+      escapeHtml(url) +
+      '" alt="" class="sniplex-brand-icon" width="22" height="22" decoding="async" draggable="false" />'
+    );
+  } catch {
+    return "";
   }
 }
 
@@ -1790,6 +2001,8 @@ function sentenceForWord(captionText, word) {
   const wl = w.toLowerCase();
   for (const s of sentences) if (s.toLowerCase().includes(wl)) return s;
 
+  for (const s of sentences) if (findFocusWordIndex(s, w) >= 0) return s;
+
   return sentences[0] || captionText;
 }
 
@@ -1925,7 +2138,7 @@ function mergeRollingCaptionTexts(chronological) {
  * Richer subtitle line for Lexi only: combine recent on-screen cues (already in memory).
  * No extra API latency; caps length to keep Lexi token cost bounded.
  */
-function expandCaptionContextFromHistory(immediateText, nowT) {
+function expandCaptionContextFromHistory(immediateText, nowT, focusWord) {
   const im = normalizeSpaces(immediateText || "");
   if (typeof nowT !== "number" || Number.isNaN(nowT)) return im;
 
@@ -1955,9 +2168,21 @@ function expandCaptionContextFromHistory(immediateText, nowT) {
   if (!out) out = im;
 
   if (out.length > LEXI_CONTEXT_MAX_CHARS) {
-    out = out.slice(-LEXI_CONTEXT_MAX_CHARS);
-    const sp = out.indexOf(" ");
-    if (sp > 0 && sp < 28) out = out.slice(sp + 1);
+    const w = normalizeSpaces(focusWord || "");
+    const idx = w ? findFocusWordIndex(out, w) : -1;
+    if (idx >= 0) {
+      const half = Math.floor(LEXI_CONTEXT_MAX_CHARS / 2);
+      let start = Math.max(0, idx - half);
+      let end = Math.min(out.length, start + LEXI_CONTEXT_MAX_CHARS);
+      if (end - start < LEXI_CONTEXT_MAX_CHARS) start = Math.max(0, end - LEXI_CONTEXT_MAX_CHARS);
+      out = out.slice(start, end);
+      const sp = out.indexOf(" ");
+      if (start > 0 && sp > 0 && sp < 28) out = out.slice(sp + 1);
+    } else {
+      out = out.slice(-LEXI_CONTEXT_MAX_CHARS);
+      const sp = out.indexOf(" ");
+      if (sp > 0 && sp < 28) out = out.slice(sp + 1);
+    }
   }
   return normalizeSpaces(out) || im;
 }
@@ -1987,6 +2212,18 @@ function requestTranslation(text, cb) {
 
   safeSendMessage({ type: "TRANSLATE_REQUEST", text: clean }, (resp) =>
     cb?.(resp),
+  );
+}
+
+function requestContextWordTranslation({ sentence, word }, cb) {
+  const cleanSentence = normalizeSpaces(sentence);
+  const cleanWord = normalizeSpaces(word);
+  if (!cleanSentence || !cleanWord) {
+    return cb?.({ ok: false, error: "Need word and sentence context." });
+  }
+  safeSendMessage(
+    { type: "CONTEXT_WORD_TRANSLATE_REQUEST", sentence: cleanSentence, word: cleanWord },
+    (resp) => cb?.(resp),
   );
 }
 
@@ -2110,7 +2347,7 @@ function openMenu(anchorEl, word, captionText) {
   const nowT = typeof captionTime === "number" ? captionTime : getVideoTimeSeconds();
   const tEnd = typeof nowT === "number" ? nowT : null;
 
-  const expandedCaption = expandCaptionContextFromHistory(cleanCaption, nowT);
+  const expandedCaption = expandCaptionContextFromHistory(cleanCaption, nowT, word);
   const sentenceForTranslate =
     normalizeSpaces(sentenceForWord(expandedCaption, word)) ||
     normalizeSpaces(expandedCaption) ||
@@ -2146,7 +2383,7 @@ function openMenu(anchorEl, word, captionText) {
     menu.className = "sniplex-menu";
     menu.innerHTML = `
         <div class="sniplex-menu-head">
-          <span class="sniplex-brand" lang="en"><span class="sniplex-brand-a">Lexi</span><span class="sniplex-brand-b">Bites</span></span>
+          <span class="sniplex-brand-lockup" lang="en">${lexiMenuBrandImg()}<span class="sniplex-brand"><span class="sniplex-brand-a">Lexi</span></span></span>
           <button class="sniplex-close" data-action="close" aria-label="Close">×</button>
         </div>
         <div class="sniplex-wordtitle">${escapeHtml(word)}</div>
@@ -2157,7 +2394,7 @@ function openMenu(anchorEl, word, captionText) {
           <div class="sniplex-line-translation" id="sniplex-translation-text"></div>
         </div>
         <div class="sniplex-row sniplex-row-single sniplex-row-save">
-          <button class="sniplex-btn" data-action="save-bite" type="button">${lexiIconSvg("cookie")}<span>Save Word</span></button>
+          <button class="sniplex-btn" data-action="save-bite" type="button"><span>Save Word</span></button>
         </div>
         <div class="sniplex-row sniplex-row-lexi">
           <button class="sniplex-ask-lexi-link" type="button" data-action="ask-lexi" aria-label="Ask Lexi to explain context">
@@ -2193,7 +2430,11 @@ function openMenu(anchorEl, word, captionText) {
       wordTitleEl.style.textAlign = sourceIsRtl ? "right" : "left";
     }
     if (menuContextEl) {
-      menuContextEl.innerHTML = highlightFocusWordInContext(sentenceForTranslate, word);
+      let contextSnippet = excerptAroundFocusWord(sentenceForTranslate, word, 120);
+      if (findFocusWordIndex(contextSnippet, word) < 0 && lineContext) {
+        contextSnippet = excerptAroundFocusWord(lineContext, word, 120);
+      }
+      menuContextEl.innerHTML = highlightFocusWordInContext(contextSnippet, word);
       menuContextEl.style.direction = sourceIsRtl ? "rtl" : "ltr";
       menuContextEl.style.textAlign = sourceIsRtl ? "right" : "left";
     }
@@ -2213,8 +2454,8 @@ function openMenu(anchorEl, word, captionText) {
     let latestContextNote = "";
     let translatingFor = translateBase;
 
-    function setTranslation(text, wordTranslated) {
-      latestTranslation = text || "";
+    function setTranslation(text, wordTranslated, rawText, align) {
+      latestTranslation = rawText || text || "";
       if (!translationTextEl) return;
       const toShow = text || "(empty)";
       if (wordTranslated && text) {
@@ -2223,14 +2464,44 @@ function openMenu(anchorEl, word, captionText) {
           const wordEscaped = escapeHtml(wordTranslated).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
           const re = new RegExp("(" + wordEscaped + ")", "gi");
           const highlighted = escaped.replace(re, "<span class=\"sniplex-word-highlight\">$1</span>");
-          if (highlighted !== escaped) translationTextEl.innerHTML = highlighted;
-          else translationTextEl.textContent = toShow;
+          if (highlighted !== escaped) {
+            translationTextEl.innerHTML = highlighted;
+            return;
+          }
         } catch {
-          translationTextEl.textContent = toShow;
+          /* fall through to alignment / plain text */
         }
-      } else {
-        translationTextEl.textContent = toShow;
       }
+      if (
+        align &&
+        align.sourceSentence &&
+        align.sourceWord &&
+        align.fullTranslation &&
+        toShow &&
+        toShow !== "Translating…"
+      ) {
+        const span = highlightSpanForSourceWordInTarget(
+          align.sourceSentence,
+          align.fullTranslation,
+          align.sourceWord,
+        );
+        if (span) {
+          const local = mapGlobalSpanOntoSnippet(
+            toShow,
+            align.fullTranslation,
+            span,
+          );
+          if (local) {
+            translationTextEl.innerHTML = htmlWithHighlightRange(
+              toShow,
+              local.start,
+              local.end,
+            );
+            return;
+          }
+        }
+      }
+      translationTextEl.textContent = toShow;
     }
 
     function setWordLine(wordTranslated) {
@@ -2269,8 +2540,8 @@ function openMenu(anchorEl, word, captionText) {
         return;
       }
       const contextSentence = clean;
-      let sentenceTl = "";
       let wordTl = "";
+      let sentenceTl = "";
 
       function refreshLineWithHighlight() {
         if (!sentenceTl) return;
@@ -2279,27 +2550,60 @@ function openMenu(anchorEl, word, captionText) {
           (sentenceTl.toLowerCase().includes("translation failed") ||
             sentenceTl.toLowerCase().includes("isn’t available"));
         if (errLike) {
-          setTranslation(sentenceTl, null);
+          setTranslation(sentenceTl, null, sentenceTl);
           return;
         }
+        const translatedBase = stripCaptionMeta(sentenceTl) || "(empty)";
+        const srcForAlign = stripCaptionMeta(contextSentence) || "";
+        const wSrc = normalizeSpaces(word) || "";
+        const focusForSnippet = wordTl || wSrc || "";
+        let baseLine = excerptAroundFocusWord(translatedBase, focusForSnippet, 120);
+        const glossInTgt =
+          wordTl && findFocusWordIndex(translatedBase, wordTl) >= 0;
+        const snippetHasGloss =
+          wordTl && findFocusWordIndex(baseLine, wordTl) >= 0;
+        if (wSrc && !glossInTgt && !snippetHasGloss) {
+          baseLine = excerptAroundProportional(
+            translatedBase,
+            srcForAlign,
+            wSrc,
+            120,
+          );
+        } else if (wordTl && !glossInTgt && findFocusWordIndex(baseLine, focusForSnippet) < 0) {
+          baseLine = excerptAroundProportional(
+            translatedBase,
+            srcForAlign,
+            wSrc,
+            120,
+          );
+        }
         setTranslation(
-          stripCaptionMeta(sentenceTl) || "(empty)",
-          wordTl || null,
+          baseLine,
+          wordTl ? wordTl : normalizeSpaces(word) || null,
+          translatedBase,
+          {
+            sourceSentence: srcForAlign,
+            sourceWord: wSrc,
+            fullTranslation: translatedBase,
+          },
         );
       }
 
-      requestTranslation(normalizeSpaces(word), (wr) => {
-        if (wr?.ok && wr.translated) {
-          wordTl = wr.translated;
-          setWordLine(wordTl);
-        }
-        refreshLineWithHighlight();
-      });
+      requestContextWordTranslation(
+        { sentence: contextSentence, word: normalizeSpaces(word) },
+        (wr) => {
+          if (wr?.ok && wr.translated) {
+            wordTl = wr.translated;
+            setWordLine(wordTl);
+          }
+          refreshLineWithHighlight();
+        },
+      );
 
       requestTranslation(contextSentence, (resp) => {
         if (!resp?.ok) {
           sentenceTl = resp?.error || "Translation failed.";
-          setTranslation(sentenceTl, null);
+          setTranslation(sentenceTl, null, sentenceTl);
           return;
         }
         sentenceTl = stripCaptionMeta(resp.translated) || "";

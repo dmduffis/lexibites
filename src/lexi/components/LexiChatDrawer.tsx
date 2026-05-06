@@ -28,7 +28,19 @@ type Props = {
   /** Shown as a slim context strip above the composer (e.g. subtitle line). */
   composerContext?: string | null;
   onClearComposerContext?: () => void;
+  /** Chrome extension: Google OAuth from the drawer (via background `chrome.identity`). */
+  onGoogleSignIn?: () => void;
+  googleSignInBusy?: boolean;
+  /** Open Lexi web `/login` (magic link + Google) in a new tab. */
+  onOpenWebSignIn?: () => void;
 };
+
+function looksLikeAuthError(error: string | null): boolean {
+  if (!error?.trim()) return false;
+  return /\bsign\s*in\b|\bsign\s*up\b|log\s*in|not authenticated|unauthor|jwt|oauth|session expired|must log|permission denied/i.test(
+    error,
+  );
+}
 
 export function LexiChatDrawer({
   open,
@@ -48,7 +60,17 @@ export function LexiChatDrawer({
   inputPlaceholder,
   composerContext,
   onClearComposerContext,
+  onGoogleSignIn,
+  googleSignInBusy = false,
+  onOpenWebSignIn,
 }: Props) {
+  const showInlineAuthHelp = Boolean(
+    inputLocked &&
+      onGoogleSignIn &&
+      error &&
+      looksLikeAuthError(error),
+  );
+
   return (
     <>
       <aside
@@ -81,6 +103,32 @@ export function LexiChatDrawer({
         </header>
         <ChatMessageList messages={messages} thinking={thinking} />
         <footer className="lexi-chat-foot">
+          {showInlineAuthHelp ? (
+            <div className="lexi-auth-notice" role="status" aria-live="polite">
+              <p className="lexi-auth-notice-title">Sign in required</p>
+              <p className="lexi-auth-notice-copy">
+                Continue with Google here (quick), open the Lexi extension popup for email &
+                password, or use the browser page for magic link + Google.
+              </p>
+              <button
+                type="button"
+                className="lexi-auth-google-btn"
+                disabled={googleSignInBusy}
+                onClick={onGoogleSignIn}
+              >
+                {googleSignInBusy ? "Connecting…" : "Continue with Google"}
+              </button>
+              {onOpenWebSignIn ? (
+                <button
+                  type="button"
+                  className="lexi-auth-web-btn"
+                  onClick={onOpenWebSignIn}
+                >
+                  Sign in in browser (magic link)
+                </button>
+              ) : null}
+            </div>
+          ) : null}
           {error ? <div className="lexi-chat-error">{error}</div> : null}
           <p className="lexi-chat-foot-hints" aria-hidden="true">
             <span>↑↓</span> suggestions · <span>Enter</span> send ·{" "}
