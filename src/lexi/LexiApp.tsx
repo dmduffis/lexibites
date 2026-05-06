@@ -6,7 +6,7 @@ import {
 } from "../lib/extensionGoogleSignIn";
 import {
   getSupabaseClient,
-  getWebAppLoginPageUrl,
+  getWebAppLoginPageUrlWithReturn,
   isSupabaseConfigured,
 } from "../lib/supabase";
 import {
@@ -331,7 +331,11 @@ export default function LexiApp() {
   }, [runBootstrap]);
 
   const handleOpenWebSignIn = useCallback(() => {
-    openUrlInNewExtensionTab(getWebAppLoginPageUrl());
+    const href =
+      typeof window !== "undefined" && window.location?.href
+        ? window.location.href
+        : "";
+    openUrlInNewExtensionTab(getWebAppLoginPageUrlWithReturn(href || null));
   }, []);
 
   useEffect(() => {

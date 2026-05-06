@@ -6,6 +6,17 @@
 
 export type GoogleSignInResult = { ok: boolean; error?: string };
 
+function mapChromeGoogleOAuthMessage(raw: string): string {
+  const t = raw.trim();
+  if (/did not approve access/i.test(t)) {
+    return "Google sign-in was cancelled.";
+  }
+  if (/access.*was denied/i.test(t)) {
+    return "Google sign-in was cancelled.";
+  }
+  return t;
+}
+
 /** Open a URL in a new browser tab (MV3: routed through the service worker). */
 export function openUrlInNewExtensionTab(url: string): void {
   const u = (url || "").trim();
@@ -34,7 +45,9 @@ export async function signInWithGoogleExtension(): Promise<GoogleSignInResult> {
           if (chrome.runtime.lastError) {
             resolve({
               ok: false,
-              error: chrome.runtime.lastError.message || "Sign-in failed.",
+              error: mapChromeGoogleOAuthMessage(
+                chrome.runtime.lastError.message || "Sign-in failed.",
+              ),
             });
             return;
           }
@@ -47,7 +60,7 @@ export async function signInWithGoogleExtension(): Promise<GoogleSignInResult> {
             ok: false,
             error:
               typeof r?.error === "string" && r.error.trim()
-                ? r.error
+                ? mapChromeGoogleOAuthMessage(r.error)
                 : "Google sign-in failed.",
           });
         },

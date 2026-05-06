@@ -40,11 +40,11 @@ export function isSupabaseConfigured(): boolean {
 }
 
 /** Production page opened from email confirmation links (override in env for forks). */
-export const DEFAULT_AUTH_EMAIL_REDIRECT = "https://lexibites.netlify.app";
+export const DEFAULT_AUTH_EMAIL_REDIRECT = "https://lexibites.vercel.app";
 
 /**
  * Confirmation / magic-link `redirect_to` target (HTTPS page you host).
- * Defaults to lexibites.netlify.app; set `VITE_SUPABASE_AUTH_REDIRECT_URL` to override.
+ * Defaults to lexibites.vercel.app; set `VITE_SUPABASE_AUTH_REDIRECT_URL` to override.
  * Add the exact URL under Supabase → Authentication → URL Configuration → Redirect URLs.
  */
 export function getAuthEmailRedirectTo(): string {
@@ -81,13 +81,35 @@ export function getWebAppLoginPageUrl(): string {
   if (raw) {
     try {
       const u = new URL(raw);
-      if (u.protocol === "https:" || u.protocol === "http:") return u.href;
+      if (u.protocol !== "https:" && u.protocol !== "http:") throw new Error();
+      const path = u.pathname.replace(/\/$/, "") || "/";
+      if (path === "/") {
+        return `${u.origin}/login`;
+      }
+      return u.href;
     } catch {
       /* fall through */
     }
   }
   const base = getAuthEmailRedirectTo().replace(/\/$/, "");
+  if (/\/login$/i.test(base)) return base;
   return `${base}/login`;
+}
+
+/** Same as {@link getWebAppLoginPageUrl} but adds `?next=` so the web app can return to a video tab after sign-in. */
+export function getWebAppLoginPageUrlWithReturn(
+  returnUrl: string | null | undefined,
+): string {
+  const base = getWebAppLoginPageUrl();
+  const ret = (returnUrl ?? "").trim();
+  if (!ret) return base;
+  try {
+    const u = new URL(base);
+    u.searchParams.set("next", ret);
+    return u.href;
+  } catch {
+    return base;
+  }
 }
 
 /**

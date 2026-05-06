@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
+import { PostOAuthRedirect } from "@/components/auth/PostOAuthRedirect";
+import { implicitOAuthBootstrapInlineScript } from "@/lib/oauthImplicitBootstrap";
+import Script from "next/script";
 import "./globals.css";
 
 const inter = Inter({
@@ -28,7 +31,17 @@ export default function RootLayout({
           rel="stylesheet"
         />
       </head>
-      <body className="min-h-full flex flex-col font-sans">{children}</body>
+      <body className="min-h-full flex flex-col font-sans">
+        <Script
+          id="lexi-implicit-oauth-bootstrap"
+          strategy="beforeInteractive"
+          dangerouslySetInnerHTML={{
+            __html: implicitOAuthBootstrapInlineScript(),
+          }}
+        />
+        <PostOAuthRedirect />
+        {children}
+      </body>
     </html>
   );
 }

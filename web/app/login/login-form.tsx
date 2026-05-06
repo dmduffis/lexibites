@@ -1,26 +1,26 @@
 "use client";
 
 import { createClient } from "@/lib/supabase/client";
-import { useState } from "react";
+import { persistPostLoginNext } from "@/lib/postLoginNextClient";
+import { isAllowedExternalReturnUrl } from "@/lib/postLoginRedirect";
+import { useEffect, useState } from "react";
+
+/** Must match the page origin so the `next` cookie/sessionStorage apply to the OAuth return URL. */
+function oauthCallbackOrigin(): string {
+  return typeof window !== "undefined" ? window.location.origin : "";
+}
 
 type Props = {
   /** Post-login path (passed through `/auth/callback`). */
   nextPath: string;
+  /** True when `?next=` was present — prime cookie/storage as soon as the page loads (before Google redirect). */
+  primeReturnStorage?: boolean;
 };
 
-/** Magic-link target: on local dev always use the tab origin so `.env.local` can keep a prod `NEXT_PUBLIC_SITE_URL` for builds without hijacking OTP. */
-function otpRedirectOrigin(): string {
-  const { hostname, origin } = window.location;
-  const localHost =
-    hostname === "localhost" ||
-    hostname === "127.0.0.1" ||
-    hostname === "[::1]";
-  if (localHost) return origin;
-  const fromEnv = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/$/, "") ?? "";
-  return fromEnv || origin;
-}
-
-export function LoginForm({ nextPath }: Props) {
+export function LoginForm({
+  nextPath,
+  primeReturnStorage = false,
+}: Props) {
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">(
     "idle",
@@ -28,14 +28,28 @@ export function LoginForm({ nextPath }: Props) {
   const [message, setMessage] = useState<string | null>(null);
   const [googleBusy, setGoogleBusy] = useState(false);
 
+  useEffect(() => {
+    if (!primeReturnStorage) return;
+    const safe =
+      nextPath.startsWith("/") || isAllowedExternalReturnUrl(nextPath)
+        ? nextPath
+        : null;
+    if (safe) persistPostLoginNext(safe);
+  }, [primeReturnStorage, nextPath]);
+
   async function continueWithGoogle() {
     setGoogleBusy(true);
     setMessage(null);
     setStatus("idle");
     const supabase = createClient();
-    const next = encodeURIComponent(nextPath.startsWith("/") ? nextPath : "/dashboard");
-    const origin = otpRedirectOrigin();
+    const safeNext =
+      nextPath.startsWith("/") || isAllowedExternalReturnUrl(nextPath)
+        ? nextPath
+        : "/dashboard";
+    const next = encodeURIComponent(safeNext);
+    const origin = oauthCallbackOrigin();
     const redirectUrl = `${origin}/auth/callback?next=${next}`;
+    persistPostLoginNext(safeNext);
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
@@ -62,9 +76,14 @@ export function LoginForm({ nextPath }: Props) {
     setStatus("sending");
     setMessage(null);
     const supabase = createClient();
-    const next = encodeURIComponent(nextPath.startsWith("/") ? nextPath : "/dashboard");
-    const origin = otpRedirectOrigin();
+    const safeNext =
+      nextPath.startsWith("/") || isAllowedExternalReturnUrl(nextPath)
+        ? nextPath
+        : "/dashboard";
+    const next = encodeURIComponent(safeNext);
+    const origin = oauthCallbackOrigin();
     const redirectUrl = `${origin}/auth/callback?next=${next}`;
+    persistPostLoginNext(safeNext);
     const { error } = await supabase.auth.signInWithOtp({
       email: email.trim(),
       options: {
@@ -88,12 +107,7 @@ export function LoginForm({ nextPath }: Props) {
         disabled={googleBusy || status === "sending"}
         onClick={() => void continueWithGoogle()}
       >
-        <svg
-          width="18"
-          height="18"
-          viewBox="0 0 48 48"
-          aria-hidden
-        >
+        <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden>
           <path
             fill="#FFC107"
             d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"
@@ -120,58 +134,59 @@ export function LoginForm({ nextPath }: Props) {
         <span className="h-px flex-1 bg-subtle-ash" />
       </div>
 
-    <form
-      onSubmit={onSubmit}
-      className="flex w-full flex-col gap-4"
-    >
-      <label className="flex flex-col gap-2 text-[14px] font-medium leading-[1.43] tracking-[-0.406px] text-pitch-black">
-        Email
-        <input
-          type="email"
-          required
-          autoComplete="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          className="gm-input"
-          placeholder="you@example.com"
-        />
-      </label>
-      <button
-        type="submit"
-        disabled={status === "sending" || status === "sent"}
-        className="gm-btn-primary w-full sm:w-auto"
-      >
-        {status === "sending"
-          ? "Sending…"
-          : status === "sent"
-            ? "Link sent"
-            : "Email me a sign-in link"}
-      </button>
-      {message ? (
-        <div
-          className={
-            status === "error"
-              ? "text-[14px] leading-[1.43] text-red-700"
-              : "text-[14px] leading-[1.43] text-graphite-border"
-          }
+      <form onSubmit={onSubmit} className="flex w-full flex-col gap-4">
+        <label className="flex flex-col gap-2 text-[14px] font-medium leading-[1.43] tracking-[-0.406px] text-pitch-black">
+          Email
+          <input
+            type="email"
+            required
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className="gm-input"
+            placeholder="you@example.com"
+          />
+        </label>
+        <button
+          type="submit"
+          disabled={status === "sending" || status === "sent"}
+          className="gm-btn-primary w-full sm:w-auto"
         >
-          <p>{message}</p>
-          {status === "error" &&
-          /invalid api key/i.test(message) ? (
-            <p className="mt-3 text-[12px] leading-[1.5] text-red-800">
-              In <code className="font-mono">web/.env.local</code> (and Vercel),
-              set <code className="font-mono">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> (or
-              Vercel’s <code className="font-mono">NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY</code>) to
-              the <strong>publishable</strong> or <strong>anon (public)</strong> key
-              for the <em>same</em> project as{" "}
-              <code className="font-mono">NEXT_PUBLIC_SUPABASE_URL</code> (Supabase
-              → Project Settings → API / API Keys). No quotes, no line breaks. Restart{" "}
-              <code className="font-mono">npm run dev</code> after editing.
-            </p>
-          ) : null}
-        </div>
-      ) : null}
-    </form>
+          {status === "sending"
+            ? "Sending…"
+            : status === "sent"
+              ? "Link sent"
+              : "Email me a sign-in link"}
+        </button>
+        {message ? (
+          <div
+            className={
+              status === "error"
+                ? "text-[14px] leading-[1.43] text-red-700"
+                : "text-[14px] leading-[1.43] text-graphite-border"
+            }
+          >
+            <p>{message}</p>
+            {status === "error" && /invalid api key/i.test(message) ? (
+              <p className="mt-3 text-[12px] leading-[1.5] text-red-800">
+                In <code className="font-mono">web/.env.local</code> (and
+                Vercel), set{" "}
+                <code className="font-mono">NEXT_PUBLIC_SUPABASE_ANON_KEY</code>{" "}
+                (or Vercel’s{" "}
+                <code className="font-mono">
+                  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+                </code>
+                ) to the <strong>publishable</strong> or{" "}
+                <strong>anon (public)</strong> key for the <em>same</em> project
+                as <code className="font-mono">NEXT_PUBLIC_SUPABASE_URL</code>{" "}
+                (Supabase → Project Settings → API / API Keys). No quotes, no
+                line breaks. Restart{" "}
+                <code className="font-mono">npm run dev</code> after editing.
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+      </form>
     </div>
   );
 }

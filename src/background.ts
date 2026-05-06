@@ -541,24 +541,49 @@ async function googleOAuthSignIn(): Promise<{ ok: boolean; error?: string }> {
       { url, interactive: true },
       async (responseUrl) => {
         if (chrome.runtime.lastError) {
+          const raw = chrome.runtime.lastError.message || "";
+          const friendly =
+            /did not approve access/i.test(raw) ||
+            /access.*was denied/i.test(raw)
+              ? "Google sign-in was cancelled."
+              : raw || "Sign-in was cancelled or failed.";
           resolve({
             ok: false,
-            error:
-              chrome.runtime.lastError.message ||
-              "Sign-in was cancelled or failed.",
+            error: friendly,
           });
           return;
         }
         if (!responseUrl) {
-          resolve({ ok: false, error: "Sign-in was cancelled." });
+          resolve({ ok: false, error: "Google sign-in was cancelled." });
           return;
+        }
+
+        try {
+          const u = new URL(responseUrl);
+          const denied = u.searchParams.get("error");
+          if (
+            denied === "access_denied" ||
+            denied === "authorization_denied"
+          ) {
+            resolve({ ok: false, error: "Google sign-in was cancelled." });
+            return;
+          }
+        } catch {
+          /* ignore malformed redirect */
         }
 
         const { error: sessionError } =
           await sb.auth.exchangeCodeForSession(responseUrl);
 
         if (sessionError) {
-          resolve({ ok: false, error: sessionError.message });
+          const msg = sessionError.message.trim();
+          const friendly =
+            /did not approve access/i.test(msg) ||
+            /access_denied/i.test(msg) ||
+            /access.*denied/i.test(msg)
+              ? "Google sign-in was cancelled."
+              : msg;
+          resolve({ ok: false, error: friendly });
           return;
         }
         resolve({ ok: true });
@@ -580,7 +605,7 @@ async function flushPendingCloudSyncFromQueue() {
   });
 }
 
-chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   void (async () => {
     try {
       const settings = await getSettings();
@@ -721,7 +746,19 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
       }
 
       if (msg?.type === "LEXIBITES_GOOGLE_SIGN_IN") {
+        const tabId = sender.tab?.id;
+        const windowId = sender.tab?.windowId;
         const result = await googleOAuthSignIn();
+        if (result.ok && typeof tabId === "number") {
+          try {
+            if (typeof windowId === "number") {
+              await chrome.windows.update(windowId, { focused: true });
+            }
+            await chrome.tabs.update(tabId, { active: true });
+          } catch (e) {
+            console.warn("[LexiBites] focus watch tab after Google sign-in", e);
+          }
+        }
         sendResponse(result);
         return;
       }
