@@ -313,7 +313,7 @@ export default function LexiApp() {
     if (!isSupabaseConfigured()) return;
     setGoogleAuthBusy(true);
     setError(null);
-    const r = await signInWithGoogleExtension();
+    const r = await signInWithGoogleExtension(window.location.href);
     if (!r.ok) {
       setGoogleAuthBusy(false);
       setError(r.error ?? "Google sign-in failed.");

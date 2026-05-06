@@ -8,6 +8,7 @@ import {
   isCloudSyncRetryableError,
   type QueuedCloudBite,
 } from "./lib/cloudSyncQueue";
+import { friendlyChromeIdentityOAuthError } from "./lib/chromeGoogleOAuthErrors";
 import {
   extractYoutubeVideoId,
   getPersistedAccessTokenForRpc,
@@ -494,11 +495,77 @@ function queuedPayloadFromBiteItem(
 }
 
 /**
- * Google OAuth in the service worker: Supabase returns an authorize URL; Chrome opens it and
- * returns the extension redirect URL carrying `?code=` for PKCE exchange.
+ * Google OAuth in the service worker: Supabase returns an authorize URL; we open it in a
+ * normal browser tab (not `launchWebAuthFlow`), watch for the redirect to
+ * `chrome.identity.getRedirectURL()`, then PKCE exchange.
+ *
+ * `launchWebAuthFlow` often fails with “Authorization page could not be loaded” when Chrome’s
+ * auth surface blocks Google; a regular tab behaves like normal browsing.
+ *
  * Add `chrome.identity.getRedirectURL()` to Supabase → Authentication → Redirect URLs.
  */
-async function googleOAuthSignIn(): Promise<{ ok: boolean; error?: string }> {
+function isWatchReturnUrl(url: string): boolean {
+  try {
+    const u = new URL(url);
+    if (u.protocol !== "https:" && u.protocol !== "http:") return false;
+    const h = u.hostname.toLowerCase();
+    return (
+      h === "youtu.be" ||
+      h === "youtube.com" ||
+      h.endsWith(".youtube.com") ||
+      h === "netflix.com" ||
+      h.endsWith(".netflix.com")
+    );
+  } catch {
+    return false;
+  }
+}
+
+function urlsAreEquivalent(a: string, b: string): boolean {
+  try {
+    return new URL(a).href === new URL(b).href;
+  } catch {
+    return false;
+  }
+}
+
+async function focusWatchTabAfterGoogleSignIn(opts: {
+  watchTabId?: number;
+  watchWindowId?: number;
+  returnUrl?: string;
+}): Promise<void> {
+  const { watchTabId, watchWindowId, returnUrl } = opts;
+  if (typeof watchTabId !== "number") return;
+  try {
+    if (typeof watchWindowId === "number") {
+      await chrome.windows.update(watchWindowId, { focused: true });
+    }
+    const raw = (returnUrl ?? "").trim();
+    const target = raw && isWatchReturnUrl(raw) ? raw : undefined;
+    if (target) {
+      try {
+        const tab = await chrome.tabs.get(watchTabId);
+        const current = tab.url ?? "";
+        if (!urlsAreEquivalent(current, target)) {
+          await chrome.tabs.update(watchTabId, { active: true, url: target });
+          return;
+        }
+      } catch {
+        await chrome.tabs.update(watchTabId, { active: true, url: target });
+        return;
+      }
+    }
+    await chrome.tabs.update(watchTabId, { active: true });
+  } catch (e) {
+    console.warn("[LexiBites] focus watch tab after Google sign-in", e);
+  }
+}
+
+async function googleOAuthSignIn(opts: {
+  watchTabId?: number;
+  watchWindowId?: number;
+  returnUrl?: string;
+} = {}): Promise<{ ok: boolean; error?: string }> {
   if (!isSupabaseConfigured()) {
     return { ok: false, error: "Supabase is not configured in this build." };
   }
@@ -506,6 +573,7 @@ async function googleOAuthSignIn(): Promise<{ ok: boolean; error?: string }> {
   if (!sb) {
     return { ok: false, error: "Could not create Supabase client." };
   }
+  const authClient = sb;
 
   const redirectTo =
     typeof chrome.identity?.getRedirectURL === "function"
@@ -519,7 +587,14 @@ async function googleOAuthSignIn(): Promise<{ ok: boolean; error?: string }> {
     };
   }
 
-  const { data, error } = await sb.auth.signInWithOAuth({
+  let redirectOrigin: string;
+  try {
+    redirectOrigin = new URL(redirectTo).origin;
+  } catch {
+    return { ok: false, error: "Invalid Chrome OAuth redirect URL." };
+  }
+
+  const { data, error } = await authClient.auth.signInWithOAuth({
     provider: "google",
     options: {
       redirectTo,
@@ -531,64 +606,99 @@ async function googleOAuthSignIn(): Promise<{ ok: boolean; error?: string }> {
     return { ok: false, error: error.message };
   }
 
-  const url = data?.url;
-  if (!url) {
+  const authPageUrl = data?.url;
+  if (!authPageUrl) {
     return { ok: false, error: "No OAuth URL returned from Supabase." };
   }
 
   return await new Promise((resolve) => {
-    chrome.identity.launchWebAuthFlow(
-      { url, interactive: true },
-      async (responseUrl) => {
-        if (chrome.runtime.lastError) {
-          const raw = chrome.runtime.lastError.message || "";
-          const friendly =
-            /did not approve access/i.test(raw) ||
-            /access.*was denied/i.test(raw)
-              ? "Google sign-in was cancelled."
-              : raw || "Sign-in was cancelled or failed.";
-          resolve({
+    let settled = false;
+    function finish(out: { ok: boolean; error?: string }) {
+      if (settled) return;
+      settled = true;
+      resolve(out);
+    }
+
+    chrome.tabs.create({ url: authPageUrl, active: true }, (tab) => {
+      const tabId = tab?.id;
+      if (!tabId) {
+        finish({ ok: false, error: "Could not open sign-in tab." });
+        return;
+      }
+
+      const timeoutId = setTimeout(() => {
+        cleanup();
+        chrome.tabs.remove(tabId).catch(() => {});
+        finish({ ok: false, error: "Google sign-in timed out." });
+      }, 5 * 60 * 1000);
+
+      function cleanup() {
+        clearTimeout(timeoutId);
+        chrome.tabs.onUpdated.removeListener(onUpdated);
+        chrome.tabs.onRemoved.removeListener(onRemoved);
+      }
+
+      function onRemoved(removedId: number) {
+        if (removedId !== tabId) return;
+        cleanup();
+        finish({ ok: false, error: "Google sign-in was cancelled." });
+      }
+
+      async function onUpdated(
+        updatedTabId: number,
+        info: { url?: string },
+      ) {
+        if (updatedTabId !== tabId || !info.url) return;
+        const tabUrl = info.url;
+
+        let parsed: URL;
+        try {
+          parsed = new URL(tabUrl);
+        } catch {
+          return;
+        }
+
+        if (parsed.origin !== redirectOrigin) return;
+
+        const denied = parsed.searchParams.get("error");
+        if (
+          denied === "access_denied" ||
+          denied === "authorization_denied"
+        ) {
+          cleanup();
+          chrome.tabs.remove(tabId).catch(() => {});
+          finish({ ok: false, error: "Google sign-in was cancelled." });
+          return;
+        }
+
+        const codeInHash = parsed.hash
+          ? new URLSearchParams(parsed.hash.replace(/^#/, "")).get("code")
+          : null;
+        const code = parsed.searchParams.get("code") ?? codeInHash;
+        if (!code) return;
+
+        cleanup();
+        chrome.tabs.remove(tabId).catch(() => {});
+
+        const { error: sessionError } =
+          await authClient.auth.exchangeCodeForSession(tabUrl);
+
+        if (sessionError) {
+          finish({
             ok: false,
-            error: friendly,
+            error: friendlyChromeIdentityOAuthError(
+              sessionError.message.trim(),
+            ),
           });
           return;
         }
-        if (!responseUrl) {
-          resolve({ ok: false, error: "Google sign-in was cancelled." });
-          return;
-        }
+        await focusWatchTabAfterGoogleSignIn(opts);
+        finish({ ok: true });
+      }
 
-        try {
-          const u = new URL(responseUrl);
-          const denied = u.searchParams.get("error");
-          if (
-            denied === "access_denied" ||
-            denied === "authorization_denied"
-          ) {
-            resolve({ ok: false, error: "Google sign-in was cancelled." });
-            return;
-          }
-        } catch {
-          /* ignore malformed redirect */
-        }
-
-        const { error: sessionError } =
-          await sb.auth.exchangeCodeForSession(responseUrl);
-
-        if (sessionError) {
-          const msg = sessionError.message.trim();
-          const friendly =
-            /did not approve access/i.test(msg) ||
-            /access_denied/i.test(msg) ||
-            /access.*denied/i.test(msg)
-              ? "Google sign-in was cancelled."
-              : msg;
-          resolve({ ok: false, error: friendly });
-          return;
-        }
-        resolve({ ok: true });
-      },
-    );
+      chrome.tabs.onUpdated.addListener(onUpdated);
+      chrome.tabs.onRemoved.addListener(onRemoved);
+    });
   });
 }
 
@@ -748,17 +858,15 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       if (msg?.type === "LEXIBITES_GOOGLE_SIGN_IN") {
         const tabId = sender.tab?.id;
         const windowId = sender.tab?.windowId;
-        const result = await googleOAuthSignIn();
-        if (result.ok && typeof tabId === "number") {
-          try {
-            if (typeof windowId === "number") {
-              await chrome.windows.update(windowId, { focused: true });
-            }
-            await chrome.tabs.update(tabId, { active: true });
-          } catch (e) {
-            console.warn("[LexiBites] focus watch tab after Google sign-in", e);
-          }
-        }
+        const returnUrl =
+          typeof (msg as { returnUrl?: unknown }).returnUrl === "string"
+            ? (msg as { returnUrl: string }).returnUrl.trim()
+            : "";
+        const result = await googleOAuthSignIn({
+          watchTabId: typeof tabId === "number" ? tabId : undefined,
+          watchWindowId: typeof windowId === "number" ? windowId : undefined,
+          returnUrl: returnUrl || undefined,
+        });
         sendResponse(result);
         return;
       }

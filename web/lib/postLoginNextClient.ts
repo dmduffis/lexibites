@@ -1,6 +1,9 @@
 "use client";
 
-import { POST_LOGIN_NEXT_COOKIE } from "@/lib/postLoginRedirect";
+import {
+  POST_LOGIN_NEXT_COOKIE,
+  isAllowedExternalReturnUrl,
+} from "@/lib/postLoginRedirect";
 
 /** Survives OAuth round-trips when sessionStorage is unavailable (e.g. isolated partitions). */
 const LS_KEY = `${POST_LOGIN_NEXT_COOKIE}_ttl`;
@@ -58,20 +61,60 @@ function readLocalStorageNext(): string | null {
   return null;
 }
 
-export function readPostLoginNext(): string | null {
-  if (typeof window === "undefined") return null;
+/** Prefer real watch URLs over stale `/dashboard` left in sessionStorage from older tabs or flows. */
+function rankRawPostLoginNext(raw: string): number {
+  const t = raw.trim();
+  if (!t) return -1;
+  if (isAllowedExternalReturnUrl(t)) return 100;
+  if (t.startsWith("/") && !t.startsWith("//")) {
+    if (t.includes("..") || t.startsWith("/login")) return -1;
+    return t === "/dashboard" ? 1 : 40;
+  }
+  return -1;
+}
+
+function gatherPostLoginNextCandidates(): string[] {
+  const out: string[] = [];
+  if (typeof window === "undefined") return out;
   try {
-    const fromSession = sessionStorage.getItem(POST_LOGIN_NEXT_COOKIE)?.trim();
-    if (fromSession) return fromSession;
+    const s = sessionStorage.getItem(POST_LOGIN_NEXT_COOKIE)?.trim();
+    if (s) out.push(s);
   } catch {
     /* ignore */
   }
   const fromLs = readLocalStorageNext();
-  if (fromLs) return fromLs;
-  if (typeof document === "undefined") return null;
-  const escaped = POST_LOGIN_NEXT_COOKIE.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const m = document.cookie.match(new RegExp(`(?:^|; )${escaped}=([^;]*)`));
-  return m?.[1] ? decodeURIComponent(m[1]) : null;
+  if (fromLs) out.push(fromLs);
+  if (typeof document !== "undefined") {
+    const escaped = POST_LOGIN_NEXT_COOKIE.replace(
+      /[.*+?^${}()|[\]\\]/g,
+      "\\$&",
+    );
+    const m = document.cookie.match(new RegExp(`(?:^|; )${escaped}=([^;]*)`));
+    const c = m?.[1] ? decodeURIComponent(m[1]).trim() : null;
+    if (c) out.push(c);
+  }
+  return out;
+}
+
+function pickBestPostLoginNextCandidate(candidates: string[]): string | null {
+  const uniq = [...new Set(candidates.map((x) => x.trim()).filter(Boolean))];
+  if (uniq.length === 0) return null;
+  uniq.sort((a, b) => rankRawPostLoginNext(b) - rankRawPostLoginNext(a));
+  const top = uniq[0];
+  return rankRawPostLoginNext(top) > 0 ? top : null;
+}
+
+/**
+ * Merge cookie / storage values (and optional `?next=` from the URL when callers pass it in).
+ * Avoid trusting sessionStorage alone — it often retains `/dashboard` and hides the video URL in the cookie.
+ */
+export function readPostLoginNext(urlQueryNext?: string | null): string | null {
+  if (typeof window === "undefined") return null;
+  const extras = urlQueryNext?.trim() ? [urlQueryNext.trim()] : [];
+  return pickBestPostLoginNextCandidate([
+    ...extras,
+    ...gatherPostLoginNextCandidates(),
+  ]);
 }
 
 export function clearPostLoginNext(): void {

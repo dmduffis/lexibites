@@ -47,7 +47,11 @@ export default function OAuthHashBridgePage() {
         return;
       }
 
-      const rawStored = readPostLoginNext();
+      const nextQuery =
+        typeof window !== "undefined"
+          ? new URLSearchParams(window.location.search).get("next")
+          : null;
+      const rawStored = readPostLoginNext(nextQuery);
       clearPostLoginNext();
 
       const nextParam = rawStored

@@ -45,7 +45,11 @@ function parseImplicitTokensFromHashManual(): {
 }
 
 function redirectToLoginOAuthCancelled() {
-  const rawStored = readPostLoginNext();
+  const nextQuery =
+    typeof window !== "undefined"
+      ? new URLSearchParams(window.location.search).get("next")
+      : null;
+  const rawStored = readPostLoginNext(nextQuery);
   clearPostLoginNext();
   const qs = new URLSearchParams({
     [OAUTH_CANCELLED_QUERY]: OAUTH_CANCELLED_VALUE,
@@ -109,7 +113,8 @@ export function PostOAuthRedirect() {
 
       if (!session) return;
 
-      const rawStored = readPostLoginNext();
+      const nextQuery = new URLSearchParams(window.location.search).get("next");
+      const rawStored = readPostLoginNext(nextQuery);
       clearPostLoginNext();
 
       const nextParam = rawStored

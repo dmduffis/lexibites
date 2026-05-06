@@ -1,21 +1,12 @@
 /**
  * Google OAuth for the MV3 extension: handled in the service worker via
- * `chrome.identity.launchWebAuthFlow` + Supabase PKCE (`exchangeCodeForSession`).
+ * Background opens Google OAuth in a **normal tab**, then PKCE `exchangeCodeForSession`.
  * Content scripts and the popup both call through `chrome.runtime.sendMessage`.
  */
 
-export type GoogleSignInResult = { ok: boolean; error?: string };
+import { friendlyChromeIdentityOAuthError } from "./chromeGoogleOAuthErrors";
 
-function mapChromeGoogleOAuthMessage(raw: string): string {
-  const t = raw.trim();
-  if (/did not approve access/i.test(t)) {
-    return "Google sign-in was cancelled.";
-  }
-  if (/access.*was denied/i.test(t)) {
-    return "Google sign-in was cancelled.";
-  }
-  return t;
-}
+export type GoogleSignInResult = { ok: boolean; error?: string };
 
 /** Open a URL in a new browser tab (MV3: routed through the service worker). */
 export function openUrlInNewExtensionTab(url: string): void {
@@ -36,16 +27,24 @@ export function openUrlInNewExtensionTab(url: string): void {
   }
 }
 
-export async function signInWithGoogleExtension(): Promise<GoogleSignInResult> {
+export async function signInWithGoogleExtension(
+  /** Watch page URL (e.g. YouTube / Netflix) so we can return there after OAuth. */
+  returnUrl?: string | null,
+): Promise<GoogleSignInResult> {
   return new Promise((resolve) => {
     try {
+      const trimmed =
+        typeof returnUrl === "string" ? returnUrl.trim() : "";
       chrome.runtime.sendMessage(
-        { type: "LEXIBITES_GOOGLE_SIGN_IN" },
+        {
+          type: "LEXIBITES_GOOGLE_SIGN_IN",
+          ...(trimmed ? { returnUrl: trimmed } : {}),
+        },
         (resp: unknown) => {
           if (chrome.runtime.lastError) {
             resolve({
               ok: false,
-              error: mapChromeGoogleOAuthMessage(
+              error: friendlyChromeIdentityOAuthError(
                 chrome.runtime.lastError.message || "Sign-in failed.",
               ),
             });
@@ -60,7 +59,7 @@ export async function signInWithGoogleExtension(): Promise<GoogleSignInResult> {
             ok: false,
             error:
               typeof r?.error === "string" && r.error.trim()
-                ? mapChromeGoogleOAuthMessage(r.error)
+                ? friendlyChromeIdentityOAuthError(r.error)
                 : "Google sign-in failed.",
           });
         },
