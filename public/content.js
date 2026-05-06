@@ -319,6 +319,37 @@ function stripCaptionMeta(text) {
     .trim();
 }
 
+/** Max chars stored with a saved word — keep one subtitle cue, not rolling multi-second merges. */
+const LEXI_SAVE_CONTEXT_MAX_CHARS = 260;
+
+/**
+ * Bilingual / merged captions sometimes inject English language names between script runs
+ * (e.g. "...Arabic...Portuguese..."); drop those tokens on clearly mixed-script lines only.
+ */
+function stripInterleavedEnglishLanguageLabels(text) {
+  const s = String(text || "").trim();
+  if (!s) return "";
+  if (!/[^\x00-\x7F]/.test(s)) return normalizeSpaces(s);
+  const LANG_TOKEN =
+    /\b(?:Arabic|Arabi|Portuguese|Brazilian|Spanish|Castilian|French|German|Italian|Japanese|Korean|Chinese|Mandarin|Cantonese|Hindi|Russian|Turkish|Polish|Dutch|Vietnamese|Thai|Indonesian|Malay|English|Hebrew|Urdu|Persian|Farsi)\b/gi;
+  return normalizeSpaces(s.replace(LANG_TOKEN, " "));
+}
+
+/** Context persisted on Save — single line/cue around the word, never expandCaption rollups. */
+function savedWordContextForSave(word, lineContext, cleanSentence, cleanCaption) {
+  const rawLine =
+    normalizeSpaces(lineContext) ||
+    normalizeSpaces(cleanSentence) ||
+    normalizeSpaces(cleanCaption);
+  const oneSentence =
+    normalizeSpaces(sentenceForWord(rawLine, word)) || rawLine;
+  let cleaned = stripCaptionMeta(oneSentence);
+  cleaned = stripInterleavedEnglishLanguageLabels(cleaned);
+  return normalizeSpaces(
+    excerptAroundFocusWord(cleaned, word, LEXI_SAVE_CONTEXT_MAX_CHARS),
+  );
+}
+
 function escapeHtml(s) {
   return String(s)
     .replaceAll("&", "&amp;")
@@ -2660,7 +2691,12 @@ function openMenu(anchorEl, word, captionText) {
       }
 
       if (action === "save-bite") {
-        const sentenceToSave = translatingFor || lineContext || cleanCaption;
+        const sentenceToSave = savedWordContextForSave(
+          word,
+          lineContext,
+          cleanSentence,
+          cleanCaption,
+        );
         const lang =
           (currentSettings && currentSettings.targetLang) || "en";
         const sourceLang =
