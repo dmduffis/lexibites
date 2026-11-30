@@ -1687,7 +1687,7 @@ function ensureYouTubeToggle() {
   root.setAttribute("role", "group");
   root.setAttribute(
     "aria-label",
-    "LexiBites — chat and clickable subtitles",
+    "Lexicat: chat and clickable subtitles",
   );
   root.innerHTML = `
     <span class="sniplex-yt-toggle-track">
@@ -2336,7 +2336,7 @@ function saveBite({
           if (resp && resp.syncQueued) {
             setTimeout(() => {
               lexiToast({
-                text: "Saved locally — sign in via LexiBites.",
+                text: "Saved locally. Sign in with Lexicat to sync.",
                 icon: "cookie",
               });
             }, LEXI_TOAST_MS + 350);

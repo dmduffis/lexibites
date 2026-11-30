@@ -116,7 +116,7 @@ export function DashboardShell({
               className="h-7 w-7 shrink-0 object-contain md:h-8 md:w-8"
               priority
             />
-            <span className="font-lexi text-[28px]">Lexi</span>
+            <span className="font-lexi text-[28px]">Lexicat</span>
           </Link>
           <button
             type="button"

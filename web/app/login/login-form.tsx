@@ -96,7 +96,7 @@ export function LoginForm({
       return;
     }
     setStatus("sent");
-    setMessage("Check your email for the Lexi sign-in link.");
+    setMessage("Check your email for the Lexicat sign-in link.");
   }
 
   return (
