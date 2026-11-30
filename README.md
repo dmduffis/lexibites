@@ -1,12 +1,22 @@
-# LexiBites
+# Lexicat
 
-LexiBites turns subtitles into bite-sized language moments. Save words with context, replay the exact moment, and build your language one bite at a time.
+Lexicat (formerly LexiBites) turns subtitles into bite-sized language moments. Save words with context, replay the exact moment, and build your language one bite at a time.
 
 ## What it does
 
 - **Bites**: Each saved item is a _bite_ — a focus word, the subtitle line around it, translations (word + full line when available), and a timestamp tied to the video.
 - **YouTube & Netflix**: Click words in subtitles to translate inline and save a bite without choosing “word vs sentence.”
 - **Library**: Open the extension popup to browse bites, replay moments, fine-tune timestamps, or export CSV.
+
+## Apps in this repo
+
+| Folder | What it is |
+| --- | --- |
+| `/` (root) | Chrome extension: click subtitle words on YouTube and Netflix, save bites, ask Lexi |
+| `web/` | Next.js site and dashboard |
+| `mobile/` | Expo (React Native) app: home, bites, Lexi chat, decks, prompts. See `mobile/README.md` |
+
+All three share the same Supabase project in `supabase/`.
 
 ## Development
 

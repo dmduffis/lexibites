@@ -44,7 +44,7 @@ export default function Home() {
               priority
             />
             <span className="font-lexi text-[32px] font-semibold leading-none tracking-[-0.02em] text-pitch-black sm:text-[36px]">
-              Lexi
+              Lexicat
             </span>
           </div>
           <h1 className="gm-heading-lg mt-0 w-full max-w-xl">

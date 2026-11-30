@@ -13,9 +13,9 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Lexi · language learning from subtitles",
+  title: "Lexicat: learn languages from what you watch",
   description:
-    "Sign in, manage saved words, and complete email magic links for the LexiBites extension.",
+    "Sign in, manage saved words, and complete email magic links for the Lexicat extension.",
 };
 
 export default function RootLayout({

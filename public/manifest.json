@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "LexiBites",
+  "name": "Lexicat",
   "description": "Turn subtitles into bite-sized language moments — save words with context and replay the exact moment. Ask Lexi AI icon by Magnific on Flaticon (flaticon.com).",
   "version": "0.2.0",
   "icons": {
@@ -10,7 +10,7 @@
     "128": "icons/icon-128.png"
   },
   "action": {
-    "default_title": "LexiBites",
+    "default_title": "Lexicat",
     "default_popup": "index.html",
     "default_icon": {
       "16": "icons/icon-16.png",
