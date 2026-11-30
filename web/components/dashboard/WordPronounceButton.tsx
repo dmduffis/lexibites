@@ -125,7 +125,7 @@ export function WordPronounceButton({
   }
 
   const btnClass = [
-    "inline-flex shrink-0 items-center justify-center rounded-full border border-graphite-border bg-light-linen p-1.5 text-graphite-border hover:bg-marketplace-gray hover:text-pitch-black disabled:pointer-events-none disabled:opacity-40",
+    "inline-flex shrink-0 items-center justify-center rounded-[10px] border border-line bg-surface p-1.5 text-ink-soft hover:bg-cobalt-tint hover:text-cobalt-deep disabled:pointer-events-none disabled:opacity-40",
     className,
   ]
     .filter(Boolean)

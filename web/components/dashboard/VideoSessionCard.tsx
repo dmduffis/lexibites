@@ -15,16 +15,10 @@ function timeAgo(iso: string) {
   return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
-const railAccents = [
-  "border-t-[3px] border-t-creator-pink",
-  "border-t-[3px] border-t-sunshine-yellow",
-  "border-t-[3px] border-t-lime-glow",
-] as const;
-
 type Props = {
   group: VideoWordGroup;
-  /** Rotates pink / yellow / lime top accent */
-  accentIndex: number;
+  /** Kept so callers can still pass a rotation index. Cards share one surface style. */
+  accentIndex?: number;
   /** `undefined` → 8 chips + “+N”. `null` → every word as a chip (watch history). */
   wordChipLimit?: number | null;
   /** Anchor id for deep links (e.g. watch page) */
@@ -40,7 +34,6 @@ type Props = {
  */
 export function VideoSessionCard({
   group,
-  accentIndex,
   wordChipLimit,
   id,
   metaExtra,
@@ -61,14 +54,14 @@ export function VideoSessionCard({
       className="flex h-full w-full min-w-0 max-w-full scroll-mt-8 flex-col"
     >
       <div
-        className={`gm-card flex h-full min-h-0 w-full max-w-full flex-col overflow-hidden ${railAccents[accentIndex % railAccents.length]}`}
+        className="gm-card flex h-full min-h-0 w-full max-w-full flex-col overflow-hidden"
       >
-        <div className="border-b border-graphite-border px-4 py-3">
+        <div className="border-b border-line px-4 py-3">
           <div className="flex min-w-0 items-center gap-3">
-            <h3 className="line-clamp-2 min-h-8 min-w-0 flex-1 text-left text-[15px] font-semibold leading-snug text-pitch-black">
+            <h3 className="line-clamp-2 min-h-8 min-w-0 flex-1 text-left font-display text-[16px] font-extrabold leading-snug text-ink">
               {group.displayTitle}
             </h3>
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-graphite-border bg-light-linen text-pitch-black">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-cobalt text-white">
               {group.platform === "youtube" ? (
                 <Tv className="h-5 w-5" strokeWidth={2} aria-hidden />
               ) : (
@@ -76,7 +69,7 @@ export function VideoSessionCard({
               )}
             </div>
           </div>
-          <div className="mt-2 overflow-hidden rounded-xl border border-graphite-border bg-marketplace-gray">
+          <div className="mt-2 overflow-hidden rounded-xl border border-line bg-muted">
             {ytThumb ? (
               <img
                 src={ytThumb}
@@ -85,7 +78,7 @@ export function VideoSessionCard({
                 loading="lazy"
               />
             ) : (
-              <div className="flex h-44 w-full items-center justify-center bg-marketplace-gray text-graphite-border">
+              <div className="flex h-44 w-full items-center justify-center bg-muted text-ink-soft">
                 {group.platform === "youtube" ? (
                   <Tv className="h-9 w-9" strokeWidth={1.8} aria-hidden />
                 ) : (
@@ -94,25 +87,26 @@ export function VideoSessionCard({
               </div>
             )}
           </div>
+          {metaExtra ? <div className="mt-2 min-w-0">{metaExtra}</div> : null}
         </div>
         <div className="flex flex-wrap gap-1.5 px-4 py-3">
           {chips.map((w) => (
             <span
               key={w.id}
-              className="rounded-full border border-subtle-ash bg-marketplace-gray px-2.5 py-1 text-[12px] font-medium text-pitch-black"
+              className="rounded-[10px] bg-cobalt-tint px-2.5 py-1 text-[12px] font-semibold text-cobalt-deep"
             >
               {w.word}
             </span>
           ))}
           {overflow > 0 ? (
-            <span className="rounded-full border border-subtle-ash bg-light-linen px-2.5 py-1 text-[12px] text-graphite-border">
+            <span className="rounded-[10px] bg-muted px-2.5 py-1 text-[12px] font-semibold text-ink-soft">
               +{overflow}
             </span>
           ) : null}
         </div>
         {footer ? (
-          <div className="mt-auto flex items-center justify-between gap-3 border-t border-graphite-border px-4 py-2">
-            <p className="text-[12px] text-graphite-border">
+          <div className="mt-auto flex items-center justify-between gap-3 border-t border-line px-4 py-2">
+            <p className="text-[12px] text-ink-soft">
               {group.words.length} words · {timeAgo(group.lastSavedAt)}
             </p>
             {footer}

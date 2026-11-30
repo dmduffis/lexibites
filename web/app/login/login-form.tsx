@@ -103,7 +103,7 @@ export function LoginForm({
     <div className="gm-card flex w-full max-w-sm flex-col gap-4 p-6">
       <button
         type="button"
-        className="gm-btn-outline-pill w-full justify-center gap-2 rounded-[var(--radius-buttons-primary)] px-6 py-3 text-[16px] font-medium"
+        className="gm-btn-outline-pill w-full justify-center gap-2 px-6 py-3 text-[15px]"
         disabled={googleBusy || status === "sending"}
         onClick={() => void continueWithGoogle()}
       >
@@ -128,14 +128,14 @@ export function LoginForm({
         {googleBusy ? "Redirecting…" : "Continue with Google"}
       </button>
 
-      <div className="flex items-center gap-3 text-[13px] text-graphite-border">
-        <span className="h-px flex-1 bg-subtle-ash" />
-        <span className="shrink-0 text-pitch-black/60">or use email</span>
-        <span className="h-px flex-1 bg-subtle-ash" />
+      <div className="flex items-center gap-3 text-[13px] text-ink-soft">
+        <span className="h-px flex-1 bg-line" />
+        <span className="shrink-0 text-ink-soft">or use email</span>
+        <span className="h-px flex-1 bg-line" />
       </div>
 
       <form onSubmit={onSubmit} className="flex w-full flex-col gap-4">
-        <label className="flex flex-col gap-2 text-[14px] font-medium leading-[1.43] tracking-[-0.406px] text-pitch-black">
+        <label className="flex flex-col gap-2 text-[14px] font-medium leading-[1.43] tracking-[-0.406px] text-ink">
           Email
           <input
             type="email"
@@ -162,13 +162,13 @@ export function LoginForm({
           <div
             className={
               status === "error"
-                ? "text-[14px] leading-[1.43] text-red-700"
-                : "text-[14px] leading-[1.43] text-graphite-border"
+                ? "text-[14px] leading-[1.43] text-coral"
+                : "text-[14px] leading-[1.43] text-ink-soft"
             }
           >
             <p>{message}</p>
             {status === "error" && /invalid api key/i.test(message) ? (
-              <p className="mt-3 text-[12px] leading-[1.5] text-red-800">
+              <p className="mt-3 text-[12px] leading-[1.5] text-coral-deep">
                 In <code className="font-mono">web/.env.local</code> (and
                 Vercel), set{" "}
                 <code className="font-mono">NEXT_PUBLIC_SUPABASE_ANON_KEY</code>{" "}

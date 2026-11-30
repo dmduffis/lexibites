@@ -97,7 +97,7 @@ export function CreateDeckModal({ open, onClose, savedWords }: Props) {
         <div className="mb-5 flex shrink-0 items-start justify-between gap-4">
           <h2
             id="create-deck-title"
-            className="text-[20px] font-bold leading-tight tracking-[-0.34px] text-pitch-black"
+            className="text-[20px] font-bold leading-tight tracking-[-0.34px] text-ink"
           >
             New deck
           </h2>
@@ -131,7 +131,7 @@ export function CreateDeckModal({ open, onClose, savedWords }: Props) {
             <span className="gm-label">Words (optional)</span>
             <div className="relative shrink-0">
               <Search
-                className="pointer-events-none absolute top-1/2 left-3 z-1 h-[18px] w-[18px] -translate-y-1/2 text-graphite-border"
+                className="pointer-events-none absolute top-1/2 left-3 z-1 h-[18px] w-[18px] -translate-y-1/2 text-ink-soft"
                 strokeWidth={2}
                 aria-hidden
               />
@@ -146,28 +146,28 @@ export function CreateDeckModal({ open, onClose, savedWords }: Props) {
               />
             </div>
             {!savedWords.length ? (
-              <p className="text-[14px] text-graphite-border">
+              <p className="text-[14px] text-ink-soft">
                 No saved words yet. You can add some after creating the deck.
               </p>
             ) : (
-              <ul className="gm-card mt-1 max-h-52 min-h-0 list-none space-y-0 divide-y divide-graphite-border overflow-y-auto p-0">
+              <ul className="gm-card mt-1 max-h-52 min-h-0 list-none space-y-0 divide-y divide-line overflow-y-auto p-0">
                 {filteredWords.map((w) => {
                   const checked = selected.has(w.id);
                   return (
                     <li key={w.id}>
-                      <label className="flex cursor-pointer items-start gap-3 px-3 py-2.5 text-left hover:bg-marketplace-gray/60">
+                      <label className="flex cursor-pointer items-start gap-3 px-3 py-2.5 text-left hover:bg-muted/60">
                         <input
                           type="checkbox"
                           checked={checked}
                           onChange={() => toggleId(w.id)}
                           disabled={pending}
-                          className="mt-0.5 h-4 w-4 shrink-0 rounded border-graphite-border"
+                          className="mt-0.5 h-4 w-4 shrink-0 rounded border-line"
                         />
                         <span className="min-w-0">
-                          <span className="block font-medium text-pitch-black">
+                          <span className="block font-medium text-ink">
                             {w.word}
                           </span>
-                          <span className="block truncate text-[13px] text-graphite-border">
+                          <span className="block truncate text-[13px] text-ink-soft">
                             {w.translation ?? "—"}
                           </span>
                         </span>
@@ -178,17 +178,17 @@ export function CreateDeckModal({ open, onClose, savedWords }: Props) {
               </ul>
             )}
             {savedWords.length > 0 && filteredWords.length === 0 ? (
-              <p className="text-[13px] text-graphite-border">No matches.</p>
+              <p className="text-[13px] text-ink-soft">No matches.</p>
             ) : null}
           </div>
 
           {err ? (
-            <p className="text-[14px] text-pitch-black" role="alert">
+            <p className="text-[14px] text-ink" role="alert">
               {err}
             </p>
           ) : null}
 
-          <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-graphite-border pt-4">
+          <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-line pt-4">
             <button
               type="button"
               className="gm-btn-outline-pill"

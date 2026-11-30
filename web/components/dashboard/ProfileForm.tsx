@@ -62,8 +62,8 @@ export function ProfileForm({
     <form onSubmit={onSubmit} className="gm-card max-w-xl space-y-8 p-6">
       <div>
         <label className="flex flex-col gap-2 text-[14px]">
-          <span className="font-medium text-pitch-black">Display name</span>
-          <span className="text-[13px] font-normal text-graphite-border">
+          <span className="font-medium text-ink">Display name</span>
+          <span className="text-[13px] font-normal text-ink-soft">
             We use the first word for greetings (e.g. &quot;Alex Kim&quot; → Alex).
           </span>
           <input
@@ -78,7 +78,7 @@ export function ProfileForm({
 
       <div>
         <label className="flex flex-col gap-2 text-[14px]">
-          <span className="font-medium text-pitch-black">Native language</span>
+          <span className="font-medium text-ink">Native language</span>
           <select
             className="gm-input"
             value={native}
@@ -94,17 +94,17 @@ export function ProfileForm({
       </div>
 
       <div>
-        <p className="text-[14px] font-medium text-pitch-black">
+        <p className="text-[14px] font-medium text-ink">
           Languages you&apos;re learning
         </p>
-        <p className="mt-1 text-[13px] text-graphite-border">
+        <p className="mt-1 text-[13px] text-ink-soft">
           Pick one or more. The first in your list is the primary target for Lexi
           hints (same as before when you only had one).
         </p>
         <ul className="mt-4 grid list-none gap-2 p-0 sm:grid-cols-2">
           {LANGUAGE_OPTIONS.map((o) => (
             <li key={o.code}>
-              <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-graphite-border px-3 py-2 text-[14px] hover:bg-marketplace-gray/60">
+              <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-line px-3 py-2 text-[14px] hover:bg-muted/60">
                 <input
                   type="checkbox"
                   checked={learning.includes(o.code)}
@@ -119,10 +119,10 @@ export function ProfileForm({
 
         {learning.length > 0 ? (
           <div className="mt-5">
-            <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-graphite-border">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-ink-soft">
               Order (primary first)
             </p>
-            <ol className="mt-2 list-decimal space-y-1 pl-5 text-[14px] text-pitch-black">
+            <ol className="mt-2 list-decimal space-y-1 pl-5 text-[14px] text-ink">
               {learning.map((code, i) => {
                 const label =
                   LANGUAGE_OPTIONS.find((o) => o.code === code)?.label ?? code;
@@ -157,8 +157,8 @@ export function ProfileForm({
         <p
           className={
             message.kind === "ok"
-              ? "text-[14px] text-pitch-black"
-              : "text-[14px] text-red-700"
+              ? "text-[14px] text-ink"
+              : "text-[14px] text-coral"
           }
         >
           {message.text}

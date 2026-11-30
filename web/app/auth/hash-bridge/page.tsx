@@ -66,8 +66,8 @@ export default function OAuthHashBridgePage() {
   }, []);
 
   return (
-    <div className="flex min-h-[60vh] flex-col items-center justify-center bg-light-linen px-6">
-      <p className="text-[16px] leading-[1.4] text-pitch-black">{message}</p>
+    <div className="flex min-h-[60vh] flex-col items-center justify-center bg-ground px-6">
+      <p className="text-[16px] leading-[1.4] text-ink">{message}</p>
     </div>
   );
 }

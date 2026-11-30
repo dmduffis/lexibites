@@ -43,7 +43,7 @@ export default async function DeckDetailPage({
 
   if (dwErr) {
     return (
-      <p className="border border-graphite-border bg-marketplace-gray px-4 py-3 text-[14px]">
+      <p className="border border-line bg-muted px-4 py-3 text-[14px]">
         Could not load deck words: {dwErr.message}
       </p>
     );
@@ -100,7 +100,7 @@ export default async function DeckDetailPage({
           <h1 className="gm-heading mt-2 text-[28px] leading-[1.2] sm:text-[36px]">
             {deck.name}
           </h1>
-          <p className="mt-1 text-[14px] text-graphite-border">
+          <p className="mt-1 text-[14px] text-ink-soft">
             Updated{" "}
             {new Date(deck.updated_at).toLocaleString(undefined, {
               dateStyle: "medium",
@@ -111,7 +111,7 @@ export default async function DeckDetailPage({
           <input type="hidden" name="deckId" value={id} />
           <button
             type="submit"
-            className="rounded-md border border-graphite-border bg-light-linen px-4 py-2 text-[14px] text-pitch-black hover:bg-marketplace-gray"
+            className="gm-btn-outline-pill text-coral-deep"
           >
             Delete deck
           </button>

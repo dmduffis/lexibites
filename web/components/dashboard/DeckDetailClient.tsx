@@ -56,25 +56,25 @@ export function DeckDetailClient({
       />
     <div className="space-y-12">
       <section>
-        <h2 className="text-[12px] font-semibold uppercase tracking-[0.08em] text-graphite-border">
+        <h2 className="text-[12px] font-semibold uppercase tracking-[0.08em] text-ink-soft">
           Words in deck ({members.length})
         </h2>
         {!members.length ? (
           <div className="gm-card mt-3 border-dashed px-4 py-8 text-left">
-            <p className="text-[14px] text-graphite-border">
+            <p className="text-[14px] text-ink-soft">
               Add words from your saves below.
             </p>
           </div>
         ) : (
-          <ul className="gm-card mt-4 divide-y divide-graphite-border p-0">
+          <ul className="gm-card mt-4 divide-y divide-line p-0">
             {members.map(({ deckWordId, word }) => (
               <li
                 key={deckWordId}
                 className="flex items-center justify-between gap-4 px-4 py-3"
               >
                 <div className="min-w-0">
-                  <p className="font-semibold text-pitch-black">{word.word}</p>
-                  <p className="truncate text-[14px] text-graphite-border">
+                  <p className="font-semibold text-ink">{word.word}</p>
+                  <p className="truncate text-[14px] text-ink-soft">
                     {word.translation ?? "-"}
                   </p>
                 </div>
@@ -83,7 +83,7 @@ export function DeckDetailClient({
                     type="button"
                     disabled={pending}
                     onClick={() => setEditing(word)}
-                    className="rounded-full border border-graphite-border bg-light-linen p-2 text-graphite-border hover:bg-marketplace-gray hover:text-pitch-black"
+                    className="rounded-[10px] border border-line bg-surface p-2 text-ink-soft hover:bg-cobalt-tint hover:text-cobalt-deep"
                     aria-label={`Edit ${word.word}`}
                   >
                     <Pencil size={18} aria-hidden />
@@ -92,7 +92,7 @@ export function DeckDetailClient({
                     type="button"
                     disabled={pending}
                     onClick={() => onRemove(deckWordId)}
-                    className="rounded-full border border-graphite-border bg-light-linen p-2 text-graphite-border hover:bg-marketplace-gray hover:text-pitch-black"
+                    className="rounded-[10px] border border-line bg-surface p-2 text-ink-soft hover:bg-cobalt-tint hover:text-cobalt-deep"
                     aria-label={`Remove ${word.word}`}
                   >
                     <Trash2 size={18} aria-hidden />
@@ -105,11 +105,11 @@ export function DeckDetailClient({
       </section>
 
       <section>
-        <h2 className="text-[12px] font-semibold uppercase tracking-[0.08em] text-graphite-border">
+        <h2 className="text-[12px] font-semibold uppercase tracking-[0.08em] text-ink-soft">
           Add from saved words
         </h2>
         {!available.length ? (
-          <p className="mt-3 text-[14px] text-graphite-border">
+          <p className="mt-3 text-[14px] text-ink-soft">
             All saved words are in this deck, or you haven&apos;t saved any yet.
           </p>
         ) : (
@@ -121,10 +121,10 @@ export function DeckDetailClient({
                     type="button"
                     disabled={pending}
                     onClick={() => onAdd(w.id)}
-                    className="flex w-full items-center justify-between rounded-md px-3 py-2.5 text-left text-[14px] transition hover:bg-marketplace-gray"
+                    className="flex w-full items-center justify-between rounded-md px-3 py-2.5 text-left text-[14px] transition hover:bg-muted"
                   >
-                    <span className="font-medium text-pitch-black">{w.word}</span>
-                    <span className="text-[12px] font-semibold underline decoration-graphite-border underline-offset-4">
+                    <span className="font-medium text-ink">{w.word}</span>
+                    <span className="text-[12px] font-semibold underline decoration-line-strong underline-offset-4">
                       Add
                     </span>
                   </button>

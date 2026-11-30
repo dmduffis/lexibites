@@ -186,7 +186,7 @@ export function WatchSessionClient({
         {youtubeVideoId ? (
           <div
             id="watch-session-player"
-            className="w-full min-w-0 max-w-full overflow-hidden rounded-2xl border-2 border-pitch-black bg-pitch-black"
+            className="w-full min-w-0 max-w-full overflow-hidden rounded-[18px] border border-line bg-ink"
           >
             <YoutubeSessionPlayer
               ref={ytPlayerRef}
@@ -199,7 +199,7 @@ export function WatchSessionClient({
         ) : (
           <div
             id="watch-session-player"
-            className="gm-card border-dashed px-5 py-8 text-left text-[14px] text-graphite-border"
+            className="gm-card border-dashed px-5 py-8 text-left text-[14px] text-ink-soft"
           >
             No inline preview for this source. Open the page below and seek by
             time if your player allows it.
@@ -207,15 +207,15 @@ export function WatchSessionClient({
         )}
 
         <section className="w-full min-w-0 max-w-full">
-          <h2 className="text-[16px] font-semibold text-pitch-black">
+          <h2 className="text-[16px] font-semibold text-ink">
             Words in this session
           </h2>
-          <p className="mt-1 text-[13px] text-graphite-border">
+          <p className="mt-1 text-[13px] text-ink-soft">
             Row = play clip. Deck / edit / delete: hover on desktop, always on
             mobile.
           </p>
 
-          <ul className="mt-4 w-full min-w-0 max-w-full divide-y divide-graphite-border overflow-hidden rounded-2xl border border-graphite-border p-0">
+          <ul className="mt-4 w-full min-w-0 max-w-full divide-y divide-line overflow-hidden rounded-2xl border border-line p-0">
             {sorted.map((w) => {
               const { start, end } = playbackSegmentForWord(w);
               const isActive = activeWordId === w.id;
@@ -227,7 +227,7 @@ export function WatchSessionClient({
                 <li
                   key={w.id}
                   data-active={isActive ? "true" : "false"}
-                  className="group relative w-full min-w-0 bg-white transition-colors hover:bg-marketplace-gray/80 data-[active=true]:bg-marketplace-gray/60"
+                  className="group relative w-full min-w-0 bg-surface transition-colors hover:bg-ground data-[active=true]:bg-cobalt-tint"
                 >
                   <div className="flex w-full min-w-0 flex-col sm:flex-row sm:items-stretch">
                     <div className="min-w-0 w-full flex-1">
@@ -243,9 +243,9 @@ export function WatchSessionClient({
                         }}
                         className="flex min-w-0 w-full flex-1 cursor-pointer flex-col gap-1 px-4 py-3 text-left sm:w-auto sm:flex-row sm:flex-nowrap sm:items-start sm:gap-x-4"
                       >
-                      <span className="inline-flex shrink-0 items-center gap-2 font-mono text-[12px] tabular-nums text-graphite-border sm:min-w-36">
+                      <span className="inline-flex shrink-0 items-center gap-2 font-mono text-[12px] tabular-nums text-ink-soft sm:min-w-36">
                         <Play
-                          className="h-3.5 w-3.5 shrink-0 text-pitch-black"
+                          className="h-3.5 w-3.5 shrink-0 text-ink"
                           aria-hidden
                         />
                         <span>
@@ -262,13 +262,13 @@ export function WatchSessionClient({
                           className="p-2"
                         />
                       </span>
-                      <span className="min-w-0 font-semibold text-pitch-black sm:w-32 sm:shrink-0">
+                      <span className="min-w-0 font-semibold text-ink sm:w-32 sm:shrink-0">
                         {w.word}
                       </span>
-                      <span className="min-w-0 text-[14px] text-graphite-border sm:w-44 sm:shrink-0">
+                      <span className="min-w-0 text-[14px] text-ink-soft sm:w-44 sm:shrink-0">
                         {w.translation ?? "-"}
                       </span>
-                      <span className="min-w-0 text-[13px] leading-snug text-graphite-border sm:flex-1">
+                      <span className="min-w-0 text-[13px] leading-snug text-ink-soft sm:flex-1">
                         {w.context_sentence ? (
                           <span className="line-clamp-2">{w.context_sentence}</span>
                         ) : (
@@ -280,7 +280,7 @@ export function WatchSessionClient({
 
                     <div
                       className={[
-                        "relative flex w-full shrink-0 items-center justify-end gap-0.5 border-t border-graphite-border px-3 py-3 sm:w-auto sm:border-t-0 sm:pl-1 sm:pr-3",
+                        "relative flex w-full shrink-0 items-center justify-end gap-0.5 border-t border-line px-3 py-3 sm:w-auto sm:border-t-0 sm:pl-1 sm:pr-3",
                         "transition-opacity duration-150",
                         "max-sm:pointer-events-auto max-sm:opacity-100",
                         "pointer-events-none opacity-0 sm:pointer-events-none sm:opacity-0",
@@ -296,7 +296,7 @@ export function WatchSessionClient({
                         <button
                           type="button"
                           disabled={deckBusyId === w.id}
-                          className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-pitch-black transition-colors hover:bg-pitch-black/6 disabled:opacity-40"
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-ink transition-colors hover:bg-muted disabled:opacity-40"
                           aria-expanded={deckMenuOpen}
                           aria-haspopup="true"
                           aria-label="Add to deck"
@@ -314,7 +314,7 @@ export function WatchSessionClient({
                         </button>
                         {deckMenuOpen ? (
                           <ul
-                            className="absolute top-full right-0 z-20 mt-1 min-w-52 max-w-72 overflow-hidden rounded-xl border border-graphite-border bg-white py-1 shadow-lg"
+                            className="absolute top-full right-0 z-20 mt-1 min-w-52 max-w-72 overflow-hidden rounded-xl border border-line bg-surface py-1 shadow-lg"
                             role="menu"
                           >
                             {deckCreateOpen ? (
@@ -378,7 +378,7 @@ export function WatchSessionClient({
                                   <button
                                     type="button"
                                     role="menuitem"
-                                    className="w-full px-3 py-2 text-left text-[13px] font-semibold text-pitch-black hover:bg-marketplace-gray"
+                                    className="w-full px-3 py-2 text-left text-[13px] font-semibold text-ink hover:bg-muted"
                                     onClick={() => {
                                       setNewDeckName("");
                                       setDeckMenu({
@@ -392,7 +392,7 @@ export function WatchSessionClient({
                                 </li>
                                 {decks.length > 0 ? (
                                   <li
-                                    className="mx-2 my-1 h-px bg-graphite-border"
+                                    className="mx-2 my-1 h-px bg-line"
                                     role="separator"
                                     aria-hidden
                                   />
@@ -403,7 +403,7 @@ export function WatchSessionClient({
                                       type="button"
                                       role="menuitem"
                                       disabled={deckBusyId === w.id}
-                                      className="w-full px-3 py-2 text-left text-[13px] text-pitch-black hover:bg-marketplace-gray disabled:opacity-45"
+                                      className="w-full px-3 py-2 text-left text-[13px] text-ink hover:bg-muted disabled:opacity-45"
                                       onClick={() =>
                                         void onAddToDeck(d.id, w.id)
                                       }
@@ -420,7 +420,7 @@ export function WatchSessionClient({
 
                       <button
                         type="button"
-                        className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-pitch-black transition-colors hover:bg-pitch-black/6"
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-ink transition-colors hover:bg-muted"
                         aria-label="Edit word"
                         title="Edit word"
                         onClick={(e) => {
@@ -436,7 +436,7 @@ export function WatchSessionClient({
                       <button
                         type="button"
                         disabled={deleteBusyId === w.id}
-                        className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-pitch-black transition-colors hover:bg-red-500/10 hover:text-red-800 disabled:opacity-45"
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-ink transition-colors hover:bg-coral-tint hover:text-coral-deep disabled:opacity-45"
                         aria-label="Delete word"
                         title="Delete word"
                         onClick={(e) => {

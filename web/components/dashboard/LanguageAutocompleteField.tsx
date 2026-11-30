@@ -121,7 +121,7 @@ export function LanguageAutocompleteField({
         ref={listRef}
         id={listboxId}
         role="listbox"
-        className="fixed z-[400] overflow-y-auto rounded-lg border border-graphite-border bg-light-linen py-1 shadow-lg"
+        className="fixed z-[400] overflow-y-auto rounded-lg border border-line bg-surface py-1 shadow-lg"
         style={{
           top: menuPos.top,
           left: menuPos.left,
@@ -135,8 +135,8 @@ export function LanguageAutocompleteField({
               type="button"
               role="option"
               aria-selected={highlight === i}
-              className={`flex w-full cursor-pointer items-center justify-between gap-2 px-3 py-2 text-left text-[14px] hover:bg-marketplace-gray ${
-                highlight === i ? "bg-marketplace-gray" : ""
+              className={`flex w-full cursor-pointer items-center justify-between gap-2 px-3 py-2 text-left text-[14px] hover:bg-muted ${
+                highlight === i ? "bg-muted" : ""
               }`}
               onMouseEnter={() => setHighlight(i)}
               onMouseDown={(e) => {
@@ -144,8 +144,8 @@ export function LanguageAutocompleteField({
                 pick(o.code);
               }}
             >
-              <span className="text-pitch-black">{o.label}</span>
-              <span className="shrink-0 font-mono text-[12px] text-graphite-border">
+              <span className="text-ink">{o.label}</span>
+              <span className="shrink-0 font-mono text-[12px] text-ink-soft">
                 {o.code}
               </span>
             </button>

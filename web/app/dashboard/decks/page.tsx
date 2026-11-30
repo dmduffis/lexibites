@@ -29,7 +29,7 @@ export default async function DecksPage() {
 
   if (error) {
     return (
-      <p className="border border-graphite-border bg-marketplace-gray px-4 py-3 text-[14px] text-pitch-black">
+      <p className="border border-line bg-muted px-4 py-3 text-[14px] text-ink">
         Could not load decks: {error.message}
       </p>
     );

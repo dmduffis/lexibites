@@ -173,7 +173,7 @@ export function SavedWordEditorModal({
         <div className="mb-6 flex items-start justify-between gap-4">
           <h2
             id="saved-word-edit-title"
-            className="text-[20px] font-bold leading-tight tracking-[-0.34px] text-pitch-black"
+            className="text-[20px] font-bold leading-tight tracking-[-0.34px] text-ink"
           >
             Edit saved word
           </h2>
@@ -285,8 +285,8 @@ export function SavedWordEditorModal({
             />
           </div>
 
-          <div className="min-w-0 rounded-xl border border-graphite-border bg-marketplace-gray/50 px-4 py-3">
-            <p className="mb-1 text-[12px] font-semibold uppercase tracking-[0.06em] text-graphite-border">
+          <div className="min-w-0 rounded-xl border border-line bg-muted/50 px-4 py-3">
+            <p className="mb-1 text-[12px] font-semibold uppercase tracking-[0.06em] text-ink-soft">
               Watch clip
             </p>
             <div className="grid min-w-0 grid-cols-1 gap-4">
@@ -298,7 +298,7 @@ export function SavedWordEditorModal({
                   <button
                     type="button"
                     aria-label="Decrease start by one second"
-                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-pitch-black transition-colors hover:bg-pitch-black/6"
+                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-ink transition-colors hover:bg-muted"
                     onClick={() => bumpClip("clip_start", -1)}
                   >
                     <Minus className="h-4 w-4" aria-hidden />
@@ -320,7 +320,7 @@ export function SavedWordEditorModal({
                   <button
                     type="button"
                     aria-label="Increase start by one second"
-                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-pitch-black transition-colors hover:bg-pitch-black/6"
+                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-ink transition-colors hover:bg-muted"
                     onClick={() => bumpClip("clip_start", 1)}
                   >
                     <Plus className="h-4 w-4" aria-hidden />
@@ -335,7 +335,7 @@ export function SavedWordEditorModal({
                   <button
                     type="button"
                     aria-label="Decrease end by one second"
-                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-pitch-black transition-colors hover:bg-pitch-black/6"
+                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-ink transition-colors hover:bg-muted"
                     onClick={() => bumpClip("clip_end", -1)}
                   >
                     <Minus className="h-4 w-4" aria-hidden />
@@ -357,7 +357,7 @@ export function SavedWordEditorModal({
                   <button
                     type="button"
                     aria-label="Increase end by one second"
-                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-pitch-black transition-colors hover:bg-pitch-black/6"
+                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-ink transition-colors hover:bg-muted"
                     onClick={() => bumpClip("clip_end", 1)}
                   >
                     <Plus className="h-4 w-4" aria-hidden />
@@ -368,7 +368,7 @@ export function SavedWordEditorModal({
           </div>
 
           {err ? (
-            <p className="text-[14px] text-red-700" role="alert">
+            <p className="text-[14px] text-coral" role="alert">
               {err}
             </p>
           ) : null}

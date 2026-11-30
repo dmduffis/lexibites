@@ -20,19 +20,19 @@ export default async function LoginPage({
   const primeReturnStorage =
     typeof next === "string" && next.trim().length > 0;
   return (
-    <div className="mx-auto flex min-h-[70vh] max-w-lg flex-col justify-center gap-12 bg-light-linen px-6 py-16">
+    <div className="mx-auto flex min-h-[70vh] max-w-lg flex-col justify-center gap-10 bg-ground px-6 py-16">
       <div>
         <Link href="/" className="gm-link text-[14px] leading-[1.43]">
           ← Lexicat home
         </Link>
         <h1 className="gm-heading mt-4 text-[36px]">Sign in</h1>
-        <p className="mt-3 text-[16px] leading-[1.4] tracking-[-0.32px] text-pitch-black">
+        <p className="mt-3 text-[16px] leading-snug text-ink-soft">
           Sign in with Google, or we&apos;ll email you a magic link. Use the same
           account as the Lexicat extension once redirects match your app URL in Supabase.
         </p>
         {oauthCancelled ? (
           <p
-            className="mt-4 rounded-lg border border-graphite-border bg-white px-4 py-3 text-[14px] leading-[1.43] text-pitch-black"
+            className="mt-4 rounded-lg border border-line bg-surface px-4 py-3 text-[14px] leading-[1.43] text-ink"
             role="alert"
           >
             Google sign-in didn&apos;t finish (access wasn&apos;t approved or the

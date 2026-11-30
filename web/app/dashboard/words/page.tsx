@@ -12,13 +12,13 @@ export const metadata = {
 function WordsFallback() {
   return (
     <div className="animate-pulse space-y-6">
-      <div className="h-9 w-40 border border-graphite-border bg-marketplace-gray" />
-      <div className="h-36 border border-graphite-border bg-marketplace-gray" />
+      <div className="h-9 w-40 border border-line bg-muted" />
+      <div className="h-36 border border-line bg-muted" />
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {[1, 2, 3].map((i) => (
           <div
             key={i}
-            className="h-72 border border-graphite-border bg-marketplace-gray"
+            className="h-72 border border-line bg-muted"
             style={{ borderRadius: "16px" }}
           />
         ))}
@@ -53,7 +53,7 @@ export default async function WordsPage({
 
   if (error) {
     return (
-      <div className="border border-graphite-border bg-marketplace-gray px-4 py-3 text-[14px] text-pitch-black">
+      <div className="border border-line bg-muted px-4 py-3 text-[14px] text-ink">
         Could not load words: {error.message}
       </div>
     );

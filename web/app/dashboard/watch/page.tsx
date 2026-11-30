@@ -1,3 +1,4 @@
+import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
 import { VideoSessionCard } from "@/components/dashboard/VideoSessionCard";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -31,7 +32,7 @@ export default async function WatchHistoryPage() {
 
   if (error) {
     return (
-      <p className="border border-graphite-border bg-marketplace-gray px-4 py-3 text-[14px] text-pitch-black">
+      <p className="border border-line bg-muted px-4 py-3 text-[14px] text-ink">
         Could not load history: {error.message}
       </p>
     );
@@ -41,22 +42,17 @@ export default async function WatchHistoryPage() {
 
   return (
     <div className="space-y-10">
-      <div>
-        <h1 className="gm-heading mt-3 text-[28px] leading-[1.2] sm:text-[36px]">
-          Watch history
-        </h1>
-        <p className="mt-2 max-w-xl text-[14px] text-graphite-border">
-          Reopen a session to replay the clip or add words to a deck.
-        </p>
-      </div>
+      <DashboardPageHeader eyebrow="Sessions" title="Watch">
+        Reopen a show to replay the clip or add words to a deck.
+      </DashboardPageHeader>
 
       {!groups.length ? (
         <div className="gm-card border-dashed px-6 py-12 text-left">
           <Clapperboard
-            className="mb-3 h-10 w-10 text-graphite-border"
+            className="mb-3 h-10 w-10 text-ink-soft"
             aria-hidden
           />
-          <p className="text-[14px] text-graphite-border">
+          <p className="text-[14px] text-ink-soft">
             Nothing yet. Save with Lexi while watching and sessions appear here.
           </p>
         </div>

@@ -2,49 +2,60 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Menu, X } from "lucide-react";
+import {
+  Bookmark,
+  Clapperboard,
+  Home,
+  Layers,
+  Menu,
+  Search,
+  UserRound,
+  X,
+} from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import {
-  Card2Icon,
-  DashboardIcon,
-  ListIcon,
-  PlayIcon,
-  UserIcon,
-} from "react-doodle-icons";
 
 const nav = [
   {
     href: "/dashboard",
-    label: "Overview",
-    Icon: DashboardIcon,
+    label: "Home",
+    Icon: Home,
     match: "exact" as const,
   },
   {
     href: "/dashboard/watch",
     label: "Watch",
-    Icon: PlayIcon,
+    Icon: Clapperboard,
     match: "prefix" as const,
   },
   {
     href: "/dashboard/words",
-    label: "Saved words",
-    Icon: ListIcon,
+    label: "Bites",
+    Icon: Bookmark,
     match: "prefix" as const,
   },
   {
     href: "/dashboard/decks",
     label: "Decks",
-    Icon: Card2Icon,
+    Icon: Layers,
     match: "prefix" as const,
   },
   {
     href: "/dashboard/profile",
     label: "Profile",
-    Icon: UserIcon,
+    Icon: UserRound,
     match: "exact" as const,
   },
 ];
+
+function initials(email: string | undefined) {
+  if (!email) return "L";
+  const local = email.split("@")[0] ?? "";
+  const parts = local.split(/[._+-]+/).filter(Boolean);
+  const a = parts[0]?.[0] ?? "L";
+  const b = parts[1]?.[0] ?? "";
+  return (a + b).toUpperCase();
+}
 
 function navActive(pathname: string, href: string, match: "exact" | "prefix") {
   if (match === "exact") return pathname === href;
@@ -86,26 +97,26 @@ export function DashboardShell({
   }, [mobileOpen]);
 
   return (
-    <div className="flex min-h-full bg-light-linen text-pitch-black md:min-h-screen">
+    <div className="flex min-h-full bg-ground text-ink md:min-h-screen">
       {mobileOpen ? (
         <button
           type="button"
           aria-label="Close menu"
-          className="fixed inset-0 z-40 bg-pitch-black/40 md:hidden"
+          className="fixed inset-0 z-40 bg-ink/40 md:hidden"
           onClick={() => setMobileOpen(false)}
         />
       ) : null}
 
       <aside
         className={
-          "fixed inset-y-0 left-0 z-50 flex w-[min(17rem,85vw)] flex-col border-r border-graphite-border bg-light-linen transition-transform duration-200 ease-out md:static md:w-56 md:translate-x-0 md:shrink-0 " +
+          "fixed inset-y-0 left-0 z-50 flex w-[min(17rem,85vw)] flex-col border-r border-line bg-surface transition-transform duration-200 ease-out md:static md:w-[232px] md:translate-x-0 md:shrink-0 " +
           (mobileOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0")
         }
       >
-        <div className="flex h-14 shrink-0 items-center justify-between border-b border-graphite-border px-4 md:h-auto md:flex-col md:items-stretch md:gap-0 md:border-b-0 md:px-3 md:pb-2 md:pt-6">
+        <div className="flex h-14 shrink-0 items-center justify-between border-b border-line px-4 md:h-auto md:flex-col md:items-stretch md:gap-0 md:border-b-0 md:px-3 md:pb-2 md:pt-6">
           <Link
             href="/dashboard"
-            className="ml-1 flex items-center gap-2 text-left text-[17px] font-bold tracking-[-0.02em] text-pitch-black no-underline md:ml-4 md:gap-2"
+            className="ml-1 flex items-center gap-2 text-left text-[17px] font-bold tracking-[-0.02em] text-ink no-underline md:ml-4 md:gap-2"
             onClick={() => setMobileOpen(false)}
           >
             <Image
@@ -120,7 +131,7 @@ export function DashboardShell({
           </Link>
           <button
             type="button"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-graphite-border bg-marketplace-gray text-pitch-black md:hidden"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-[12px] border border-line bg-ground text-ink md:hidden"
             onClick={() => setMobileOpen(false)}
             aria-label="Close menu"
           >
@@ -128,8 +139,19 @@ export function DashboardShell({
           </button>
         </div>
 
+        <div className="px-3 pb-2">
+          <Link
+            href="/dashboard/words"
+            className="flex items-center gap-2 rounded-[12px] bg-ground px-3 py-2 text-[13px] font-semibold text-ink-soft no-underline hover:text-ink"
+            onClick={() => setMobileOpen(false)}
+          >
+            <Search size={15} strokeWidth={2.2} aria-hidden />
+            Search bites
+          </Link>
+        </div>
+
         <nav
-          className="flex flex-1 flex-col gap-0.5 p-3 md:px-3 md:pt-2"
+          className="flex flex-1 flex-col gap-0.5 px-3"
           aria-label="Dashboard"
         >
           {nav.map(({ href, label, Icon, match }) => {
@@ -143,7 +165,7 @@ export function DashboardShell({
                 onClick={() => setMobileOpen(false)}
               >
                 <span className="gm-sidebar-link-icon" aria-hidden>
-                  <Icon size={20} />
+                  <Icon size={18} strokeWidth={2.2} />
                 </span>
                 {label}
               </Link>
@@ -151,16 +173,19 @@ export function DashboardShell({
           })}
         </nav>
 
-        <div className="mt-auto border-t border-graphite-border p-4 text-left">
-          {email ? (
-            <p className="mb-3 truncate text-[13px] leading-snug text-graphite-border">
-              {email}
+        <div className="mt-auto border-t border-line p-3 text-left">
+          <div className="flex items-center gap-2 px-1 py-1">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-cobalt text-[11px] font-bold text-white">
+              {initials(email)}
+            </span>
+            <p className="min-w-0 flex-1 truncate text-[13px] font-semibold text-ink">
+              {email ?? "Lexicat"}
             </p>
-          ) : null}
-          <form action="/auth/signout" method="post">
+          </div>
+          <form action="/auth/signout" method="post" className="mt-1">
             <button
               type="submit"
-              className="gm-btn-outline-pill w-full text-[14px]"
+              className="w-full rounded-[10px] px-2 py-1.5 text-left text-[13px] font-semibold text-ink-soft hover:bg-ground hover:text-ink"
             >
               Sign out
             </button>
@@ -169,22 +194,22 @@ export function DashboardShell({
       </aside>
 
       <div className="flex min-h-full min-w-0 flex-1 flex-col md:min-h-screen">
-        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-3 border-b border-graphite-border bg-light-linen px-4 md:hidden">
+        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-3 border-b border-line bg-surface px-4 md:hidden">
           <button
             type="button"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-graphite-border bg-marketplace-gray text-pitch-black"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-[12px] border border-line bg-ground text-ink"
             onClick={() => setMobileOpen(true)}
             aria-label="Open menu"
           >
             <Menu size={20} strokeWidth={2} aria-hidden />
           </button>
-          <span className="text-[15px] font-semibold text-pitch-black">
-            Dashboard
+          <span className="font-display text-[18px] font-extrabold tracking-[-0.03em] text-ink">
+            Lexicat
           </span>
         </header>
 
         <main className="flex-1 text-left">
-          <div className="w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-10">
+          <div className="mx-auto w-full max-w-[1080px] px-4 py-8 sm:px-8 sm:py-10">
             {children}
           </div>
         </main>

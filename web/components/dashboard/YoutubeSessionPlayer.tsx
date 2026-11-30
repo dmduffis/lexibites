@@ -121,7 +121,7 @@ export const YoutubeSessionPlayer = forwardRef<
   }, [videoId]);
 
   return (
-    <div className="relative aspect-video w-full max-w-full bg-pitch-black">
+    <div className="relative aspect-video w-full max-w-full bg-ink">
       <div ref={hostRef} className="absolute inset-0" title={title} />
     </div>
   );

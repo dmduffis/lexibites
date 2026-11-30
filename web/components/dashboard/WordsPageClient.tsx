@@ -6,6 +6,7 @@ import { WordCardStack } from "@/components/dashboard/WordCardStack";
 import { WordsTable } from "@/components/dashboard/WordsTable";
 import type { TtsBackend } from "@/lib/tts/backend";
 import type { SavedWordRow } from "@/lib/types";
+import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
 import { LayoutGrid, List, Search } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -81,19 +82,14 @@ export function WordsPageClient({ words, initialQuery, ttsBackend }: Props) {
         ttsBackend={ttsBackend}
       />
       <div className="space-y-10">
-        <div>
-          <h1 className="gm-heading text-[28px] leading-[1.2] sm:text-[36px]">
-            Saved words
-          </h1>
-          <p className="mt-2 max-w-xl text-[14px] text-graphite-border">
-            All the new vocabulary you&apos;ve picked up with Lexi, in one spot.
-          </p>
-        </div>
+        <DashboardPageHeader eyebrow="Library" title="Bites">
+          Words you saved, with the line you heard them in.
+        </DashboardPageHeader>
 
         <div className="flex flex-row flex-wrap items-center gap-3 sm:gap-4">
           <div className="relative min-w-0 flex-1 rounded-full">
             <Search
-              className="pointer-events-none absolute top-1/2 left-3 z-1 h-[18px] w-[18px] -translate-y-1/2 text-graphite-border rounded-full"
+              className="pointer-events-none absolute top-1/2 left-3 z-1 h-[18px] w-[18px] -translate-y-1/2 text-ink-soft rounded-full"
               strokeWidth={2}
               aria-hidden
             />
@@ -110,7 +106,7 @@ export function WordsPageClient({ words, initialQuery, ttsBackend }: Props) {
               aria-label="Search words"
             />
           </div>
-          <div className="flex shrink-0 gap-1 rounded-full border border-graphite-border bg-marketplace-gray p-1">
+          <div className="flex shrink-0 gap-1 rounded-[14px] border border-line bg-muted p-1">
             <button
               type="button"
               onClick={() => setViewMode("cards")}
@@ -133,7 +129,7 @@ export function WordsPageClient({ words, initialQuery, ttsBackend }: Props) {
         </div>
 
         {!filtered.length ? (
-          <p className="border border-dashed border-graphite-border bg-marketplace-gray px-4 py-12 text-left text-[14px] text-graphite-border">
+          <p className="border border-dashed border-line bg-muted px-4 py-12 text-left text-[14px] text-ink-soft">
             {words.length === 0
               ? "No saved words yet."
               : "No matches. Try another search."}

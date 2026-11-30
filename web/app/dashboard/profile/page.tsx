@@ -1,3 +1,4 @@
+import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
 import { ProfileForm } from "@/components/dashboard/ProfileForm";
 import { isAllowedLanguageCode, normalizeLanguageCodes } from "@/lib/languageOptions";
 import { createClient } from "@/lib/supabase/server";
@@ -22,7 +23,7 @@ export default async function ProfilePage() {
 
   if (error) {
     return (
-      <p className="border border-graphite-border bg-marketplace-gray px-4 py-3 text-[14px] text-pitch-black">
+      <p className="border border-line bg-muted px-4 py-3 text-[14px] text-ink">
         Could not load profile: {error.message}
       </p>
     );
@@ -45,14 +46,9 @@ export default async function ProfilePage() {
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="gm-heading text-[28px] leading-[1.2] sm:text-[36px]">
-          Profile
-        </h1>
-        <p className="mt-2 max-w-xl text-[14px] text-graphite-border">
-          Tell us about yourself and your goals.
-        </p>
-      </div>
+      <DashboardPageHeader eyebrow="You" title="Profile">
+        Tell us about yourself and the languages you are learning.
+      </DashboardPageHeader>
 
       <ProfileForm
         initialDisplayName={(profile?.display_name as string | null) ?? ""}

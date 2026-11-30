@@ -11,7 +11,7 @@ export function RecentVideosRail({ groups }: { groups: VideoWordGroup[] }) {
   if (!slice.length) {
     return (
       <div className="gm-card border-dashed px-5 py-10 text-left">
-        <p className="text-[14px] text-graphite-border">
+        <p className="text-[14px] text-ink-soft">
           Save with Lexi while you watch, and sessions show up here.
         </p>
       </div>

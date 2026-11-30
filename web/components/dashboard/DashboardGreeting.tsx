@@ -21,7 +21,6 @@ export function DashboardGreeting({
 }: Props) {
   const slot = timeSlotFromHour(new Date().getHours());
   const en = englishTimeGreeting(slot);
-  const main = `${en}, ${firstName}`;
 
   const langKey = learningLanguages.join(",");
   const phrases = useMemo(
@@ -38,14 +37,24 @@ export function DashboardGreeting({
   }, [firstName, langKey, slot, phraseListKey]);
 
   const studyLine = phrases.length > 0 ? phrases[phrasePick]! : null;
+  const today = new Date().toLocaleDateString(undefined, {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+  });
 
   return (
     <div suppressHydrationWarning>
-      <h1 className="gm-heading text-[28px] leading-[1.2] sm:text-[36px]">
-        {main}
+      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-soft">
+        {today}
+      </p>
+      <h1 className="mt-2 font-display text-[40px] font-extrabold leading-[0.98] tracking-[-0.045em] text-ink sm:text-[56px]">
+        {en},
+        <br />
+        {firstName}
       </h1>
       {studyLine ? (
-        <p className="mt-1.5 text-[14px] leading-snug text-graphite-border sm:text-[15px]">
+        <p className="mt-3 max-w-md text-[15px] leading-snug text-ink-soft">
           {studyLine}
         </p>
       ) : null}
