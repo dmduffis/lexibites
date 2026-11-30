@@ -73,7 +73,7 @@
   --color-coral-tint: #ffe3e0;
   --color-star: #ffb020;
 
-  --font-sans: var(--font-inter), var(--font-jp), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-bricolage), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-lexi: var(--font-bricolage), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 
@@ -104,7 +104,7 @@ body {
   margin: 0;
   background: var(--color-ground);
   color: var(--color-ink);
-  font-family: var(--font-inter), var(--font-jp), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   font-size: var(--text-body);
   line-height: var(--leading-body);
   font-weight: 400;

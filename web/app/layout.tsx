@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Bricolage_Grotesque, Inter, Noto_Sans_JP } from "next/font/google";
+import { Bricolage_Grotesque, Inter } from "next/font/google";
 import { PostOAuthRedirect } from "@/components/auth/PostOAuthRedirect";
 import { implicitOAuthBootstrapInlineScript } from "@/lib/oauthImplicitBootstrap";
 import Script from "next/script";
@@ -19,13 +19,6 @@ const display = Bricolage_Grotesque({
   display: "swap",
 });
 
-const jp = Noto_Sans_JP({
-  variable: "--font-jp",
-  weight: ["500", "700"],
-  preload: false,
-  display: "swap",
-});
-
 export const metadata: Metadata = {
   title: "Lexicat: learn languages from what you watch",
   description:
@@ -40,7 +33,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${display.variable} ${jp.variable} h-full antialiased`}
+      className={`${inter.variable} ${display.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col bg-ground font-sans text-ink">
         <Script
