@@ -1,4 +1,3 @@
-import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
 import { VideoSessionCard } from "@/components/dashboard/VideoSessionCard";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -42,9 +41,14 @@ export default async function WatchHistoryPage() {
 
   return (
     <div className="space-y-10">
-      <DashboardPageHeader eyebrow="Sessions" title="Watch">
-        Reopen a show to replay the clip or add words to a deck.
-      </DashboardPageHeader>
+      <div>
+        <h1 className="gm-heading mt-3 text-[28px] leading-[1.2] sm:text-[36px]">
+          Watch history
+        </h1>
+        <p className="mt-2 max-w-xl text-[14px] text-ink-soft">
+          Reopen a session to replay the clip or add words to a deck.
+        </p>
+      </div>
 
       {!groups.length ? (
         <div className="gm-card border-dashed px-6 py-12 text-left">

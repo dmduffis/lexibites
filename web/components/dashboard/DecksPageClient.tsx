@@ -1,6 +1,5 @@
 "use client";
 
-import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
 import { DeckTile } from "@/components/dashboard/DeckTile";
 import { CreateDeckModal } from "@/components/dashboard/CreateDeckModal";
 import type { SavedWordRow } from "@/lib/types";
@@ -51,9 +50,14 @@ export function DecksPageClient({ decks, savedWords }: Props) {
         savedWords={savedWords}
       />
       <div className="space-y-10">
-        <DashboardPageHeader eyebrow="Study" title="Decks">
-          Bundle saved words into sets you can study anytime.
-        </DashboardPageHeader>
+        <div>
+          <h1 className="gm-heading text-[28px] leading-[1.2] sm:text-[36px]">
+            Decks
+          </h1>
+          <p className="mt-2 max-w-xl text-[14px] text-ink-soft">
+            Bundle saved words into sets you can study anytime.
+          </p>
+        </div>
 
         <div
           id="new-deck"

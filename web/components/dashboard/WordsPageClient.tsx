@@ -6,7 +6,6 @@ import { WordCardStack } from "@/components/dashboard/WordCardStack";
 import { WordsTable } from "@/components/dashboard/WordsTable";
 import type { TtsBackend } from "@/lib/tts/backend";
 import type { SavedWordRow } from "@/lib/types";
-import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
 import { LayoutGrid, List, Search } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -82,9 +81,14 @@ export function WordsPageClient({ words, initialQuery, ttsBackend }: Props) {
         ttsBackend={ttsBackend}
       />
       <div className="space-y-10">
-        <DashboardPageHeader eyebrow="Library" title="Bites">
-          Words you saved, with the line you heard them in.
-        </DashboardPageHeader>
+        <div>
+          <h1 className="gm-heading text-[28px] leading-[1.2] sm:text-[36px]">
+            Saved words
+          </h1>
+          <p className="mt-2 max-w-xl text-[14px] text-ink-soft">
+            All the new vocabulary you&apos;ve picked up with Lexi, in one spot.
+          </p>
+        </div>
 
         <div className="flex flex-row flex-wrap items-center gap-3 sm:gap-4">
           <div className="relative min-w-0 flex-1 rounded-full">

@@ -103,7 +103,7 @@ export function LoginForm({
     <div className="gm-card flex w-full max-w-sm flex-col gap-4 p-6">
       <button
         type="button"
-        className="gm-btn-outline-pill w-full justify-center gap-2 px-6 py-3 text-[15px]"
+        className="gm-btn-outline-pill w-full justify-center gap-2 rounded-[var(--radius-buttons-primary)] px-6 py-3 text-[16px] font-medium"
         disabled={googleBusy || status === "sending"}
         onClick={() => void continueWithGoogle()}
       >
